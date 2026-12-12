@@ -57,7 +57,7 @@ const CarryInService = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const { services, fetchServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
+  const { services, loaded: servicesLoaded, fetchServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
   const { user, token } = useAuthStore();
   
@@ -101,10 +101,14 @@ const CarryInService = () => {
   });
   const detailModalRef = useClickOutside(() => setSelectedService(null));
 
+  // Separate effects: categories arriving must not re-run the services fetch while it is still in flight.
   useEffect(() => {
-    if (services.length === 0) fetchServices();
+    if (!servicesLoaded) fetchServices();
+  }, [servicesLoaded, fetchServices]);
+
+  useEffect(() => {
     if (serviceCategories.length === 0) fetchServiceCategories();
-  }, [services.length, serviceCategories.length, fetchServices, fetchServiceCategories]);
+  }, [serviceCategories.length, fetchServiceCategories]);
 
   const applyDateFilter = () => {
     setAppliedDateFilter(dateFilter);

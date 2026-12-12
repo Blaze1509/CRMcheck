@@ -1,17 +1,30 @@
 import { shouldClearSession, SESSION_UNAVAILABLE_MESSAGE } from '../utils/authFailure';
-import { createSharedRequest } from '../utils/sharedRequests';
+import { createSharedRequest, createReferenceLoader } from '../utils/sharedRequests';
 import { getSessionEpoch, resetSessionState } from '../utils/sessionScope';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 
-const shareUsers = createSharedRequest();
 const shareInitialization = createSharedRequest();
+const USER_LIST_ROLES = ['HOST', 'ADMIN', 'SALES_ADMIN', 'ACCOUNTANT'];
 
 const useAuthStore = create(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      // Loaded once per session (epoch + token): login, logout and forced logout start a new one.
+      // user_* and brand_deleted events, socket reconnects and this store's own writes invalidate it.
+      const fetchUsers = createReferenceLoader({
+        session: () => {
+          const { token, user } = get();
+          return token && user && USER_LIST_ROLES.includes(user.role) ? `${getSessionEpoch()}:${token}` : null;
+        },
+        read: () => get().users,
+        request: async () => (await apiClient.get('/users')).data,
+        commit: users => set({ users }),
+        onError: error => { if (![401, 403].includes(error.response?.status)) console.error('Failed to fetch users:', error); },
+      });
+      return ({
       user: null,
       token: null,
       users: [],
@@ -42,22 +55,28 @@ const useAuthStore = create(
 
       // WebSocket event handlers
       handleUserCreated: (user) => {
+        fetchUsers.invalidate();
         set(state => ({
           users: [...state.users.filter(u => u.id !== user.id), user]
         }));
       },
       
       handleUserUpdated: (user) => {
+        fetchUsers.invalidate();
         set(state => ({
           users: state.users.map(u => u.id === user.id ? user : u)
         }));
       },
       
       handleUserDeleted: (deletedUser) => {
+        fetchUsers.invalidate();
         set(state => ({
           users: state.users.filter(u => u.id !== deletedUser.id)
         }));
       },
+
+      // Users can change without a user_* event (missed while offline, or brandName cleared by a brand deletion).
+      invalidateUsers: () => fetchUsers.invalidate(),
       
       login: async (username, password) => {
         try {
@@ -88,27 +107,12 @@ const useAuthStore = create(
         toast.success('Logged out successfully');
       },
       
-      fetchUsers: async () => {
-        const state = get();
-        if (!state.token || !state.user || !['HOST', 'ADMIN', 'SALES_ADMIN', 'ACCOUNTANT'].includes(state.user.role)) return [];
-        const epoch = getSessionEpoch();
-        const token = state.token;
-        return shareUsers(`${epoch}:${token}`, async () => {
-          try {
-            const response = await apiClient.get('/users');
-            if (getSessionEpoch() !== epoch || get().token !== token) return [];
-            set({ users: response.data });
-            return response.data;
-          } catch (error) {
-            if (getSessionEpoch() === epoch && ![401, 403].includes(error.response?.status)) console.error('Failed to fetch users:', error);
-            return [];
-          }
-        });
-      },
+      fetchUsers,
 
       createUser: async (userData) => {
         try {
           const response = await apiClient.post('/users', userData);
+          fetchUsers.invalidate();
           toast.success('User created successfully');
           return response.data;
         } catch (err) {
@@ -124,6 +128,7 @@ const useAuthStore = create(
             payload.secretPassword = secretPassword;
           }
           await apiClient.put(`/users/${userId}`, payload);
+          fetchUsers.invalidate();
           toast.success('User role updated successfully');
         } catch (err) {
           toast.error('Failed to update role');
@@ -134,6 +139,7 @@ const useAuthStore = create(
       updateUser: async (userId, userData) => {
         try {
           const response = await apiClient.put(`/users/${userId}`, userData);
+          fetchUsers.invalidate();
           toast.success('User updated successfully');
           return response.data;
         } catch (err) {
@@ -145,13 +151,15 @@ const useAuthStore = create(
       deleteUser: async (userId) => {
         try {
           await apiClient.delete(`/users/${userId}`);
+          fetchUsers.invalidate();
           toast.success('User deleted successfully');
         } catch (err) {
           toast.error('Failed to delete user');
           throw err;
         }
       }
-    }),
+      });
+    },
     {
       name: 'auth-storage',
       partialize: (state) => ({ token: state.token, user: state.user })

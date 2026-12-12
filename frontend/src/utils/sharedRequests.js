@@ -14,14 +14,20 @@ export function createSharedRequest() {
 export function createReferenceLoader({ session, read, request, commit, onError, cache = true }) {
   const share = createSharedRequest();
   let loadedSession;
-  return async (options = {}) => {
+  // Bumped by invalidate(): a response requested before it is discarded, so it cannot
+  // overwrite newer data or mark the cache fresh again. Unless a newer load already
+  // refilled the cache, its callers get a fresh reload instead.
+  let generation = 0;
+  const load = async (options = {}) => {
     const key = session();
     if (!key) return [];
     if (cache && !options.force && loadedSession === key) return read();
-    return share(key, async () => {
+    const requested = generation;
+    return share(`${key}:${requested}`, async () => {
       try {
         const data = await request();
         if (session() !== key) return [];
+        if (generation !== requested) return loadedSession === key ? read() : load({ force: true });
         commit(data);
         loadedSession = key;
         return data;
@@ -31,4 +37,9 @@ export function createReferenceLoader({ session, read, request, commit, onError,
       }
     });
   };
+  load.invalidate = () => {
+    generation++;
+    loadedSession = undefined;
+  };
+  return load;
 }

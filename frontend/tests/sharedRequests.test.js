@@ -31,3 +31,41 @@ test('lookup errors are not cached as a successful empty result', async () => {
   const load=createReferenceLoader({session:()=> 'a',read:()=>[],request:async()=>{if(++requests===1)throw new Error('offline');return [];},commit:()=>{},onError:()=>{errors++;}});
   await load();await load();assert.equal(requests,2);assert.equal(errors,1);
 });
+test('invalidate makes the next load refetch, and the result is cached again', async () => {
+  let data=[],requests=0;
+  const load=createReferenceLoader({session:()=> 'a',read:()=>data,request:async()=>[++requests],commit:rows=>{data=rows;}});
+  await load();await load();assert.equal(requests,1);
+  load.invalidate();await load();assert.equal(requests,2);assert.deepEqual(data,[2]);
+  await load();assert.equal(requests,2);
+});
+test('a response requested before invalidate cannot overwrite newer data or mark the cache fresh', async () => {
+  let data=[],requests=0;const first=deferred();
+  const load=createReferenceLoader({session:()=> 'a',read:()=>data,request:()=>++requests===1?first.promise:Promise.resolve(['fresh']),commit:rows=>{data=rows;}});
+  const stale=load();await Promise.resolve();
+  load.invalidate();
+  await load();assert.deepEqual(data,['fresh']);assert.equal(requests,2);
+  first.resolve(['stale']);await stale;
+  assert.deepEqual(data,['fresh']);
+  await load();assert.equal(requests,2,'fresh result stays cached');
+});
+test('a new session (login, logout, forced logout) never reuses the previous session cache', async () => {
+  let epoch=0,data=[],requests=0;
+  const load=createReferenceLoader({session:()=>`${epoch}:token`,read:()=>data,request:async()=>[`epoch-${epoch}`,++requests],commit:rows=>{data=rows;}});
+  await load();await load();assert.equal(requests,1);
+  epoch++;data=[];
+  await load();assert.equal(requests,2);assert.equal(data[0],'epoch-1');
+});
+test('roles without access get no request and nothing cached', async () => {
+  let requests=0;
+  const load=createReferenceLoader({session:()=>null,read:()=>['must-not-read'],request:async()=>{requests++;return [];},commit:()=>{}});
+  assert.deepEqual(await load(),[]);assert.deepEqual(await load({force:true}),[]);assert.equal(requests,0);
+});
+test('an invalidation during the only in-flight load reloads instead of leaving a partial list', async () => {
+  let data=[],requests=0;const first=deferred();
+  const load=createReferenceLoader({session:()=> 'a',read:()=>data,request:()=>++requests===1?first.promise:Promise.resolve(['after-event']),commit:rows=>{data=rows;}});
+  const pending=load();await Promise.resolve();
+  load.invalidate();data=['patched-by-event'];
+  first.resolve(['before-event']);
+  assert.deepEqual(await pending,['after-event']);assert.deepEqual(data,['after-event']);assert.equal(requests,2);
+  await load();assert.equal(requests,2,'reloaded result is cached');
+});

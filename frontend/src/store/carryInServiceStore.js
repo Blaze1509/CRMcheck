@@ -1,10 +1,11 @@
-import { registerSessionReset } from '../utils/sessionScope';
+import { getSessionEpoch, registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 
 const useCarryInServiceStore = create((set, get) => ({
   services: [],
+  loaded: false,
   loading: false,
 
   // WebSocket event handlers
@@ -27,11 +28,15 @@ const useCarryInServiceStore = create((set, get) => ({
   },
 
   fetchServices: async () => {
+    const epoch = getSessionEpoch();
     set({ loading: true });
     try {
       const response = await apiClient.get('/carry-in-services');
-      set({ services: response.data, loading: false });
+      if (getSessionEpoch() !== epoch) return;
+      // `loaded` (not services.length) marks success, so an empty list is not refetched; a failure leaves it false for a retry.
+      set({ services: response.data, loaded: true, loading: false });
     } catch (error) {
+      if (getSessionEpoch() !== epoch) return;
       toast.error('Failed to fetch services');
       set({ loading: false });
     }

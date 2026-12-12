@@ -173,6 +173,8 @@ const useSocket = () => {
 
     socket.on('brand_deleted', (data) => {
       useBrandStore.getState().handleBrandDeleted(data);
+      // The backend clears brandName on that brand's COMPANY_BASED_ACCESS users without a user_* event.
+      useAuthStore.getState().invalidateUsers();
     });
 
     // Location events
@@ -202,6 +204,8 @@ const useSocket = () => {
     });
     dispose = bindSocketLifecycle(socket, {
       onReconnect: () => {
+        // Before pages refresh, so their fetchUsers() reloads anything missed while offline.
+        useAuthStore.getState().invalidateUsers();
         window.dispatchEvent(new Event('callflow:reconnected'));
         window.dispatchEvent(new CustomEvent('notification_update'));
       },

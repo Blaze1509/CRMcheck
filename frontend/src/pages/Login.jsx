@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
@@ -12,7 +12,6 @@ const Login = () => {
   const [lockoutMessage, setLockoutMessage] = useState('');
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
-  const debounceRef = useRef(null);
 
   // Restore active lockout or attempt state from localStorage and database on page load / refresh
   useEffect(() => {
@@ -64,13 +63,11 @@ const Login = () => {
     } catch (err) {}
   };
 
+  // The status is per device, not per username, so it is checked on page load and after a
+  // lockout ends, not while typing. /auth/login enforces the limit on every attempt regardless.
   const handleUsernameChange = (val) => {
     setUsername(val);
     localStorage.setItem('cf_login_username', val);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      checkServerStatus(val);
-    }, 400);
   };
 
   // Live timer countdown ticker

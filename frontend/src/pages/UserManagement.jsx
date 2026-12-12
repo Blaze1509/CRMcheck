@@ -86,7 +86,8 @@ const UserManagement = () => {
 
   useEffect(() => {
     if (hasAccess) {
-      fetchUsers();
+      // Role Management always starts from a fresh list; other pages reuse the session cache.
+      fetchUsers({ force: true });
       fetchBrands();
     }
   }, [hasAccess, fetchUsers, fetchBrands]);

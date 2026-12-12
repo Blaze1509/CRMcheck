@@ -1,0 +1,34 @@
+// Shares only pending work; results remain in their owning, session-scoped store.
+export function createSharedRequest() {
+  const pending = new Map();
+  return (key, operation) => {
+    if (pending.has(key)) return pending.get(key);
+    const promise = Promise.resolve().then(operation);
+    pending.set(key, promise);
+    const clear = () => { if (pending.get(key) === promise) pending.delete(key); };
+    promise.then(clear, clear);
+    return promise;
+  };
+}
+
+export function createReferenceLoader({ session, read, request, commit, onError, cache = true }) {
+  const share = createSharedRequest();
+  let loadedSession;
+  return async (options = {}) => {
+    const key = session();
+    if (!key) return [];
+    if (cache && !options.force && loadedSession === key) return read();
+    return share(key, async () => {
+      try {
+        const data = await request();
+        if (session() !== key) return [];
+        commit(data);
+        loadedSession = key;
+        return data;
+      } catch (error) {
+        if (session() === key) onError?.(error);
+        return [];
+      }
+    });
+  };
+}

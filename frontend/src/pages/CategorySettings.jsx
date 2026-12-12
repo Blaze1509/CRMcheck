@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
 import useServiceCategoryStore from '../store/serviceCategoryStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
 
 const CategorySettings = () => {
@@ -17,8 +17,7 @@ const CategorySettings = () => {
   const { categories, fetchCategories, addCategory, updateCategory, deleteCategory } = useCategoryStore();
   const { serviceCategories, fetchServiceCategories, addServiceCategory, updateServiceCategory, deleteServiceCategory } = useServiceCategoryStore();
   
-  // Initialize WebSocket connection
-  useSocket();
+  useRealtimeRefresh(() => Promise.all([fetchCategories({ force: true }), fetchServiceCategories()]));
 
   const addModalRef = useClickOutside(() => {
     if (showAddModal) {

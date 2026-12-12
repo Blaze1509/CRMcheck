@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useBrandStore from '../store/brandStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
 import apiClient from '../api/apiClient';
 import BrandProductImportModal from '../components/BrandProductImportModal';
@@ -11,7 +11,7 @@ const BrandSettings = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { brands, fetchBrands, addBrand, updateBrand, deleteBrand } = useBrandStore();
-  useSocket();
+  useRealtimeRefresh(() => fetchBrands({ force: true }));
 
   const [importingBrand, setImportingBrand] = useState(null);
 

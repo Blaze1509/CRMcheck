@@ -1,8 +1,9 @@
+import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import useCarryInServiceStore from '../store/carryInServiceStore';
 import useServiceCategoryStore from '../store/serviceCategoryStore';
 import useAuthStore from '../store/authStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
 import ExportModal from '../components/ExportModal';
 import BulkDeleteModal from '../components/BulkDeleteModal';
@@ -69,8 +70,7 @@ const CarryInService = () => {
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
-  // Initialize WebSocket connection
-  useSocket();
+  useRealtimeRefresh(() => Promise.all([fetchServices(), fetchServiceCategories()]));
 
   const modalRef = useClickOutside(() => {
     if (showAddForm) {
@@ -762,7 +762,7 @@ const CarryInService = () => {
         ) : (
           <>
             {/* Mobile/Tablet Card View */}
-            <div className="lg:hidden">
+            <ResponsiveView breakpoint={1024}><div className="lg:hidden">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
                 <div className="mb-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -889,10 +889,10 @@ const CarryInService = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </div></ResponsiveView>
 
             {/* Desktop Table View */}
-            <div className="hidden lg:block overflow-x-auto">
+            <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block overflow-x-auto">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
                 <div className="mb-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -1051,7 +1051,7 @@ const CarryInService = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div></ResponsiveView>
           </>
         )}
       </div>

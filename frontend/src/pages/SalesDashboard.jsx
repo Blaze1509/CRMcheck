@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import ResponsiveView from '../components/ResponsiveView';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import useSalesStore from '../store/salesStore';
 import useAuthStore from '../store/authStore';
 import AddSalesEntryForm from '../components/AddSalesEntryForm';
@@ -14,8 +16,10 @@ import AnimatedCounter from '../components/AnimatedCounter';
 import { exportSalesEntriesToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import toast from 'react-hot-toast';
+import { buildSalesActivityIndex } from '../utils/salesActivity';
 
 const SalesDashboard = () => {
+  useRealtimeRefresh(() => Promise.all([useSalesStore.getState().fetchEntries(), useSalesStore.getState().fetchSalesLogs()]));
   const [showAddForm, setShowAddForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [showVisitModal, setShowVisitModal] = useState(false);
@@ -50,7 +54,9 @@ const SalesDashboard = () => {
 
   const { user, users, fetchUsers } = useAuthStore();
   const { entries, fetchEntries, fetchSalesLogs, salesLogs, loading } = useSalesStore();
-  const [salesUsernames, setSalesUsernames] = useState([]);
+  const salesUsernames = useMemo(() => users
+    .filter(u => ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(u.role))
+    .map(u => u.username).sort(), [users]);
 
   useEffect(() => {
     fetchEntries();
@@ -58,22 +64,9 @@ const SalesDashboard = () => {
 
     if (user?.role === 'HOST' || user?.role === 'SALES_ADMIN') {
       fetchUsers();
-      const token = useAuthStore.getState().token;
-      const baseUrl = import.meta.env.VITE_API_URL;
-      fetch(`${baseUrl}/users`, { headers: { 'Authorization': `Bearer ${token}` } })
-        .then(r => r.json())
-        .then(data => {
-          if (Array.isArray(data)) {
-            const names = data
-              .filter(u => ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(u.role))
-              .map(u => u.username)
-              .sort();
-            setSalesUsernames(names);
-          }
-        })
-        .catch(() => {});
+
     }
-  }, []);
+  }, [fetchEntries, fetchSalesLogs, fetchUsers, user?.role]);
 
   // Remove the separate date range refetch - all filtering is now client-side
 
@@ -152,6 +145,10 @@ const SalesDashboard = () => {
 
   const isDateFilterActive = dateRange.startDate || dateRange.endDate;
 
+  const activityByEntry = useMemo(() => buildSalesActivityIndex(salesLogs, {
+    entryFilter, salesExecutiveFilter, startDate: dateRange.startDate, endDate: dateRange.endDate,
+  }), [salesLogs, entryFilter, salesExecutiveFilter, dateRange.startDate, dateRange.endDate]);
+
   const filteredEntries = entries.filter(entry => {
     const targetUser = salesExecutiveFilter !== 'ALL' ? salesExecutiveFilter : null;
 
@@ -159,28 +156,8 @@ const SalesDashboard = () => {
       if (targetUser && entry.createdBy !== targetUser) return false;
       if (isDateFilterActive && !isInDateRange(entry.createdAt)) return false;
     }
-    if (entryFilter === 'VISITED_BY') {
-      const entryLogs = salesLogs.filter(l => l.salesEntryId === entry.id && l.logType === 'VISIT');
-      if (targetUser) {
-        const userLogs = entryLogs.filter(l => l.loggedBy === targetUser);
-        if (userLogs.length === 0) return false;
-        if (isDateFilterActive && !userLogs.some(l => isInDateRange(l.loggedAt))) return false;
-      } else {
-        if (entryLogs.length === 0) return false;
-        if (isDateFilterActive && !entryLogs.some(l => isInDateRange(l.loggedAt))) return false;
-      }
-    }
-    if (entryFilter === 'CALLED_BY') {
-      const entryLogs = salesLogs.filter(l => l.salesEntryId === entry.id && l.logType === 'CALL');
-      if (targetUser) {
-        const userLogs = entryLogs.filter(l => l.loggedBy === targetUser);
-        if (userLogs.length === 0) return false;
-        if (isDateFilterActive && !userLogs.some(l => isInDateRange(l.loggedAt))) return false;
-      } else {
-        if (entryLogs.length === 0) return false;
-        if (isDateFilterActive && !entryLogs.some(l => isInDateRange(l.loggedAt))) return false;
-      }
-    }
+    if (entryFilter === 'VISITED_BY' && !activityByEntry.get(entry.id)?.visitMatches) return false;
+    if (entryFilter === 'CALLED_BY' && !activityByEntry.get(entry.id)?.callMatches) return false;
     if (entryFilter === 'ALL') {
       if (salesExecutiveFilter !== 'ALL' && entry.createdBy !== salesExecutiveFilter) return false;
       if (isDateFilterActive && !isInDateRange(entry.createdAt)) return false;
@@ -213,12 +190,7 @@ const SalesDashboard = () => {
 
   // Per-entry filtered log count (respects salesExecutive + date)
   const getFilteredLogCount = (entryId, logType) =>
-    salesLogs.filter(l =>
-      l.salesEntryId === entryId &&
-      l.logType === logType &&
-      (entryFilter === 'CREATED_BY' || salesExecutiveFilter === 'ALL' || l.loggedBy === salesExecutiveFilter) &&
-      (!isDateFilterActive || isInDateRange(l.loggedAt))
-    ).length;
+    activityByEntry.get(entryId)?.[logType === 'VISIT' ? 'visitCount' : 'callCount'] || 0;
 
   const stats = {
     totalEntries: filteredEntries.length,
@@ -562,7 +534,7 @@ const SalesDashboard = () => {
 
 
       {/* Desktop Table View */}
-      <div className="hidden lg:block">
+      <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -580,15 +552,16 @@ const SalesDashboard = () => {
             onDetailsClick={handleDetailsClick}
             onEditClick={handleEditClick}
             salesLogs={salesLogs}
+            activityByEntry={activityByEntry}
             salesExecutiveFilter={salesExecutiveFilter}
             dateRange={dateRange}
             entryFilter={entryFilter}
           />
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Mobile Card View */}
-      <div className="lg:hidden">
+      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {loading ? (
             <div className="col-span-full text-center py-12">
@@ -612,7 +585,7 @@ const SalesDashboard = () => {
             ))
           )}
         </div>
-      </div>
+      </div></ResponsiveView>
 
       {showAddForm && <AddSalesEntryForm onClose={() => setShowAddForm(false)} />}
       {showEditForm && selectedEntry && (

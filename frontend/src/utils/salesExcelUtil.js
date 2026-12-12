@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { loadExcelJS } from './spreadsheetLoader';
 import apiClient from '../api/apiClient';
 
 /**
@@ -170,6 +170,7 @@ export const ensureCityAndArea = async (cityName, areaName) => {
  * Downloads a sample Excel template for Sales Entries
  */
 export const downloadSalesEntryTemplate = async () => {
+  const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Sales Entry Template');
 
@@ -216,7 +217,7 @@ export const downloadSalesEntryTemplate = async () => {
  * Parses an uploaded Excel file and returns an array of sales entry objects
  */
 export const parseSalesEntryExcel = async (file) => {
-  const buffer = await file.arrayBuffer();
+  const [buffer, ExcelJS] = await Promise.all([file.arrayBuffer(), loadExcelJS()]);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
 

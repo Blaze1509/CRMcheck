@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useCallStore from '../store/callStore';
 import useBrandStore from '../store/brandStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ExportModal from '../components/ExportModal';
@@ -59,8 +59,7 @@ const UserManagement = () => {
   const { calls } = useCallStore();
   const { brands, fetchBrands } = useBrandStore();
   
-  // Initialize WebSocket connection
-  useSocket();
+  useRealtimeRefresh(() => hasAccess ? Promise.all([fetchUsers(), fetchBrands({ force: true })]) : Promise.resolve());
 
   const secretModalRef = useClickOutside(() => {
     if (showSecretModal) window.history.back();

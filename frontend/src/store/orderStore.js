@@ -1,3 +1,4 @@
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -134,5 +135,7 @@ const useOrderStore = create((set, get) => ({
     }
   },
 }));
+
+registerSessionReset('orderStore', () => useOrderStore.setState(useOrderStore.getInitialState(), true));
 
 export default useOrderStore;

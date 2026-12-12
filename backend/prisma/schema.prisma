@@ -360,7 +360,5 @@ model AuthAttempt {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  @@index([key])
   @@index([lockedUntil])
 }
-

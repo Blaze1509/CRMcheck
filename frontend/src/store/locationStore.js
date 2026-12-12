@@ -1,3 +1,7 @@
+import { createReferenceLoader } from '../utils/sharedRequests';
+import { getSessionEpoch } from '../utils/sessionScope';
+import useAuthStore from './authStore';
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -23,18 +27,14 @@ const useLocationStore = create((set, get) => ({
     set(state => ({ locations: state.locations.filter(l => l.id !== data.id) }));
   },
 
-  fetchLocations: async () => {
-    const { locations } = get();
-    if (locations.length > 0) return locations;
-    try {
-      const response = await apiClient.get('/locations');
-      set({ locations: response.data });
-      return response.data;
-    } catch (error) {
-      console.error('Failed to fetch locations:', error);
-      return [];
-    }
-  },
+  fetchLocations: createReferenceLoader({
+    session: () => { const token = useAuthStore.getState().token; return token ? `${getSessionEpoch()}:${token}` : null; },
+    read: () => get().locations,
+    request: async () => (await apiClient.get('/locations')).data,
+    commit: data => set({ locations: data }),
+    onError: error => console.error('Failed to fetch locations:', error),
+    cache: true,
+  }),
 
   addLocation: async (name, secretPassword) => {
     try {
@@ -72,5 +72,7 @@ const useLocationStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('locationStore', () => useLocationStore.setState(useLocationStore.getInitialState(), true));
 
 export default useLocationStore;

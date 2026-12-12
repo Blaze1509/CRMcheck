@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import * as XLSX from 'xlsx';
+import { loadXLSX } from '../utils/spreadsheetLoader';
 import useBrandStore from '../store/brandStore';
 import useClickOutside from '../hooks/useClickOutside';
 import apiClient from '../api/apiClient';
@@ -61,14 +61,19 @@ const BrandProductImportModal = ({ brand, onClose }) => {
     setRows(prev => prev.filter(r => r._key !== key));
   };
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
     const active = rows.filter(r => !r._deleted);
     if (active.length === 0) { toast.error('No products to export'); return; }
-    const wsData = [['code', 'configuration'], ...active.map(r => [r.code, r.configuration])];
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Products');
-    XLSX.writeFile(wb, `${brand.name}_products.xlsx`);
+    try {
+      const XLSX = await loadXLSX();
+      const wsData = [['code', 'configuration'], ...active.map(r => [r.code, r.configuration])];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Products');
+      XLSX.writeFile(wb, `${brand.name}_products.xlsx`);
+    } catch {
+      toast.error('Unable to load spreadsheet tools. Please try the export again.');
+    }
   };
 
   const handleSaveClick = () => {
@@ -121,8 +126,9 @@ const BrandProductImportModal = ({ brand, onClose }) => {
     setParsedProducts(null);
     setMode(null);
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await loadXLSX();
         const wb = XLSX.read(evt.target.result, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });

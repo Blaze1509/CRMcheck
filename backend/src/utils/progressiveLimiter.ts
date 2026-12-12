@@ -1,6 +1,7 @@
 import type { Request } from "express";
 import { PrismaClient } from "@prisma/client";
 import crypto from "crypto";
+import { serializable } from "./transaction.js";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const MAX_ATTEMPTS_BEFORE_LOCKOUT = 5;
@@ -141,9 +142,7 @@ export async function checkRateLimit(
     const resetBaseTime = record.lockedUntil ? record.lockedUntil.getTime() : record.firstFailedAt.getTime();
     if (now - resetBaseTime > ONE_HOUR_MS) {
       // 1 full hour has passed without activity, reset completely
-      await prisma.authAttempt.delete({
-        where: { key }
-      }).catch(() => {});
+      // The next failed-attempt transaction resets an expired window atomically.
 
       return {
         isLocked: false,
@@ -176,49 +175,57 @@ export async function recordFailedAttempt(
   req: Request
 ): Promise<RateLimitCheckResult> {
   const key = buildRateLimitKey(action, identifier, req);
-  const now = new Date();
-
   try {
-    const existing = await prisma.authAttempt.findUnique({
-      where: { key }
-    });
+    const { newFailedAttempts, lockoutSeconds, lockedUntil } = await serializable(prisma, async tx => {
+      const now = new Date();
+      const existing = await tx.authAttempt.findUnique({
+        where: { key }
+      });
 
-    let newFailedAttempts = 1;
-    let firstFailedAt = now;
 
-    if (existing) {
-      const resetBaseTime = existing.lockedUntil ? existing.lockedUntil.getTime() : existing.firstFailedAt.getTime();
-      const isPastHour = now.getTime() - resetBaseTime > ONE_HOUR_MS;
-      const isCurrentlyLocked = existing.lockedUntil && existing.lockedUntil.getTime() > now.getTime();
-
-      // Only reset 1-hour window if NOT currently locked AND a full hour has passed
-      if (isPastHour && !isCurrentlyLocked) {
-        newFailedAttempts = 1;
-        firstFailedAt = now;
-      } else {
-        newFailedAttempts = existing.failedAttempts + 1;
-        firstFailedAt = existing.firstFailedAt;
+      if (existing?.lockedUntil && existing.lockedUntil > now) {
+        return { newFailedAttempts: existing.failedAttempts,
+          lockoutSeconds: Math.ceil((existing.lockedUntil.getTime() - now.getTime()) / 1000), lockedUntil: existing.lockedUntil };
       }
-    }
+      let newFailedAttempts = 1;
+      let firstFailedAt = now;
 
-    const lockoutSeconds = getLockoutDurationSeconds(newFailedAttempts);
-    const lockedUntil = lockoutSeconds > 0 ? new Date(now.getTime() + lockoutSeconds * 1000) : null;
+      if (existing) {
+        const resetBaseTime = existing.lockedUntil ? existing.lockedUntil.getTime() : existing.firstFailedAt.getTime();
+        const isPastHour = now.getTime() - resetBaseTime > ONE_HOUR_MS;
+        const isCurrentlyLocked = existing.lockedUntil && existing.lockedUntil.getTime() > now.getTime();
 
-    await prisma.authAttempt.upsert({
-      where: { key },
-      create: {
-        key,
-        failedAttempts: newFailedAttempts,
-        firstFailedAt,
-        lastFailedAt: now,
-        lockedUntil
-      },
-      update: {
-        failedAttempts: newFailedAttempts,
-        firstFailedAt,
-        lastFailedAt: now,
-        lockedUntil
+        // Only reset 1-hour window if NOT currently locked AND a full hour has passed
+        if (isPastHour && !isCurrentlyLocked) {
+          newFailedAttempts = 1;
+          firstFailedAt = now;
+        } else {
+          newFailedAttempts = existing.failedAttempts + 1;
+          firstFailedAt = existing.firstFailedAt;
+        }
       }
+
+      const lockoutSeconds = getLockoutDurationSeconds(newFailedAttempts);
+      const lockedUntil = lockoutSeconds > 0 ? new Date(now.getTime() + lockoutSeconds * 1000) : null;
+
+      await tx.authAttempt.upsert({
+        where: { key },
+        create: {
+          key,
+          failedAttempts: newFailedAttempts,
+          firstFailedAt,
+          lastFailedAt: now,
+          lockedUntil
+        },
+        update: {
+          failedAttempts: newFailedAttempts,
+          firstFailedAt,
+          lastFailedAt: now,
+          lockedUntil
+        }
+      });
+
+      return { newFailedAttempts, lockoutSeconds, lockedUntil };
     });
 
     if (lockoutSeconds > 0) {

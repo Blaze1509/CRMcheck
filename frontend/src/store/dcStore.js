@@ -1,3 +1,4 @@
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -72,5 +73,7 @@ const useDCStore = create((set, get) => ({
     }));
   },
 }));
+
+registerSessionReset('dcStore', () => useDCStore.setState(useDCStore.getInitialState(), true));
 
 export default useDCStore;

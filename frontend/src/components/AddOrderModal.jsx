@@ -4,6 +4,8 @@ import useAuthStore from '../store/authStore';
 import useBrandStore from '../store/brandStore';
 import useLocationStore from '../store/locationStore';
 import useClickOutside from '../hooks/useClickOutside';
+import apiClient from '../api/apiClient';
+import toast from 'react-hot-toast';
 
 const CALLED_BY_ROLES = ['HOST', 'ACCOUNTANT', 'SALES_ADMIN'];
 
@@ -19,7 +21,7 @@ const AddOrderModal = ({ onClose }) => {
   const [dispatchFrom, setDispatchFrom] = useState([]);
   const [dispatchDropdownOpen, setDispatchDropdownOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmCall, setConfirmCall] = useState(null);
+  const [confirmCall] = useState(null);
 
   // Brand product table state
   const [brandProducts, setBrandProducts] = useState([]);
@@ -28,12 +30,19 @@ const AddOrderModal = ({ onClose }) => {
   const [loadingProducts, setLoadingProducts] = useState(false);
 
   const dispatchDropdownRef = useRef(null);
-  const { searchFirms, createOrder } = useOrderStore();
+  const { createOrder } = useOrderStore();
   const { user, users, fetchUsers } = useAuthStore();
-  const { brands, fetchBrands, fetchBrandProducts } = useBrandStore();
+  const { brands, fetchBrands } = useBrandStore();
   const { locations, fetchLocations } = useLocationStore();
   const modalRef = useClickOutside(confirmCall ? () => {} : onClose);
   const searchTimeout = useRef(null);
+  const searchController = useRef(null);
+  const searchSequence = useRef(0);
+  useEffect(() => () => {
+    clearTimeout(searchTimeout.current);
+    searchSequence.current++;
+    searchController.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!dispatchDropdownOpen) return;
@@ -55,20 +64,23 @@ const AddOrderModal = ({ onClose }) => {
   }, [canSetCalledBy, fetchUsers, fetchBrands, fetchLocations]);
 
   useEffect(() => {
-    if (!brandName) {
-      setBrandProducts([]);
-      setOrderItems([]);
-      setProductSearch('');
-      return;
-    }
+    const controller = new AbortController();
+    setBrandProducts([]);
+    setOrderItems([]);
+    setProductSearch('');
+    if (!brandName) { setLoadingProducts(false); return () => controller.abort(); }
     setLoadingProducts(true);
-    fetchBrandProducts(brandName).then(products => {
-      setBrandProducts(products);
-      setOrderItems([]);
-      setProductSearch('');
-      setLoadingProducts(false);
-    });
-  }, [brandName, fetchBrandProducts]);
+    apiClient.get(`/brands/${encodeURIComponent(brandName)}/products`, { signal: controller.signal })
+      .then(response => { if (!controller.signal.aborted) setBrandProducts(response.data); })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch brand products:', error);
+          toast.error('Failed to fetch brand products');
+        }
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoadingProducts(false); });
+    return () => controller.abort();
+  }, [brandName]);
 
   const hasProducts = brandProducts.length > 0;
 
@@ -113,19 +125,36 @@ const AddOrderModal = ({ onClose }) => {
 
   const handleSearchChange = (e) => {
     const val = e.target.value;
+    const sequence = ++searchSequence.current;
     setSearchQuery(val);
     setSelectedFirm(null);
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    clearTimeout(searchTimeout.current);
+    searchController.current?.abort();
+    setSearching(false);
     if (!val.trim()) { setSearchResults([]); return; }
     searchTimeout.current = setTimeout(async () => {
+      const controller = new AbortController();
+      searchController.current = controller;
       setSearching(true);
-      const results = await searchFirms(val.trim());
-      setSearchResults(results);
-      setSearching(false);
+      try {
+        const response = await apiClient.get('/sales-entries/search', { params: { q: val.trim() }, signal: controller.signal });
+        if (sequence === searchSequence.current && !controller.signal.aborted) setSearchResults(response.data);
+      } catch {
+        if (sequence === searchSequence.current && !controller.signal.aborted) {
+          setSearchResults([]);
+          toast.error('Failed to search firms');
+        }
+      } finally {
+        if (sequence === searchSequence.current && !controller.signal.aborted) setSearching(false);
+      }
     }, 350);
   };
 
   const handleSelectFirm = (firm) => {
+    searchSequence.current++;
+    clearTimeout(searchTimeout.current);
+    searchController.current?.abort();
+    setSearching(false);
     setSelectedFirm(firm);
     setSearchQuery(firm.firmName);
     setSearchResults([]);

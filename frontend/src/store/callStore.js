@@ -1,3 +1,4 @@
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -15,7 +16,9 @@ const useCallStore = create((set, get) => ({
   
   handleCallUpdate: (call) => {
     set(state => ({
-      calls: state.calls.map(c => c.id === call.id ? call : c)
+      calls: state.calls.some(c => c.id === call.id)
+        ? state.calls.map(c => c.id === call.id ? call : c)
+        : [call, ...state.calls]
     }));
   },
   
@@ -168,5 +171,7 @@ const useCallStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('callStore', () => useCallStore.setState(useCallStore.getInitialState(), true));
 
 export default useCallStore;

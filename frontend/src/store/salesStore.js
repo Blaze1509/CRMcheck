@@ -1,3 +1,4 @@
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -123,5 +124,7 @@ const useSalesStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('salesStore', () => useSalesStore.setState(useSalesStore.getInitialState(), true));
 
 export default useSalesStore;

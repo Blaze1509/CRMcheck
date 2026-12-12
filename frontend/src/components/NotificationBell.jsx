@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../api/apiClient';
 import useAuthStore from '../store/authStore';
 import { animateBellRing, animateModalSpring } from '../utils/animations';
@@ -12,11 +12,20 @@ const NotificationBell = () => {
   const { user } = useAuthStore();
   const bellRef = useRef(null);
   const dropdownRef = useRef(null);
+  const dropdownOpen = useRef(false);
+  const unreadRequest = useRef(0);
+  const listRequest = useRef(0);
+  const invalidateRequests = useCallback(() => {
+    unreadRequest.current++;
+    listRequest.current++;
+  }, []);
+  useEffect(() => { dropdownOpen.current = showDropdown; }, [showDropdown]);
 
   const fetchUnreadCount = async () => {
+    const requestId = ++unreadRequest.current;
     try {
       const response = await apiClient.get('/notifications/unread-count');
-      setUnreadCount(response.data.count);
+      if (requestId === unreadRequest.current) setUnreadCount(response.data.count);
     } catch (error) {
       console.error('Failed to fetch unread count:', error);
     }
@@ -29,9 +38,10 @@ const NotificationBell = () => {
   }, [unreadCount]);
 
   const fetchNotifications = async () => {
+    const requestId = ++listRequest.current;
     try {
       const response = await apiClient.get('/notifications');
-      setNotifications(response.data || []);
+      if (requestId === listRequest.current) setNotifications(response.data || []);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
     }
@@ -103,39 +113,42 @@ const NotificationBell = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    setUnreadCount(0);
+    setNotifications([]);
+    setSelectedNotifications(new Set());
+    setSelectAll(false);
+    if (!user?.id) return;
+    const reconcile = () => {
+      if (document.visibilityState === 'hidden') return;
       fetchUnreadCount();
-      
-      const handleNotificationUpdate = (event) => {
-        fetchUnreadCount();
-        if (showDropdown) {
-          fetchNotifications();
-        }
-        
-        if (event.detail && event.detail.userId === user.username) {
-          setUnreadCount(prev => prev + 1);
-          if (bellRef.current) animateBellRing(bellRef.current);
-          if (showDropdown) {
-            setTimeout(fetchNotifications, 100);
-          }
-        }
-      };
-      
-      window.addEventListener('notification_update', handleNotificationUpdate);
-      
-      const interval = setInterval(() => {
-        fetchUnreadCount();
-        if (showDropdown) {
-          fetchNotifications();
-        }
-      }, 30000);
-      
-      return () => {
-        window.removeEventListener('notification_update', handleNotificationUpdate);
-        clearInterval(interval);
-      };
-    }
-  }, [user, showDropdown]);
+      if (dropdownOpen.current) fetchNotifications();
+    };
+    const handleNotificationUpdate = (event) => {
+      const notification = event.detail;
+      if (notification && notification.userId !== user.username) return;
+      // The server count is authoritative: never fetch it and also increment locally.
+      fetchUnreadCount();
+      if (!dropdownOpen.current) return;
+      if (notification?.id) {
+        setNotifications(previous => [notification, ...previous.filter(n => n.id !== notification.id)].slice(0, 50));
+      } else {
+        fetchNotifications();
+      }
+    };
+    fetchUnreadCount();
+    window.addEventListener('notification_update', handleNotificationUpdate);
+    window.addEventListener('focus', reconcile);
+    document.addEventListener('visibilitychange', reconcile);
+    // Recovery fallback for cross-tab changes; normal notifications arrive through the socket.
+    const interval = setInterval(reconcile, 5 * 60 * 1000);
+    return () => {
+      invalidateRequests();
+      window.removeEventListener('notification_update', handleNotificationUpdate);
+      window.removeEventListener('focus', reconcile);
+      document.removeEventListener('visibilitychange', reconcile);
+      clearInterval(interval);
+    };
+  }, [user?.id, user?.username, invalidateRequests]);
 
   useEffect(() => {
     if (showDropdown) {
@@ -154,6 +167,8 @@ const NotificationBell = () => {
     <div className="relative">
       <button
         ref={bellRef}
+        aria-label="Notifications"
+        aria-expanded={showDropdown}
         onClick={() => setShowDropdown(!showDropdown)}
         className={`relative w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
           showDropdown ? 'bg-[#FFE8EB] text-[#FF2E46]' : 'text-gray-600 hover:text-[#FF2E46] hover:bg-gray-100'

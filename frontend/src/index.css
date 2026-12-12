@@ -26,6 +26,13 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Native modal scroll lock avoids observing every child mutation in the application.
+     Modern Chrome, Edge, Firefox and Safari support :has(). */
+  body:has(.fixed.inset-0.bg-black),
+  body:has(.fixed.inset-0[class*="bg-black/"]) {
+    overflow: hidden;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     color: #1F2937;
     letter-spacing: -0.015em;

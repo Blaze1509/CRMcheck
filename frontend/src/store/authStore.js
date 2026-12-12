@@ -1,7 +1,13 @@
+import { shouldClearSession, SESSION_UNAVAILABLE_MESSAGE } from '../utils/authFailure';
+import { createSharedRequest } from '../utils/sharedRequests';
+import { getSessionEpoch, resetSessionState } from '../utils/sessionScope';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
+
+const shareUsers = createSharedRequest();
+const shareInitialization = createSharedRequest();
 
 const useAuthStore = create(
   persist(
@@ -10,23 +16,30 @@ const useAuthStore = create(
       token: null,
       users: [],
       isInitialized: false,
+      authError: null,
       
       // Initialize user data from token
       initializeAuth: async () => {
-        const { token, user } = get();
-        if (token && !user) {
+        const { token } = get();
+        if (!token) { set({ isInitialized: true, authError: null }); return; }
+        const epoch = getSessionEpoch();
+        return shareInitialization(`${epoch}:${token}`, async () => {
+          set({ isInitialized: false, authError: null });
           try {
             const response = await apiClient.get('/auth/me');
-            set({ user: response.data, isInitialized: true });
+            if (getSessionEpoch() === epoch && get().token === token) set({ user: response.data, isInitialized: true, authError: null });
           } catch (error) {
-            // Token is invalid, clear it
-            set({ token: null, user: null, isInitialized: true });
+            if (getSessionEpoch() !== epoch || get().token !== token) return;
+            if (!shouldClearSession(error)) {
+              set({ isInitialized: false, authError: SESSION_UNAVAILABLE_MESSAGE });
+              return;
+            }
+            resetSessionState();
+            set({ token: null, user: null, users: [], isInitialized: true, authError: null });
           }
-        } else {
-          set({ isInitialized: true });
-        }
+        });
       },
-      
+
       // WebSocket event handlers
       handleUserCreated: (user) => {
         set(state => ({
@@ -48,14 +61,15 @@ const useAuthStore = create(
       
       login: async (username, password) => {
         try {
-          const response = await apiClient.post('/auth/login', { username, password });
+          const response = await apiClient.post('/auth/login', { username, password }, { timeout: 75000 });
           const { token, user } = response.data;
-          set({ user, token, isInitialized: true });
+          resetSessionState();
+          set({ user, token, users: [], isInitialized: true, authError: null });
           toast.success(`Welcome back, ${user.username}!`);
           return { success: true };
         } catch (err) {
           const data = err.response?.data || {};
-          const errMsg = data.error || data.message || 'Invalid credentials';
+          const errMsg = data.error || data.message || (err.code === 'ECONNABORTED' ? 'The server took too long to respond. Please try again.' : !err.response ? 'Cannot reach the server. Please check your connection.' : 'Invalid credentials');
           toast.error(errMsg);
           return {
             success: false,
@@ -69,24 +83,27 @@ const useAuthStore = create(
       },
       
       logout: () => {
-        set({ user: null, token: null, users: [], isInitialized: true });
+        resetSessionState();
+        set({ user: null, token: null, users: [], isInitialized: true, authError: null });
         toast.success('Logged out successfully');
       },
       
       fetchUsers: async () => {
         const state = get();
-        if (!state.user || !['HOST', 'ADMIN', 'SALES_ADMIN', 'ACCOUNTANT'].includes(state.user.role)) {
-          return;
-        }
-        try {
-          const response = await apiClient.get('/users');
-          set({ users: response.data });
-        } catch (err) {
-          if (err.response?.status === 403 || err.response?.status === 401) {
-            return;
+        if (!state.token || !state.user || !['HOST', 'ADMIN', 'SALES_ADMIN', 'ACCOUNTANT'].includes(state.user.role)) return [];
+        const epoch = getSessionEpoch();
+        const token = state.token;
+        return shareUsers(`${epoch}:${token}`, async () => {
+          try {
+            const response = await apiClient.get('/users');
+            if (getSessionEpoch() !== epoch || get().token !== token) return [];
+            set({ users: response.data });
+            return response.data;
+          } catch (error) {
+            if (getSessionEpoch() === epoch && ![401, 403].includes(error.response?.status)) console.error('Failed to fetch users:', error);
+            return [];
           }
-          console.error('Failed to fetch users', err);
-        }
+        });
       },
 
       createUser: async (userData) => {
@@ -106,7 +123,7 @@ const useAuthStore = create(
           if (secretPassword) {
             payload.secretPassword = secretPassword;
           }
-          const response = await apiClient.put(`/users/${userId}`, payload);
+          await apiClient.put(`/users/${userId}`, payload);
           toast.success('User role updated successfully');
         } catch (err) {
           toast.error('Failed to update role');

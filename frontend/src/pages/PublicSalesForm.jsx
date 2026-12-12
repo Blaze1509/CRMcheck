@@ -154,7 +154,8 @@ const PublicSalesForm = () => {
       if (response.ok && data.success) {
         setIsValidLink(true);
         setPublicToken(data.publicToken);
-        await loadCities(data.publicToken);
+        // The form can render now; location inputs show their own loading state.
+        void loadCities(data.publicToken);
       } else {
         setIsValidLink(false);
         toast.error(data.error || 'Invalid or expired link');

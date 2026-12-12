@@ -1,8 +1,9 @@
+import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import AddCallForm from '../components/AddCallForm';
 import CallCard from '../components/CallCard';
 import CallTable from '../components/CallTable';
@@ -43,7 +44,7 @@ const Dashboard = () => {
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
   
-  useSocket();
+  useRealtimeRefresh(() => Promise.all([fetchCalls(), fetchCategories({ force: true }), ...(['HOST', 'ADMIN'].includes(user?.role) ? [fetchUsers()] : [])]));
 
   useEffect(() => {
     fetchCalls();
@@ -545,7 +546,7 @@ const Dashboard = () => {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden lg:block">
+      <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -584,10 +585,10 @@ const Dashboard = () => {
             showCheckboxes={user?.role === 'HOST'}
           />
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Mobile Card View */}
-      <div className="lg:hidden">
+      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -626,7 +627,7 @@ const Dashboard = () => {
             ))
           )}
         </div>
-      </div>
+      </div></ResponsiveView>
 
       {showAddForm && <AddCallForm onClose={() => setShowAddForm(false)} />}
       {showShareModal && (

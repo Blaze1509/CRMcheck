@@ -1,3 +1,7 @@
+import { createReferenceLoader } from '../utils/sharedRequests';
+import { getSessionEpoch } from '../utils/sessionScope';
+import useAuthStore from './authStore';
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -26,16 +30,14 @@ const useServiceCategoryStore = create((set, get) => ({
     }));
   },
   
-  fetchServiceCategories: async () => {
-    try {
-      const response = await apiClient.get('/service-categories/protected');
-      set({ serviceCategories: response.data });
-      return response.data;
-    } catch (error) {
-      console.error('Failed to fetch service categories:', error);
-      return [];
-    }
-  },
+  fetchServiceCategories: createReferenceLoader({
+    session: () => { const token = useAuthStore.getState().token; return token ? `${getSessionEpoch()}:${token}` : null; },
+    read: () => get().serviceCategories,
+    request: async () => (await apiClient.get('/service-categories/protected')).data,
+    commit: data => set({ serviceCategories: data }),
+    onError: error => console.error('Failed to fetch serviceCategories:', error),
+    cache: false,
+  }),
   
   addServiceCategory: async (name) => {
     try {
@@ -75,5 +77,7 @@ const useServiceCategoryStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('serviceCategoryStore', () => useServiceCategoryStore.setState(useServiceCategoryStore.getInitialState(), true));
 
 export default useServiceCategoryStore;

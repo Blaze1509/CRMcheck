@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../api/apiClient';
 
 const CustomerDetailsModal = ({ customer, isOpen, onClose }) => {
@@ -6,31 +6,70 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose }) => {
   const [customerServices, setCustomerServices] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && customer) {
-      fetchCustomerDetails();
-    }
-  }, [isOpen, customer]);
+  const [nextCursors, setNextCursors] = useState({ calls: null, services: null });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const requestVersion = useRef(0);
+  const controller = useRef(null);
+  const cancelHistory = useCallback(() => {
+    requestVersion.current++;
+    controller.current?.abort();
+  }, []);
 
-  const fetchCustomerDetails = async () => {
+  useEffect(() => {
+    const version = ++requestVersion.current;
+    setCustomerCalls([]);
+    setCustomerServices([]);
+    setNextCursors({ calls: null, services: null });
+    setHistoryError('');
+    setLoadingMore(false);
+    if (!isOpen || !customer?.id) return;
+    const abort = new AbortController();
+    controller.current = abort;
     setLoading(true);
+    apiClient.get(`/customers/${customer.id}/history`, { params: { limit: 50 }, signal: abort.signal })
+      .then(({ data }) => {
+        if (requestVersion.current !== version) return;
+        setCustomerCalls(data.calls);
+        setCustomerServices(data.services);
+        setNextCursors({ calls: data.nextCallCursor, services: data.nextServiceCursor });
+      })
+      .catch(error => {
+        if (!abort.signal.aborted && requestVersion.current === version) {
+          console.error('Failed to fetch customer history:', error);
+          setHistoryError('Could not load customer history. Close and reopen to retry.');
+        }
+      })
+      .finally(() => { if (requestVersion.current === version) setLoading(false); });
+    return cancelHistory;
+  }, [isOpen, customer?.id, cancelHistory]);
+
+  const loadMoreHistory = async () => {
+    if (loadingMore || (!nextCursors.calls && !nextCursors.services)) return;
+    const version = requestVersion.current;
+    const abort = new AbortController();
+    controller.current = abort;
+    setLoadingMore(true);
+    setHistoryError('');
     try {
-      const [callsResponse, servicesResponse] = await Promise.all([
-        apiClient.get('/calls').then(res => 
-          res.data.filter(call => call.phone === customer.phone)
-        ),
-        apiClient.get('/carry-in-services').then(res => 
-          res.data.filter(service => service.phone === customer.phone)
-        )
-      ]);
-      
-      setCustomerCalls(callsResponse);
-      setCustomerServices(servicesResponse);
+      const { data } = await apiClient.get(`/customers/${customer.id}/history`, { signal: abort.signal, params: {
+        limit: 50,
+        includeCalls: Boolean(nextCursors.calls),
+        includeServices: Boolean(nextCursors.services),
+        ...(nextCursors.calls ? { callCursor: nextCursors.calls } : {}),
+        ...(nextCursors.services ? { serviceCursor: nextCursors.services } : {}),
+      } });
+      if (requestVersion.current !== version) return;
+      const merge = (previous, incoming) => [...new Map([...previous, ...incoming].map(row => [row.id, row])).values()];
+      setCustomerCalls(previous => merge(previous, data.calls));
+      setCustomerServices(previous => merge(previous, data.services));
+      setNextCursors({ calls: data.nextCallCursor, services: data.nextServiceCursor });
     } catch (error) {
-      console.error('Failed to fetch customer details:', error);
-    } finally {
-      setLoading(false);
-    }
+      if (!abort.signal.aborted && requestVersion.current === version) {
+        console.error('Failed to load more customer history:', error);
+        setHistoryError('Could not load more history. Please retry.');
+      }
+    } finally { if (requestVersion.current === version) setLoadingMore(false); }
   };
 
   if (!isOpen || !customer) return null;
@@ -183,6 +222,15 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose }) => {
           )}
         </div>
 
+        {historyError && <p role="alert" className="px-4 pb-3 text-xs text-red-600">{historyError}</p>}
+        {(nextCursors.calls || nextCursors.services) && (
+          <div className="px-4 pb-3 text-center">
+            <button type="button" onClick={loadMoreHistory} disabled={loadingMore}
+              className="px-4 py-1.5 border border-[#E0E2E5] rounded-lg text-xs font-semibold disabled:opacity-50">
+              {loadingMore ? 'Loading history...' : 'Load more history'}
+            </button>
+          </div>
+        )}
         <div className="p-3.5 border-t border-[#E0E2E5] bg-[#F8F9FA] flex justify-end">
           <button
             onClick={onClose}

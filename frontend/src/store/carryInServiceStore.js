@@ -1,3 +1,4 @@
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -137,5 +138,7 @@ const useCarryInServiceStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('carryInServiceStore', () => useCarryInServiceStore.setState(useCarryInServiceStore.getInitialState(), true));
 
 export default useCarryInServiceStore;

@@ -7,11 +7,15 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
-    "db:push": "npx prisma db push --accept-data-loss",
-    "db:deploy": "npx prisma migrate deploy",
+    "db:push": "prisma db push",
+    "db:deploy": "node scripts/checkMigrationHistory.mjs && prisma migrate deploy",
     "seed": "node scripts/seed.js",
     "seed-host": "node scripts/seedHost.js",
-    "postinstall": "npx prisma generate"
+    "postinstall": "npx prisma generate",
+    "typecheck": "tsc --noEmit --incremental false && tsc -p tsconfig.tests.json --incremental false",
+    "test": "node --import tsx --test tests/security.test.ts tests/queries.test.ts tests/transactions.test.ts tests/reports.database.test.ts tests/backendPerformance.test.ts",
+    "db:check": "node scripts/checkMigrationHistory.mjs",
+    "db:audit": "node scripts/auditDatabase.mjs"
   },
   "keywords": [],
   "author": "",

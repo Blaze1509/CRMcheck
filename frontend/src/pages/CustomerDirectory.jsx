@@ -1,3 +1,5 @@
+import ResponsiveView from '../components/ResponsiveView';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef } from 'react';
 import apiClient from '../api/apiClient';
 import useAuthStore from '../store/authStore';
@@ -32,6 +34,8 @@ const CustomerDirectory = () => {
     animatePageHeader(headerRef.current);
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
+
+  useRealtimeRefresh(() => fetchCustomers());
 
   const fetchCustomers = async () => {
     try {
@@ -422,7 +426,7 @@ const CustomerDirectory = () => {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden xl:block bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
+      <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-[#E0E2E5]">
             <thead className="bg-[#2C2C2C]">
@@ -576,10 +580,10 @@ const CustomerDirectory = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </div></ResponsiveView>
 
       {/* Mobile/Tablet Card View */}
-      <div className="xl:hidden space-y-3">
+      <ResponsiveView breakpoint={1280}><div className="xl:hidden space-y-3">
         {filteredCustomers.length === 0 ? (
           <div className="bg-white rounded-xl shadow-xs p-8 text-center border border-[#E0E2E5]">
             <p className="text-sm font-semibold text-[#2C2C2C] mb-1">No customers found</p>
@@ -685,7 +689,7 @@ const CustomerDirectory = () => {
             </div>
           ))
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Customer Details Modal */}
       <CustomerDetailsModal 

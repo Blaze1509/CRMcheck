@@ -1,36 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import useAuthStore from '../store/authStore';
+import { buildSalesActivityIndex } from '../utils/salesActivity';
 
-const SalesEntryTable = ({ entries, onVisitClick, onCallClick, onDetailsClick, onEditClick, salesLogs = [], salesExecutiveFilter = 'ALL', dateRange = {}, entryFilter = 'ALL' }) => {
+const SalesEntryTable = ({ entries, onVisitClick, onCallClick, onDetailsClick, onEditClick, salesLogs = [], salesExecutiveFilter = 'ALL', dateRange = {}, entryFilter = 'ALL', activityByEntry }) => {
   const { user } = useAuthStore();
   const canEdit = user?.role === 'HOST' || user?.role === 'SALES_ADMIN';
   const [confirmDialog, setConfirmDialog] = useState({ show: false, type: '', number: '' });
 
-  const isDateFilterActive = dateRange.startDate || dateRange.endDate;
-
-  const isInDateRange = (dateString) => {
-    if (!dateString || !isDateFilterActive) return true;
-    const d = new Date(dateString);
-    if (dateRange.startDate) {
-      const start = new Date(dateRange.startDate);
-      start.setHours(0, 0, 0, 0);
-      if (d < start) return false;
-    }
-    if (dateRange.endDate) {
-      const end = new Date(dateRange.endDate);
-      end.setHours(23, 59, 59, 999);
-      if (d > end) return false;
-    }
-    return true;
-  };
-
+  const activityIndex = useMemo(() => activityByEntry || buildSalesActivityIndex(salesLogs, {
+    entryFilter, salesExecutiveFilter, startDate: dateRange.startDate, endDate: dateRange.endDate,
+  }), [activityByEntry, salesLogs, entryFilter, salesExecutiveFilter, dateRange.startDate, dateRange.endDate]);
   const getFilteredLogCount = (entryId, logType) =>
-    salesLogs.filter(l =>
-      l.salesEntryId === entryId &&
-      l.logType === logType &&
-      (entryFilter === 'CREATED_BY' || salesExecutiveFilter === 'ALL' || l.loggedBy === salesExecutiveFilter) &&
-      isInDateRange(l.loggedAt)
-    ).length;
+    activityIndex.get(entryId)?.[logType === 'VISIT' ? 'visitCount' : 'callCount'] || 0;
 
   const handleWhatsApp = (number) => {
     setConfirmDialog({ show: true, type: 'whatsapp', number });

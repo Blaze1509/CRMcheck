@@ -1,34 +1,50 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useEffect } from 'react';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import Dashboard from './pages/Dashboard';
-import SalesDashboard from './pages/SalesDashboard';
-import UserManagement from './pages/UserManagement';
-import Profile from './pages/Profile';
-import EngineerAnalytics from './pages/EngineerAnalytics';
-import CategorySettings from './pages/CategorySettings';
-import BrandSettings from './pages/BrandSettings';
-import LocationSettings from './pages/LocationSettings';
-import CustomerDirectory from './pages/CustomerDirectory';
-import CarryInService from './pages/CarryInService';
-import DCPage from './pages/DCPage';
-import OrdersPage from './pages/OrdersPage';
-import AdminLogin from './pages/AdminLogin';
-import AdminUserManagement from './pages/AdminUserManagement';
-import PublicCallForm from './pages/PublicCallForm';
-import PublicServiceForm from './pages/PublicServiceForm';
-import PublicSalesForm from './pages/PublicSalesForm';
+import { lazy, Suspense, useEffect } from 'react';
+
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import useAuthStore from './store/authStore';
 import useSocket from './hooks/useSocket';
+import { hasIndependentAuthentication } from './utils/routeAccess';
+
+// The small entry screen stays eager to avoid a suspense delay on first sign-in.
+// Business pages and spreadsheet tools remain loaded on demand.
+import Login from './pages/Login';
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const SalesDashboard = lazy(() => import('./pages/SalesDashboard'));
+const UserManagement = lazy(() => import('./pages/UserManagement'));
+const Profile = lazy(() => import('./pages/Profile'));
+const EngineerAnalytics = lazy(() => import('./pages/EngineerAnalytics'));
+const CategorySettings = lazy(() => import('./pages/CategorySettings'));
+const BrandSettings = lazy(() => import('./pages/BrandSettings'));
+const LocationSettings = lazy(() => import('./pages/LocationSettings'));
+const CustomerDirectory = lazy(() => import('./pages/CustomerDirectory'));
+const CarryInService = lazy(() => import('./pages/CarryInService'));
+const DCPage = lazy(() => import('./pages/DCPage'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminUserManagement = lazy(() => import('./pages/AdminUserManagement'));
+const PublicCallForm = lazy(() => import('./pages/PublicCallForm'));
+const PublicServiceForm = lazy(() => import('./pages/PublicServiceForm'));
+const PublicSalesForm = lazy(() => import('./pages/PublicSalesForm'));
+
+function RouteLoading() {
+  return (
+    <div className="flex min-h-[240px] items-center justify-center" role="status" aria-live="polite">
+      <div className="text-center">
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-[#FF2E46]" />
+        <p className="mt-3 text-sm text-[#666666]">Loading page...</p>
+      </div>
+    </div>
+  );
+}
 
 function App() {
   const { pathname } = useLocation();
-  const { user, isInitialized, initializeAuth } = useAuthStore();
-  const showNavbar = user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share');
+  const { user, isInitialized, authError, initializeAuth } = useAuthStore();
+  const showNavbar = isInitialized && user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share');
   
   // Initialize auth on app startup
   useEffect(() => {
@@ -38,21 +54,22 @@ function App() {
   // Initialize WebSocket connection for real-time notifications
   useSocket();
 
-  // Global scroll lock: lock body scroll whenever any modal overlay is present
-  useEffect(() => {
-    const observer = new MutationObserver(() => {
-      const hasModal = !!document.querySelector('.fixed.inset-0.bg-black');
-      document.body.style.overflow = hasModal ? 'hidden' : '';
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      document.body.style.overflow = '';
-    };
-  }, []);
-
   // Show loading while initializing
-  if (!isInitialized) {
+  if (!isInitialized && !hasIndependentAuthentication(pathname)) {
+    if (authError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F8F9FA] p-6">
+          <div role="alert" className="max-w-md rounded-xl border border-[#E0E2E5] bg-white p-6 text-center">
+            <h1 className="text-lg font-bold text-[#2C2C2C]">Connection temporarily unavailable</h1>
+            <p className="mt-3 text-sm text-[#666666]">{authError}</p>
+            <button type="button" onClick={() => initializeAuth()}
+              className="mt-5 rounded-lg bg-[#FF2E46] px-5 py-2 text-sm font-semibold text-white">
+              Retry connection
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#F8F9FA]">
         <div className="text-center">
@@ -67,6 +84,7 @@ function App() {
     <div className="bg-[#F8F9FA] min-h-screen font-sans text-[#2C2C2C]">
       {showNavbar && <Navbar />}
       <main className="p-4 sm:p-6 lg:p-8 max-w-screen-2xl mx-auto">
+        <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -96,6 +114,7 @@ function App() {
           <Route path="/settings/brands" element={<ProtectedRoute allowedRoles={['HOST']}><BrandSettings /></ProtectedRoute>} />
           <Route path="/settings/locations" element={<ProtectedRoute allowedRoles={['HOST']}><LocationSettings /></ProtectedRoute>} />
         </Routes>
+        </Suspense>
       </main>
       <Toaster position="top-right" />
     </div>

@@ -1,7 +1,8 @@
+import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import useDCStore from '../store/dcStore';
 import useAuthStore from '../store/authStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import AnimatedCounter from '../components/AnimatedCounter';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
 import toast from 'react-hot-toast';
@@ -20,7 +21,7 @@ const DCPage = () => {
   const { dcCalls, fetchDCCalls, completeDC } = useDCStore();
   const { user } = useAuthStore();
   
-  useSocket();
+  useRealtimeRefresh(() => fetchDCCalls());
 
   useEffect(() => {
     fetchDCCalls();
@@ -182,7 +183,7 @@ const DCPage = () => {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden lg:block bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
+      <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
         {filteredCalls.length === 0 ? (
           <div className="px-6 py-12 text-center text-[#666666]">
             <p className="text-sm font-semibold text-[#2C2C2C]">No DC records found</p>
@@ -236,10 +237,10 @@ const DCPage = () => {
             </table>
           </div>
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Mobile Card View */}
-      <div className="lg:hidden">
+      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
         {filteredCalls.length === 0 ? (
           <div className="text-center py-10 bg-white rounded-xl border border-[#E0E2E5]">
             <p className="text-sm font-semibold text-[#2C2C2C]">No DC records found</p>
@@ -285,7 +286,7 @@ const DCPage = () => {
             ))}
           </div>
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Complete Confirmation Modal */}
       {showCompleteConfirm && (

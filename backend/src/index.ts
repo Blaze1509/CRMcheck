@@ -1,16 +1,28 @@
+import { databaseConnectionUrl, isTransientDatabaseConnectionError } from './utils/databaseConnection.js';
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { createServer } from "http";
 import { Server } from "socket.io";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import type { Request, Response, NextFunction } from "express";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "./utils/progressiveLimiter.js";
+
+import { authenticateSession, credentialStamp, type AccountProfile } from './utils/sessionAuth.js';
+import { verifyHostCredential, assertHostCredentialUnchanged } from './utils/accountVerification.js';
+import { keepAliveInterval as parseKeepAliveInterval } from './utils/keepAlive.js';
+import { canReceiveEvent, canCancelOrder, orderScope } from './utils/authorization.js';
+import { serializable } from './utils/transaction.js';
+import { HttpError } from './utils/httpError.js';
+import { createCallWithCustomer, createServiceWithCustomer } from './services/interactions.js';
+import { InputError, parseDateRange } from './utils/queryFilters.js';
+import { engineerAnalyticsQuery, salesEntriesQuery } from './services/reportQueries.js';
+import { customerHistory } from './services/customerHistory.js';
 
 dotenv.config();
 
@@ -19,6 +31,7 @@ dotenv.config();
 declare global {
     namespace Express {
         interface Request {
+            accountProfile?: AccountProfile;
             user?: {
                 id: number;
                 username: string;
@@ -48,7 +61,7 @@ if (!process.env.DATABASE_URL) {
 const prisma = new PrismaClient({
   datasources: {
     db: {
-      url: process.env.DATABASE_URL!
+      url: databaseConnectionUrl(process.env.DATABASE_URL!)
     }
   },
   log: ['error', 'warn'],
@@ -79,16 +92,23 @@ async function withRetry<T>(operation: () => Promise<T>, maxRetries = 3): Promis
 let keepAliveInterval: NodeJS.Timeout;
 
 async function startKeepAlive() {
-  const interval = parseInt(process.env.KEEP_ALIVE_INTERVAL || '240000'); // 4 minutes default
-  
+  const interval = parseKeepAliveInterval(process.env.KEEP_ALIVE_INTERVAL);
+  if (interval === 0) {
+    console.log('Database keep-alive is disabled');
+    return;
+  }
+  let pending = false;
   keepAliveInterval = setInterval(async () => {
+    if (pending) return;
+    pending = true;
     try {
       await withRetry(() => prisma.$queryRaw`SELECT 1`);
       console.log('Database keep-alive ping successful');
     } catch (error) {
       console.error('Keep-alive ping failed:', error);
-    }
+    } finally { pending = false; }
   }, interval);
+  keepAliveInterval.unref();
   
   console.log(`Database keep-alive started (${interval/1000}s interval)`);
 }
@@ -164,12 +184,18 @@ const io = new Server(httpServer, {
             'http://127.0.0.1:8080'
         ],
         methods: ["GET", "POST"],
-        credentials: true
+        credentials: true,
+        maxAge: 600
     }
 });
 
 app.use(express.json());
 app.use(cookieParser());
+// Business and recovery responses must not be stored by shared caches or browser disk caches.
+app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+});
 
 app.use(cors({
     origin: (origin, callback) => {
@@ -192,10 +218,14 @@ app.use(cors({
     },
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true,
-    optionsSuccessStatus: 200
+    optionsSuccessStatus: 200,
+    maxAge: 600
 }));
 
-const JWT_SECRET = process.env.JWT_SECRET ?? 'dev-secret';
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
+    throw new Error('JWT_SECRET must contain at least 32 characters in production');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
 
 // In-memory OTP cache
 const otpCache = new Map();
@@ -355,14 +385,6 @@ function signToken(payload: object) {
     return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
 }
 
-function verifyToken(token: string) {
-    try {
-        return jwt.verify(token, JWT_SECRET) as any;
-    } catch (err) {
-        return null;
-    }
-}
-
 // Helper function to clean up old notifications
 const cleanupOldNotifications = async () => {
     try {
@@ -380,21 +402,6 @@ const cleanupOldNotifications = async () => {
     }
 };
 
-// Database health monitoring
-setInterval(async () => {
-  try {
-    const start = Date.now();
-    await withRetry(() => prisma.$queryRaw`SELECT 1`);
-    const latency = Date.now() - start;
-    
-    if (latency > 5000) {
-      console.warn(`High database latency detected: ${latency}ms`);
-    }
-  } catch (error) {
-    console.error('Database health check failed:', error);
-  }
-}, 5 * 60 * 1000); // Every 5 minutes
-
 // Run cleanup every hour
 setInterval(() => {
     cleanupOldNotifications();
@@ -403,41 +410,37 @@ setInterval(() => {
 }, 60 * 60 * 1000);
 
 // WebSocket connection handling
-const userSockets = new Map<number, string>();
 
-// Helper function to emit to all connected clients
+// Emit only to authenticated clients authorized for this event and record.
 const emitToAll = (event: string, data: any) => {
-    io.emit(event, data);
+    for (const socket of io.sockets.sockets.values()) {
+        if (socket.data.user && canReceiveEvent(socket.data.user, event, data)) {
+            socket.emit(event, data);
+        } else if (socket.data.user?.role === 'ENGINEER' && event.startsWith('call_') && data.id) {
+            socket.emit('call_removed', { id: data.id });
+        } else if (event.startsWith('order_') && data.id && ['COMPANY_BASED_ACCESS', 'SALES_EXECUTIVE', 'COMPANY_PAYROLL'].includes(socket.data.user?.role)) {
+            socket.emit('order_removed', { id: data.id });
+        }
+    }
 };
-
-// Simple auth middleware
-function authMiddleware(req: Request, res: Response, next: NextFunction) {
+function revokeSockets(userId: number) {
+    io.to(`user:${userId}`).emit('force_logout', { message: 'Your account has changed. Please log in again.' });
+    io.in(`user:${userId}`).disconnectSockets(true);
+}
+async function authMiddleware(req: Request, res: Response, next: NextFunction) {
+    const auth = req.headers.authorization;
+    if (!auth?.startsWith('Bearer ') || auth.split(' ').length !== 2) {
+        return res.status(401).json({ error: 'Missing or invalid Authorization header' });
+    }
     try {
-        const auth = req.headers['authorization'] as string | undefined;
-        if (!auth) {
-            console.log('Missing Authorization header');
-            return res.status(401).json({ error: 'Missing Authorization header' });
-        }
-        const parts = auth.split(' ');
-        if (parts.length !== 2 || parts[0] !== 'Bearer') {
-            console.log('Invalid Authorization format:', auth.substring(0, 20) + '...');
-            return res.status(401).json({ error: 'Invalid Authorization format' });
-        }
-        const token = parts[1];
-        if (!token) {
-            console.log('Missing token');
-            return res.status(401).json({ error: 'Missing token' });
-        }
-        const payload = verifyToken(token as string);
-        if (!payload) {
-            console.log('Invalid token:', token.substring(0, 20) + '...');
-            return res.status(401).json({ error: 'Invalid token' });
-        }
-        req.user = payload;
+        const user = await authenticateSession(prisma, auth.slice(7), JWT_SECRET, profile => { req.accountProfile = profile; });
+        if (!user) return res.status(401).json({ error: 'Invalid token' });
+        req.user = user;
         next();
-    } catch (err: any) {
-        console.error('Authentication error:', err);
-        res.status(500).json({ error: 'Authentication failed' });
+    } catch (error) {
+        console.error('Session validation failed:', error);
+        res.setHeader('Retry-After', '3');
+        res.status(503).json({ error: 'Authentication is temporarily unavailable', code: 'AUTH_SERVICE_UNAVAILABLE', retryable: true });
     }
 }
 
@@ -480,19 +483,18 @@ async function initializeDatabase() {
     }
 }
 
-// Enhanced health check endpoint
+app.get('/live', (_req: Request, res: Response) => res.json({ status: 'ok' }));
+
+// Database readiness check
 app.get("/health", async (_req: Request, res: Response) => {
     try {
         const start = Date.now();
         await withRetry(() => prisma.$queryRaw`SELECT 1`);
         const latency = Date.now() - start;
         
-        const userCount = await withRetry(() => prisma.user.count());
-        
         res.json({ 
             status: "ok", 
             message: "Server and database are running",
-            userCount,
             latency: `${latency}ms`,
             timestamp: new Date().toISOString()
         });
@@ -554,14 +556,10 @@ app.post('/auth/login', async (req: Request, res: Response) => {
 
         let ok = false;
         try {
-            ok = await bcrypt.compare(password, user.password);
+            ok = /^\$2[aby]\$\d{2}\$/.test(user.password) && await bcrypt.compare(password, user.password);
         } catch (e) {
             console.error('Password comparison error:', e);
             ok = false;
-        }
-
-        if (!ok && user.password === password) {
-            ok = true;
         }
 
         if (!ok) {
@@ -579,7 +577,7 @@ app.post('/auth/login', async (req: Request, res: Response) => {
         // On successful credentials, reset attempts back to fresh state
         await resetRateLimit(prisma, 'login', username, req);
 
-        const tokenPayload: any = { id: user.id, username: user.username, role: user.role };
+        const tokenPayload: any = { id: user.id, username: user.username, role: user.role, credentialStamp: credentialStamp(user.password, JWT_SECRET) };
         if (user.role === 'COMPANY_BASED_ACCESS' && user.brandName) {
             tokenPayload.brandName = user.brandName;
         }
@@ -599,30 +597,18 @@ app.post('/auth/login', async (req: Request, res: Response) => {
         });
     } catch (err: any) {
         console.error('Login error:', err);
+        if (isTransientDatabaseConnectionError(err)) {
+            res.setHeader('Retry-After', '3');
+            return res.status(503).json({ error: 'Database connection is temporarily unavailable. Please try again.', retryable: true });
+        }
         res.status(500).json({ error: 'Login failed' });
     }
 });
 
-app.get('/auth/me', authMiddleware, async (req: Request, res: Response) => {
-    try {
-        if (!req.user?.id) {
-            return res.status(401).json({ error: 'User not authenticated' });
-        }
-        
-        const user = await withRetry(() => prisma.user.findUnique({ 
-            where: { id: req.user!.id },
-            select: { id: true, username: true, email: true, phone: true, role: true, brandName: true, createdAt: true }
-        }));
-        
-        if (!user) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-        
-        res.json(user);
-    } catch (err: any) {
-        console.error('Auth me error:', err);
-        res.status(500).json({ error: 'Failed to fetch user data' });
-    }
+app.get('/auth/me', authMiddleware, (req: Request, res: Response) => {
+    // authMiddleware has already validated the live account and fetched this public profile.
+    if (!req.accountProfile) return res.status(404).json({ error: 'User not found' });
+    res.json(req.accountProfile);
 });
 
 app.post("/auth/verify-secret", authMiddleware, async (req: Request, res: Response) => {
@@ -699,8 +685,11 @@ app.post('/auth/special-admin-login', async (req: Request, res: Response) => {
         });
     }
     
-    const adminUsername = process.env.SPECIAL_ADMIN_USERNAME || 'specialadmin';
-    const adminPassword = process.env.SPECIAL_ADMIN_PASSWORD || 'REMOVED';
+    const adminUsername = process.env.SPECIAL_ADMIN_USERNAME;
+    const adminPassword = process.env.SPECIAL_ADMIN_PASSWORD;
+    if (!adminUsername || !adminPassword || adminPassword === 'REMOVED') {
+        return res.status(503).json({ error: 'Special administrator access is not configured' });
+    }
     
     if (username === adminUsername && password === adminPassword) {
         await resetRateLimit(prisma, 'special-admin-login', username, req);
@@ -708,7 +697,8 @@ app.post('/auth/special-admin-login', async (req: Request, res: Response) => {
         const token = signToken({ 
             id: -1, 
             username: adminUsername, 
-            role: 'SPECIAL_ADMIN' 
+            role: 'SPECIAL_ADMIN',
+            credentialStamp: credentialStamp(adminPassword, JWT_SECRET)
         });
         
         res.json({ 
@@ -1283,10 +1273,7 @@ app.put("/users/:id", authMiddleware, requireRole(['HOST', 'SPECIAL_ADMIN']), as
         });
         
         // Force logout the updated user via WebSocket
-        const socketId = userSockets.get(userId);
-        if (socketId) {
-            io.to(socketId).emit('force_logout', { message: 'Your account has been updated. Please log in again.' });
-        }
+        revokeSockets(userId);
         
         emitToAll('user_updated', user);
         res.json(user);
@@ -1299,54 +1286,35 @@ app.put("/users/:id", authMiddleware, requireRole(['HOST', 'SPECIAL_ADMIN']), as
 });
 
 app.delete("/users/:id", authMiddleware, requireRole(['HOST', 'SPECIAL_ADMIN']), async (req: Request, res: Response) => {
-    const userId = parseInt(req.params.id || '');
-    
+    const userId = Number(req.params.id);
+    if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ error: 'Invalid user ID' });
     try {
-        const currentUser = await prisma.user.findUnique({ where: { id: userId } });
-        if (!currentUser) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-        
-        // Unassign all calls assigned to this user
-        const callsToUnassign = await prisma.call.findMany({
-            where: { assignedTo: currentUser.username }
+        const { currentUser, calls } = await serializable(prisma, async tx => {
+            const currentUser = await tx.user.findUnique({ where: { id: userId }, select: { id: true, username: true } });
+            if (!currentUser) throw new HttpError(404, 'User not found');
+            const calls = await tx.call.findMany({ where: { assignedTo: currentUser.username, status: { not: 'COMPLETED' } } });
+            await tx.call.updateMany({ where: { assignedTo: currentUser.username, status: { not: 'COMPLETED' } }, data: {
+                assignedTo: null, status: 'PENDING', assignedAt: null, assignedBy: null, engineerRemark: null
+            } });
+            const [callAudit, serviceAudit] = await Promise.all([
+                tx.deletionHistory.count({ where: { deletedBy: userId } }),
+                tx.serviceDeletionHistory.count({ where: { deletedBy: userId } })
+            ]);
+            if (callAudit || serviceAudit) throw new HttpError(409, 'This user has audit history and cannot be deleted');
+            await tx.user.delete({ where: { id: userId } });
+            return { currentUser, calls };
         });
-        
-        await prisma.call.updateMany({
-            where: { assignedTo: currentUser.username },
-            data: { 
-                assignedTo: null, 
-                status: 'PENDING',
-                assignedAt: null,
-                assignedBy: null,
-                engineerRemark: null
-            }
+        revokeSockets(userId);
+        for (const call of calls) emitToAll('call_updated', {
+            ...call, assignedTo: null, status: 'PENDING', assignedAt: null, assignedBy: null, engineerRemark: null
         });
-        
-        // Emit individual call updates for each unassigned call
-        for (const call of callsToUnassign) {
-            const updatedCall = {
-                ...call,
-                assignedTo: null,
-                status: 'PENDING',
-                assignedAt: null,
-                assignedBy: null,
-                engineerRemark: null
-            };
-            emitToAll('call_updated', updatedCall);
-        }
-        
-        // Force logout the user before deletion via WebSocket
-        const socketId = userSockets.get(userId);
-        if (socketId) {
-            io.to(socketId).emit('force_logout', { message: 'Your account has been removed by an administrator.' });
-        }
-        
-        await prisma.user.delete({ where: { id: userId } });
         emitToAll('user_deleted_broadcast', { id: userId, username: currentUser.username });
         res.json({ success: true });
-    } catch (err: any) {
-        res.status(500).json({ error: String(err) });
+    } catch (error: any) {
+        if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });
+        if (error.code === 'P2003') return res.status(409).json({ error: 'This user has historical records and cannot be deleted' });
+        console.error('User deletion failed:', error);
+        res.status(500).json({ error: 'Failed to delete user' });
     }
 });
 
@@ -1394,53 +1362,20 @@ app.post('/calls', authMiddleware, async (req: Request, res: Response) => {
     }
 
     try {
-        let customer = null;
-        if (phone) {
-            customer = await prisma.customer.findUnique({ where: { phone } });
-            
-            if (!customer) {
-                customer = await prisma.customer.create({
-                    data: {
-                        name: customerName,
-                        phone,
-                        email: email || null,
-                        address: address || null,
-                        outsideCalls: 0,
-                        carryInServices: 0,
-                        totalInteractions: 0
-                    }
-                });
-            }
-        }
-
-        const [call] = await prisma.$transaction([
-            prisma.call.create({
-                data: {
-                    customerName,
-                    phone,
-                    email: email || null,
-                    address: address,
-                    problem,
-                    category,
-                    status: assignedTo ? 'ASSIGNED' : 'PENDING',
-                    assignedTo: assignedTo || null,
-                    assignedAt: assignedTo ? new Date() : null,
-                    assignedBy: assignedTo ? (req.user?.username || 'system') : null,
-                    engineerRemark: engineerRemark || null,
-                    createdBy: req.user?.username || createdBy || 'system',
-                    customerId: customer?.id || null,
-                }
-            }),
-            customer ? prisma.customer.update({
-                where: { id: customer.id },
-                data: {
-                    outsideCalls: { increment: 1 },
-                    totalInteractions: { increment: 1 },
-                    lastCallDate: new Date(),
-                    lastActivityDate: new Date()
-                }
-            }) : prisma.$queryRaw`SELECT 1`
-        ]);
+        const call = await createCallWithCustomer(prisma, {
+            customerName,
+            phone,
+            email: email || null,
+            address: address,
+            problem,
+            category,
+            status: assignedTo ? 'ASSIGNED' : 'PENDING',
+            assignedTo: assignedTo || null,
+            assignedAt: assignedTo ? new Date() : null,
+            assignedBy: assignedTo ? (req.user?.username || 'system') : null,
+            engineerRemark: engineerRemark || null,
+            createdBy: req.user?.username || createdBy || 'system',
+        });
         
         emitToAll('call_created', call);
         res.status(201).json(call);
@@ -1736,23 +1671,20 @@ app.post('/calls/check-duplicate', authMiddleware, async (req: Request, res: Res
 
 // Update existing call (increment call count)
 app.put('/calls/:id/increment', authMiddleware, async (req: Request, res: Response) => {
-    const callId = parseInt(req.params.id || '');
+    const callId = Number(req.params.id);
+    if (!Number.isSafeInteger(callId) || callId < 1) return res.status(400).json({ error: 'Invalid call ID' });
     const user = req.user;
     
     try {
-        const call = await prisma.call.findUnique({ where: { id: callId } });
-        if (!call) {
-            return res.status(404).json({ error: 'Call not found' });
-        }
-        
         const updatedCall = await prisma.call.update({
             where: { id: callId },
             data: {
-                callCount: call.callCount + 1,
+                callCount: { increment: 1 },
                 lastCalledAt: new Date()
             }
         });
         
+        const call = updatedCall;
         emitToAll('call_updated', updatedCall);
         
         // Create notifications only if the call is assigned or has a creator
@@ -1811,11 +1743,22 @@ app.put('/calls/:id/increment', authMiddleware, async (req: Request, res: Respon
         
         res.json(updatedCall);
     } catch (err: any) {
+        if (err.code === 'P2025') return res.status(404).json({ error: 'Call not found' });
         res.status(500).json({ error: String(err) });
     }
 });
 
 // Customers endpoints
+app.get('/customers/:id/history', authMiddleware, async (req: Request, res: Response) => {
+    try {
+        res.json(await customerHistory(prisma, req.user!, req.params.id, req.query));
+    } catch (error) {
+        if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });
+        console.error('Customer history failed:', error);
+        res.status(500).json({ error: 'Failed to fetch customer history' });
+    }
+});
+
 app.get('/customers', authMiddleware, async (_req: Request, res: Response) => {
     try {
         const customers = await prisma.customer.findMany({ orderBy: { createdAt: 'desc' } });
@@ -1937,75 +1880,22 @@ app.put('/customers/:id', authMiddleware, requireRole(['HOST', 'ADMIN']), async 
 
 // Analytics endpoints
 app.get('/analytics/engineers', authMiddleware, requireRole(['HOST']), async (req: Request, res: Response) => {
-    const days = req.query.days as string;
-    
     try {
-        let dateFilter = {};
-        if (days && days !== 'all') {
-            const daysAgo = new Date();
-            daysAgo.setDate(daysAgo.getDate() - parseInt(days));
-            dateFilter = { createdAt: { gte: daysAgo } };
-        }
-        
-        const users = await prisma.user.findMany({
-            where: { role: { in: ['ENGINEER', 'ADMIN'] } },
-            select: { username: true }
-        });
-        
-        const analytics = await Promise.all(users.map(async (user) => {
-            const totalAssigned = await prisma.call.count({
-                where: { 
-                    assignedTo: user.username,
-                    ...dateFilter
-                }
-            });
-            
-            const completed = await prisma.call.count({
-                where: { 
-                    assignedTo: user.username,
-                    status: 'COMPLETED',
-                    ...dateFilter
-                }
-            });
-            
-            const pending = totalAssigned - completed;
-            const completionRate = totalAssigned > 0 ? Math.round((completed / totalAssigned) * 100) : 0;
-            
-            const completedCalls = await prisma.call.findMany({
-                where: {
-                    assignedTo: user.username,
-                    status: 'COMPLETED',
-                    assignedAt: { not: null },
-                    completedAt: { not: null },
-                    ...dateFilter
-                },
-                select: { assignedAt: true, completedAt: true }
-            });
-            
-            let avgResolutionTime = 0;
-            if (completedCalls.length > 0) {
-                const totalTime = completedCalls.reduce((sum, call) => {
-                    if (call.assignedAt && call.completedAt) {
-                        return sum + (new Date(call.completedAt).getTime() - new Date(call.assignedAt).getTime());
-                    }
-                    return sum;
-                }, 0);
-                avgResolutionTime = totalTime / completedCalls.length / (1000 * 60 * 60); // Convert to hours
+        const days = req.query.days;
+        let since: Date | undefined;
+        if (days !== undefined && days !== 'all') {
+            if (typeof days !== 'string' || !/^\d+$/.test(days) || Number(days) < 1 || Number(days) > 36500) {
+                throw new InputError('days must be a positive integer up to 36500, or all');
             }
-            
-            return {
-                name: user.username,
-                totalAssigned,
-                completed,
-                pending,
-                completionRate,
-                avgResolutionTime
-            };
-        }));
-        
-        res.json(analytics);
-    } catch (err: any) {
-        res.status(500).json({ error: String(err) });
+            since = new Date(Date.now() - Number(days) * 86400000);
+        }
+        const rows = await prisma.$queryRaw<Array<{ name: string; totalAssigned: number; completed: number; avgResolutionTime: number }>>(engineerAnalyticsQuery(since));
+        res.json(rows.map(row => ({ ...row, pending: row.totalAssigned - row.completed,
+            completionRate: row.totalAssigned ? Math.round(row.completed / row.totalAssigned * 100) : 0 })));
+    } catch (error) {
+        if (error instanceof InputError) return res.status(400).json({ error: error.message });
+        console.error('Engineer analytics failed:', error);
+        res.status(500).json({ error: 'Failed to fetch engineer analytics' });
     }
 });
 
@@ -2093,23 +1983,6 @@ app.post('/calls/bulk-delete', authMiddleware, requireRole(['HOST']), async (req
                 }
             })
         ]);
-        
-        // Auto-cleanup: Keep only latest 30 entries
-        const totalHistoryCount = await prisma.deletionHistory.count();
-        if (totalHistoryCount > 30) {
-            const excessCount = totalHistoryCount - 30;
-            const oldestEntries = await prisma.deletionHistory.findMany({
-                orderBy: { deletedAt: 'asc' },
-                take: excessCount,
-                select: { id: true }
-            });
-            
-            await prisma.deletionHistory.deleteMany({
-                where: { id: { in: oldestEntries.map(e => e.id) } }
-            });
-            
-            console.log(`Cleaned up ${excessCount} old deletion history entries`);
-        }
         
         // Get all other HOSTs
         const otherHosts = await prisma.user.findMany({
@@ -2752,44 +2625,15 @@ app.post('/carry-in-services', authMiddleware, async (req: Request, res: Respons
     }
     
     try {
-        let customer = await prisma.customer.findUnique({ where: { phone } });
-        if (!customer) {
-            customer = await prisma.customer.create({
-                data: { 
-                    name: customerName, 
-                    phone, 
-                    email: email || null, 
-                    address: address || null,
-                    outsideCalls: 0,
-                    carryInServices: 0,
-                    totalInteractions: 0
-                }
-            });
-        }
-        
-        const [service] = await prisma.$transaction([
-            prisma.carryInService.create({
-                data: {
-                    customerName,
-                    phone,
-                    email: email || null,
-                    address: address,
-                    category,
-                    serviceDescription: serviceDescription || null,
-                    customerId: customer.id,
-                    createdBy: req.user?.username || 'system'
-                }
-            }),
-            prisma.customer.update({
-                where: { id: customer.id },
-                data: {
-                    carryInServices: { increment: 1 },
-                    totalInteractions: { increment: 1 },
-                    lastServiceDate: new Date(),
-                    lastActivityDate: new Date()
-                }
-            })
-        ]);
+        const service = await createServiceWithCustomer(prisma, {
+            customerName,
+            phone,
+            email: email || null,
+            address: address,
+            category,
+            serviceDescription: serviceDescription || null,
+            createdBy: req.user?.username || 'system'
+        });
         
         emitToAll('service_created', service);
         res.status(201).json(service);
@@ -3068,21 +2912,6 @@ app.post('/carry-in-services/bulk-delete', authMiddleware, async (req: Request, 
         ]);
         
         // Auto-cleanup: Keep only latest 30 entries
-        const totalHistoryCount = await prisma.serviceDeletionHistory.count();
-        if (totalHistoryCount > 30) {
-            const excessCount = totalHistoryCount - 30;
-            const oldestEntries = await prisma.serviceDeletionHistory.findMany({
-                orderBy: { deletedAt: 'asc' },
-                take: excessCount,
-                select: { id: true }
-            });
-            
-            await prisma.serviceDeletionHistory.deleteMany({
-                where: { id: { in: oldestEntries.map(e => e.id) } }
-            });
-        }
-        
-        // Get all other HOSTs
         const otherHosts = await prisma.user.findMany({
             where: { 
                 role: 'HOST',
@@ -3619,50 +3448,16 @@ app.post('/share/:linkId/submit', async (req: Request, res: Response) => {
         }
         
         // Create customer if doesn't exist
-        let customer = null;
-        if (phone) {
-            customer = await prisma.customer.findUnique({ where: { phone } });
-            
-            if (!customer) {
-                customer = await prisma.customer.create({
-                    data: {
-                        name: customerName,
-                        phone,
-                        email: email || null,
-                        address: address || null,
-                        outsideCalls: 0,
-                        carryInServices: 0,
-                        totalInteractions: 0
-                    }
-                });
-            }
-        }
-        
-        // Create the call
-        const [call] = await prisma.$transaction([
-            prisma.call.create({
-                data: {
-                    customerName,
-                    phone,
-                    email: email || null,
-                    address: address,
-                    problem,
-                    category,
-                    status: 'PENDING',
-                    createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`,
-                    customerId: customer?.id || null,
-                }
-            }),
-            customer ? prisma.customer.update({
-                where: { id: customer.id },
-                data: {
-                    outsideCalls: { increment: 1 },
-                    totalInteractions: { increment: 1 },
-                    lastCallDate: new Date(),
-                    lastActivityDate: new Date()
-                }
-            }) : prisma.$queryRaw`SELECT 1`
-        ]);
+        const call = await createCallWithCustomer(prisma, {
+            customerName,
+            phone,
+            email: email || null,
+            address: address,
+            problem,
+            category,
+            status: 'PENDING',
+            createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`,
+        });
         
         usedShareTokens.add(linkId);
         emitToAll('call_created', call);
@@ -3717,45 +3512,15 @@ app.post('/share/:linkId/submit-service', async (req: Request, res: Response) =>
         }
         
         // Create customer if doesn't exist
-        let customer = await prisma.customer.findUnique({ where: { phone } });
-        if (!customer) {
-            customer = await prisma.customer.create({
-                data: { 
-                    name: customerName, 
-                    phone, 
-                    email: email || null, 
-                    address: address || null,
-                    outsideCalls: 0,
-                    carryInServices: 0,
-                    totalInteractions: 0
-                }
-            });
-        }
-        
-        // Create the service
-        const [service] = await prisma.$transaction([
-            prisma.carryInService.create({
-                data: {
-                    customerName,
-                    phone,
-                    email: email || null,
-                    address: address,
-                    category,
-                    serviceDescription: serviceDescription || null,
-                    customerId: customer.id,
-                    createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
-                }
-            }),
-            prisma.customer.update({
-                where: { id: customer.id },
-                data: {
-                    carryInServices: { increment: 1 },
-                    totalInteractions: { increment: 1 },
-                    lastServiceDate: new Date(),
-                    lastActivityDate: new Date()
-                }
-            })
-        ]);
+        const service = await createServiceWithCustomer(prisma, {
+            customerName,
+            phone,
+            email: email || null,
+            address: address,
+            category,
+            serviceDescription: serviceDescription || null,
+            createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
+        });
         
         usedShareTokens.add(linkId);
         emitToAll('service_created', service);
@@ -3806,44 +3571,15 @@ app.post('/share-service/:linkId/submit', async (req: Request, res: Response) =>
             return res.status(404).json({ error: 'Invalid service share link' });
         }
         
-        let customer = await prisma.customer.findUnique({ where: { phone } });
-        if (!customer) {
-            customer = await prisma.customer.create({
-                data: { 
-                    name: customerName, 
-                    phone, 
-                    email: email || null, 
-                    address: address || null,
-                    outsideCalls: 0,
-                    carryInServices: 0,
-                    totalInteractions: 0
-                }
-            });
-        }
-        
-        const [service] = await prisma.$transaction([
-            prisma.carryInService.create({
-                data: {
-                    customerName,
-                    phone,
-                    email: email || null,
-                    address: address,
-                    category,
-                    serviceDescription: serviceDescription || null,
-                    customerId: customer.id,
-                    createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
-                }
-            }),
-            prisma.customer.update({
-                where: { id: customer.id },
-                data: {
-                    carryInServices: { increment: 1 },
-                    totalInteractions: { increment: 1 },
-                    lastServiceDate: new Date(),
-                    lastActivityDate: new Date()
-                }
-            })
-        ]);
+        const service = await createServiceWithCustomer(prisma, {
+            customerName,
+            phone,
+            email: email || null,
+            address: address,
+            category,
+            serviceDescription: serviceDescription || null,
+            createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
+        });
         
         usedShareTokens.add(linkId);
         emitToAll('service_created', service);
@@ -3903,25 +3639,13 @@ app.get('/sales-logs/full', authMiddleware, requireRole(['HOST', 'SALES_ADMIN'])
 // Sales Executive endpoints
 app.get('/sales-entries', authMiddleware, requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN']), async (req: Request, res: Response) => {
     try {
-        const baseQuery = `
-            SELECT 
-                se.*,
-                COUNT(CASE WHEN sl."logType" = 'VISIT' THEN 1 END)::int as "visitCount",
-                COUNT(CASE WHEN sl."logType" = 'CALL' THEN 1 END)::int as "callCount",
-                (SELECT sl2."loggedAt" FROM "SalesLog" sl2 WHERE sl2."salesEntryId" = se.id ORDER BY sl2."loggedAt" DESC LIMIT 1) as "lastLoggedAt",
-                (SELECT sl2."logType" FROM "SalesLog" sl2 WHERE sl2."salesEntryId" = se.id ORDER BY sl2."loggedAt" DESC LIMIT 1) as "lastLogType",
-                (SELECT sl2."loggedAt" FROM "SalesLog" sl2 WHERE sl2."salesEntryId" = se.id AND sl2."logType" = 'VISIT' ORDER BY sl2."loggedAt" DESC LIMIT 1) as "lastVisitDate",
-                (SELECT sl2."loggedAt" FROM "SalesLog" sl2 WHERE sl2."salesEntryId" = se.id AND sl2."logType" = 'CALL' ORDER BY sl2."loggedAt" DESC LIMIT 1) as "lastCallDate"
-            FROM "SalesEntry" se
-            LEFT JOIN "SalesLog" sl ON se.id = sl."salesEntryId"
-            GROUP BY se.id
-            ORDER BY se."createdAt" DESC
-        `;
-        const entries = await prisma.$queryRawUnsafe(baseQuery);
+        const range = parseDateRange(req.query.startDate, req.query.endDate);
+        const entries = await prisma.$queryRaw(salesEntriesQuery(range));
         res.json(entries);
-    } catch (err: any) {
-        console.error('Sales entries fetch error:', err);
-        res.status(500).json({ error: String(err) });
+    } catch (error) {
+        if (error instanceof InputError) return res.status(400).json({ error: error.message });
+        console.error('Sales entries fetch error:', error);
+        res.status(500).json({ error: 'Failed to fetch sales entries' });
     }
 });
 
@@ -4213,7 +3937,10 @@ app.delete('/brands/:id', authMiddleware, requireRole(['HOST']), async (req: Req
             data: { brandName: null }
         });
 
-        emitToAll('brand_deleted', { id: brandId, assignedUsers: assignedUsers.map(u => u.username) });
+        for (const socket of io.sockets.sockets.values()) {
+            if (socket.data.user?.brandName === brand.name) revokeSockets(socket.data.user.id);
+        }
+        emitToAll('brand_deleted', { id: brandId });
         res.json({ success: true, brand: updated });
     } catch (err: any) {
         res.status(500).json({ error: String(err) });
@@ -4237,46 +3964,35 @@ app.get('/brands/:brandName/products', authMiddleware, async (req: Request, res:
 
 app.post('/brands/:brandName/products', authMiddleware, requireRole(['HOST']), async (req: Request, res: Response) => {
     const { brandName } = req.params;
-    if (!brandName) return res.status(400).json({ error: 'Brand name is required' });
-    const { products, mode } = req.body as {
-        products: { code: string; configuration: string }[];
-        mode: 'replace' | 'merge';
-    };
-
-    if (!products || !Array.isArray(products) || products.length === 0) {
-        return res.status(400).json({ error: 'Products array is required' });
+    const { products, mode } = req.body;
+    if (!brandName || !Array.isArray(products) || !products.length || products.length > 10000 || !['replace', 'merge'].includes(mode)) {
+        return res.status(400).json({ error: 'A brand, 1-10000 products and replace or merge mode are required' });
     }
-    if (!['replace', 'merge'].includes(mode)) {
-        return res.status(400).json({ error: 'mode must be replace or merge' });
-    }
-
-    const brand = await prisma.brand.findFirst({ where: { name: brandName, isActive: true } });
-    if (!brand) return res.status(404).json({ error: 'Brand not found' });
-
-    try {
-        if (mode === 'replace') {
-            await prisma.brandProduct.deleteMany({ where: { brandName } });
-            await prisma.brandProduct.createMany({
-                data: products.map(p => ({ brandName, code: p.code.trim(), configuration: p.configuration.trim() }))
-            });
-            return res.json({ success: true, count: products.length, mode: 'replace' });
-        } else {
-            // merge: skip duplicates by code
-            const existing = await prisma.brandProduct.findMany({
-                where: { brandName },
-                select: { code: true }
-            });
-            const existingCodes = new Set(existing.map(e => e.code));
-            const newProducts = products.filter(p => !existingCodes.has(p.code.trim()));
-            if (newProducts.length > 0) {
-                await prisma.brandProduct.createMany({
-                    data: newProducts.map(p => ({ brandName, code: p.code.trim(), configuration: p.configuration.trim() }))
-                });
-            }
-            return res.json({ success: true, count: newProducts.length, skipped: products.length - newProducts.length, mode: 'merge' });
+    const codes = new Set<string>();
+    const data: Array<{ brandName: string; code: string; configuration: string }> = [];
+    for (const product of products) {
+        if (!product || typeof product.code !== 'string' || !product.code.trim() || product.code.trim().length > 100 ||
+            typeof product.configuration !== 'string' || !product.configuration.trim() || product.configuration.trim().length > 500) {
+            return res.status(400).json({ error: 'Each product needs a code (1-100 characters) and configuration (1-500 characters)' });
         }
-    } catch (err: any) {
-        res.status(500).json({ error: String(err) });
+        const code = product.code.trim();
+        if (codes.has(code)) return res.status(400).json({ error: `Duplicate product code: ${code}` });
+        codes.add(code);
+        data.push({ brandName, code, configuration: product.configuration.trim() });
+    }
+    try {
+        const count = await serializable(prisma, async tx => {
+            const brand = await tx.brand.findFirst({ where: { name: brandName, isActive: true } });
+            if (!brand) return null;
+            if (mode === 'replace') await tx.brandProduct.deleteMany({ where: { brandName } });
+            const result = await tx.brandProduct.createMany({ data, skipDuplicates: mode === 'merge' });
+            return result.count;
+        });
+        if (count === null) return res.status(404).json({ error: 'Brand not found' });
+        res.json({ success: true, count, skipped: data.length - count, mode });
+    } catch (error) {
+        console.error('Product import failed:', error);
+        res.status(500).json({ error: 'Failed to import products' });
     }
 });
 
@@ -4401,24 +4117,10 @@ app.get('/orders', authMiddleware, async (req: Request, res: Response) => {
     }
     const { status, startDate, endDate } = req.query as { status?: string; startDate?: string; endDate?: string };
     try {
-        const where: any = {};
-        // Scoping: SALES_EXECUTIVE and COMPANY_PAYROLL see only their own orders
-        if (['SALES_EXECUTIVE', 'COMPANY_PAYROLL'].includes(req.user.role)) {
-            where.createdById = req.user.id;
-        }
-        // COMPANY_BASED_ACCESS sees only orders matching their brand
-        if (req.user.role === 'COMPANY_BASED_ACCESS') {
-            where.brandName = (req.user as any).brandName || '';
-        }
-        if (status && status !== 'ALL') where.status = status;
-        if (startDate || endDate) {
-            where.createdAt = {};
-            if (startDate) where.createdAt.gte = new Date(startDate);
-            if (endDate) {
-                const end = new Date(endDate);
-                end.setHours(23, 59, 59, 999);
-                where.createdAt.lte = end;
-            }
+        const where: Prisma.OrderWhereInput = { ...orderScope(req.user), createdAt: parseDateRange(startDate, endDate) };
+        if (status && status !== 'ALL') {
+            if (!['PENDING', 'ON_HOLD', 'BILLED', 'COMPLETED', 'CANCELLED'].includes(status)) throw new InputError('Invalid order status');
+            where.status = status;
         }
         const orders = await prisma.order.findMany({
             where,
@@ -4436,16 +4138,17 @@ app.get('/orders', authMiddleware, async (req: Request, res: Response) => {
                 },
                 holds: { orderBy: { heldAt: 'asc' } }
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
         });
         res.json(orders);
     } catch (err: any) {
+        if (err instanceof InputError) return res.status(400).json({ error: err.message });
         res.status(500).json({ error: String(err) });
     }
 });
 
 app.post('/orders', authMiddleware, async (req: Request, res: Response) => {
-    if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role)) {
+    if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role) || req.user.role === 'COMPANY_BASED_ACCESS') {
         return res.status(403).json({ error: 'Insufficient permissions' });
     }
     const { salesEntryId, orderRemark, calledBy, dispatchFrom, brandName: orderBrandName } = req.body as {
@@ -4493,7 +4196,8 @@ app.post('/orders', authMiddleware, async (req: Request, res: Response) => {
 });
 
 app.put('/orders/:id', authMiddleware, requireRole(['HOST']), async (req: Request, res: Response) => {
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     const { orderRemark, calledBy, brandName, dispatchFrom } = req.body as {
         orderRemark?: string;
         calledBy?: string;
@@ -4501,28 +4205,32 @@ app.put('/orders/:id', authMiddleware, requireRole(['HOST']), async (req: Reques
         dispatchFrom?: string;
     };
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (brandName) {
-            const brandExists = await prisma.brand.findFirst({ where: { name: brandName.trim(), isActive: true } });
-            if (!brandExists) return res.status(400).json({ error: 'Invalid or inactive brand' });
-        }
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: {
-                ...(orderRemark !== undefined && { orderRemark: orderRemark.trim() }),
-                ...(calledBy !== undefined && { calledBy: calledBy || null }),
-                ...(brandName !== undefined && { brandName: brandName.trim() }),
-                ...(dispatchFrom !== undefined && { dispatchFrom: dispatchFrom || null }),
-            },
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
+        const updated = await serializable(prisma, async tx => {
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (brandName) {
+                const brandExists = await tx.brand.findFirst({ where: { name: brandName.trim(), isActive: true } });
+                if (!brandExists) throw new HttpError(400, 'Invalid or inactive brand');
             }
+            return tx.order.update({
+                where: { id: orderId },
+                data: {
+                    ...(orderRemark !== undefined && { orderRemark: orderRemark.trim() }),
+                    ...(calledBy !== undefined && { calledBy: calledBy || null }),
+                    ...(brandName !== undefined && { brandName: brandName.trim() }),
+                    ...(dispatchFrom !== undefined && { dispatchFrom: dispatchFrom || null }),
+                },
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
+                }
+            });
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
@@ -4531,36 +4239,41 @@ app.post('/orders/:id/hold', authMiddleware, async (req: Request, res: Response)
     if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
         return res.status(403).json({ error: 'Insufficient permissions' });
     }
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     const { remark } = req.body as { remark: string };
     if (!remark || !remark.trim()) {
         return res.status(400).json({ error: 'Hold remark is required' });
     }
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (['CANCELLED', 'COMPLETED'].includes(order.status)) {
-            return res.status(400).json({ error: `Cannot hold a ${order.status.toLowerCase()} order` });
-        }
-        await prisma.orderHold.create({
-            data: {
-                orderId,
-                remark: remark.trim(),
-                heldBy: req.user.username,
-                heldById: req.user.id
+        const updated = await serializable(prisma, async tx => {
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (['CANCELLED', 'COMPLETED'].includes(order.status)) {
+                throw new HttpError(400, `Cannot hold a ${order.status.toLowerCase()} order`);
             }
-        });
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: { status: 'ON_HOLD' },
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
-            }
+            await tx.orderHold.create({
+                data: {
+                    orderId,
+                    remark: remark.trim(),
+                    heldBy: req.user!.username,
+                    heldById: req.user!.id
+                }
+            });
+            return tx.order.update({
+                where: { id: orderId },
+                data: { status: 'ON_HOLD' },
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
+                }
+            });
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
@@ -4569,33 +4282,38 @@ app.post('/orders/:id/bill', authMiddleware, async (req: Request, res: Response)
     if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
         return res.status(403).json({ error: 'Insufficient permissions' });
     }
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     const { billingRemark } = req.body as { billingRemark: string };
     if (!billingRemark || !billingRemark.trim()) {
         return res.status(400).json({ error: 'Billing remark is required' });
     }
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (['CANCELLED', 'COMPLETED', 'BILLED'].includes(order.status)) {
-            return res.status(400).json({ error: `Cannot bill a ${order.status.toLowerCase()} order` });
-        }
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: {
-                status: 'BILLED',
-                billingRemark: billingRemark.trim(),
-                billedBy: req.user.username,
-                billedAt: new Date()
-            },
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
+        const updated = await serializable(prisma, async tx => {
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (['CANCELLED', 'COMPLETED', 'BILLED'].includes(order.status)) {
+                throw new HttpError(400, `Cannot bill a ${order.status.toLowerCase()} order`);
             }
+            return tx.order.update({
+                where: { id: orderId },
+                data: {
+                    status: 'BILLED',
+                    billingRemark: billingRemark.trim(),
+                    billedBy: req.user!.username,
+                    billedAt: new Date()
+                },
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
+                }
+            });
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
@@ -4604,33 +4322,38 @@ app.post('/orders/:id/complete', authMiddleware, async (req: Request, res: Respo
     if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
         return res.status(403).json({ error: 'Insufficient permissions' });
     }
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     const { completionRemark } = req.body as { completionRemark: string };
     if (!completionRemark || !completionRemark.trim()) {
         return res.status(400).json({ error: 'Completion remark is required' });
     }
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (order.status !== 'BILLED') {
-            return res.status(400).json({ error: 'Order must be BILLED before completing' });
-        }
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: {
-                status: 'COMPLETED',
-                completionRemark: completionRemark.trim(),
-                completedBy: req.user.username,
-                completedAt: new Date()
-            },
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
+        const updated = await serializable(prisma, async tx => {
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (order.status !== 'BILLED') {
+                throw new HttpError(400, 'Order must be BILLED before completing');
             }
+            return tx.order.update({
+                where: { id: orderId },
+                data: {
+                    status: 'COMPLETED',
+                    completionRemark: completionRemark.trim(),
+                    completedBy: req.user!.username,
+                    completedAt: new Date()
+                },
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
+                }
+            });
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
@@ -4639,34 +4362,41 @@ app.post('/orders/:id/cancel', authMiddleware, async (req: Request, res: Respons
     if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role)) {
         return res.status(403).json({ error: 'Insufficient permissions' });
     }
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (['CANCELLED', 'COMPLETED'].includes(order.status)) {
-            return res.status(400).json({ error: `Order is already ${order.status.toLowerCase()}` });
-        }
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: {
-                status: 'CANCELLED',
-                cancelledBy: req.user.username,
-                cancelledAt: new Date()
-            },
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
+        const updated = await serializable(prisma, async tx => {
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (!canCancelOrder(req.user!, order)) throw new HttpError(403, 'Insufficient permissions');
+            if (['CANCELLED', 'COMPLETED'].includes(order.status)) {
+                throw new HttpError(400, `Order is already ${order.status.toLowerCase()}`);
             }
+            return tx.order.update({
+                where: { id: orderId },
+                data: {
+                    status: 'CANCELLED',
+                    cancelledBy: req.user!.username,
+                    cancelledAt: new Date()
+                },
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
+                }
+            });
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
 
 app.post('/orders/:id/revert', authMiddleware, requireRole(['HOST']), async (req: Request, res: Response) => {
-    const orderId = parseInt(req.params.id || '');
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Invalid order ID' });
     const { secretPassword, targetStatus, remark } = req.body as { secretPassword: string; targetStatus: string; remark?: string };
     if (!secretPassword || !targetStatus) {
         return res.status(400).json({ error: 'secretPassword and targetStatus are required' });
@@ -4675,70 +4405,74 @@ app.post('/orders/:id/revert', authMiddleware, requireRole(['HOST']), async (req
         return res.status(400).json({ error: 'targetStatus must be ON_HOLD, BILLED, or PENDING' });
     }
     try {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order) return res.status(404).json({ error: 'Order not found' });
-        if (order.status !== 'CANCELLED') {
-            return res.status(400).json({ error: 'Only cancelled orders can be reverted' });
-        }
-        const dbUser = await prisma.user.findUnique({
-            where: { id: req.user!.id },
-            select: { secretPassword: true }
-        });
-        if (!dbUser) return res.status(404).json({ error: 'User not found' });
-        const isValid = await bcrypt.compare(secretPassword, dbUser.secretPassword);
-        if (!isValid) return res.status(401).json({ error: 'Invalid secret password' });
+        const verifiedCredential = await verifyHostCredential(prisma, req.user!.id, secretPassword);
+        const updated = await serializable(prisma, async tx => {
+            await assertHostCredentialUnchanged(tx, verifiedCredential);
+            const order = await tx.order.findUnique({ where: { id: orderId } });
+            if (!order) throw new HttpError(404, 'Order not found');
+            if (order.status !== 'CANCELLED') {
+                throw new HttpError(400, 'Only cancelled orders can be reverted');
+            }
+            const updateData: any = {
+                status: targetStatus,
+                cancelledBy: null,
+                cancelledAt: null
+            };
 
-        const updateData: any = {
-            status: targetStatus,
-            cancelledBy: null,
-            cancelledAt: null
-        };
+            if (targetStatus === 'ON_HOLD' && remark) {
+                await tx.orderHold.create({
+                    data: {
+                        orderId,
+                        remark: remark.trim(),
+                        heldBy: req.user!.username,
+                        heldById: req.user!.id
+                    }
+                });
+            }
+            if (targetStatus === 'BILLED' && remark) {
+                updateData.billingRemark = remark.trim();
+                updateData.billedBy = req.user!.username;
+                updateData.billedAt = new Date();
+            }
 
-        if (targetStatus === 'ON_HOLD' && remark) {
-            await prisma.orderHold.create({
-                data: {
-                    orderId,
-                    remark: remark.trim(),
-                    heldBy: req.user!.username,
-                    heldById: req.user!.id
+            return tx.order.update({
+                where: { id: orderId },
+                data: updateData,
+                include: {
+                    salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
+                    holds: { orderBy: { heldAt: 'asc' } }
                 }
             });
-        }
-        if (targetStatus === 'BILLED' && remark) {
-            updateData.billingRemark = remark.trim();
-            updateData.billedBy = req.user!.username;
-            updateData.billedAt = new Date();
-        }
-
-        const updated = await prisma.order.update({
-            where: { id: orderId },
-            data: updateData,
-            include: {
-                salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                holds: { orderBy: { heldAt: 'asc' } }
-            }
         });
         emitToAll('order_updated', updated);
         res.json(updated);
     } catch (err: any) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });
         res.status(500).json({ error: String(err) });
     }
 });
 // ─── End Orders ────────────────────────────────────────────────────────────
 
+io.use(async (socket, next) => {
+    try {
+        const token = socket.handshake.auth?.token;
+        if (typeof token !== 'string') return next(new Error('Authentication required'));
+        const user = await authenticateSession(prisma, token, JWT_SECRET);
+        if (!user) return next(new Error('Invalid token'));
+        socket.data.user = user;
+        socket.data.expiresAt = (jwt.decode(token) as jwt.JwtPayload).exp! * 1000;
+        next();
+    } catch { next(new Error('Authentication is temporarily unavailable')); }
+});
 io.on('connection', (socket) => {
-    socket.on('register', (userId: number) => {
-        userSockets.set(userId, socket.id);
-    });
-    
-    socket.on('disconnect', () => {
-        for (const [userId, socketId] of userSockets.entries()) {
-            if (socketId === socket.id) {
-                userSockets.delete(userId);
-                break;
-            }
-        }
-    });
+    socket.join(`user:${socket.data.user.id}`);
+    const timer = setTimeout(() => {
+        socket.emit('force_logout', { message: 'Your session has expired. Please log in again.' });
+        socket.disconnect(true);
+    }, Math.max(0, socket.data.expiresAt - Date.now()));
+    timer.unref();
+    socket.on('disconnect', () => clearTimeout(timer));
 });
 
 // Global error handler

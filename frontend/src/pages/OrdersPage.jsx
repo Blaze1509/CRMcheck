@@ -1,3 +1,5 @@
+import ResponsiveView from '../components/ResponsiveView';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef } from 'react';
 import useOrderStore from '../store/orderStore';
 import useAuthStore from '../store/authStore';
@@ -71,6 +73,7 @@ const OrdersPage = () => {
 
   const { orders, loading, fetchOrders, cancelOrder } = useOrderStore();
   const { user, users, fetchUsers } = useAuthStore();
+  useRealtimeRefresh(() => fetchOrders(dateRange));
 
   const headerRef = useRef(null);
   const statsRef = useRef(null);
@@ -414,7 +417,7 @@ const OrdersPage = () => {
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden xl:block">
+      <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block">
         {loading ? (
           <div className="text-center py-16 bg-white rounded-xl border border-[#E0E2E5]">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FF2E46] mx-auto mb-3"></div>
@@ -528,10 +531,10 @@ const OrdersPage = () => {
             </div>
           </div>
         )}
-      </div>
+      </div></ResponsiveView>
 
       {/* Mobile Cards */}
-      <div className="xl:hidden space-y-3">
+      <ResponsiveView breakpoint={1280}><div className="xl:hidden space-y-3">
         {loading ? (
           <div className="text-center py-12 bg-white rounded-xl border border-[#E0E2E5]">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FF2E46] mx-auto mb-3"></div>
@@ -594,7 +597,7 @@ const OrdersPage = () => {
             </div>
           ))
         )}
-      </div>
+      </div></ResponsiveView>
 
       {confirmCancel && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">

@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { loadExcelJS } from './spreadsheetLoader';
 
 export const exportCallsToExcel = async (calls) => {
   try {
@@ -6,6 +6,7 @@ export const exportCallsToExcel = async (calls) => {
       throw new Error('No data to export');
     }
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Calls');
 
@@ -107,6 +108,7 @@ export const exportCarryInServicesToExcel = async (services) => {
       throw new Error('No data to export');
     }
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Carry-In Services');
 
@@ -184,6 +186,7 @@ export const exportDeletedServicesToExcel = async (services) => {
       throw new Error('No data to export');
     }
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Deleted Services');
 
@@ -265,6 +268,7 @@ const getCarryInServiceStatusLabel = (status) => {
 };
 
 export const exportUsersToExcel = async (users, calls) => {
+  const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Users');
 
@@ -317,6 +321,7 @@ export const exportUsersToExcel = async (users, calls) => {
 };
 
 export const exportToExcel = async (data, filename, password = null) => {
+  const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Data');
 
@@ -360,6 +365,7 @@ export const exportOrdersToExcel = async (orders) => {
       throw new Error('No data to export');
     }
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Orders');
 
@@ -450,6 +456,7 @@ export const exportSalesEntriesToExcel = async (entries, logs = []) => {
       throw new Error('No data to export');
     }
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
 
     // ── Sheet 1: Sales Entries ──────────────────────────────────────────

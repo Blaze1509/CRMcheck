@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -23,49 +23,54 @@ const EngineerAnalytics = () => {
     { value: 'all', label: 'All time' }
   ];
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       const response = await apiClient.get(`/analytics/engineers?days=${timeFilter}`);
       setAnalytics(response.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch analytics');
     } finally {
       setLoading(false);
     }
-  };
+  }, [timeFilter]);
 
-  const fetchDeletionHistory = async () => {
+  const fetchDeletionHistory = useCallback(async () => {
     try {
       setLoadingHistory(true);
       const response = await apiClient.get('/analytics/deletion-history');
       setDeletionHistory(response.data);
-    } catch (error) {
+    } catch {
       console.error('Failed to fetch deletion history');
     } finally {
       setLoadingHistory(false);
     }
-  };
+  }, []);
 
-  const fetchServiceDeletionHistory = async () => {
+  const fetchServiceDeletionHistory = useCallback(async () => {
     try {
       setLoadingServiceHistory(true);
       const response = await apiClient.get('/analytics/service-deletion-history');
       setServiceDeletionHistory(response.data);
-    } catch (error) {
+    } catch {
       console.error('Failed to fetch service deletion history');
     } finally {
       setLoadingServiceHistory(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (user?.role === 'HOST') {
       fetchAnalytics();
+    }
+  }, [user?.role, fetchAnalytics]);
+
+  useEffect(() => {
+    if (user?.role === 'HOST') {
       fetchDeletionHistory();
       fetchServiceDeletionHistory();
     }
-  }, [timeFilter, user]);
+  }, [user?.id, user?.role, fetchDeletionHistory, fetchServiceDeletionHistory]);
 
   const formatTime = (hours) => {
     if (hours === 0) return 'N/A';

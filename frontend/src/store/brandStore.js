@@ -1,3 +1,7 @@
+import { createReferenceLoader } from '../utils/sharedRequests';
+import { getSessionEpoch } from '../utils/sessionScope';
+import useAuthStore from './authStore';
+import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
@@ -23,18 +27,14 @@ const useBrandStore = create((set, get) => ({
     set(state => ({ brands: state.brands.filter(b => b.id !== data.id) }));
   },
 
-  fetchBrands: async () => {
-    const { brands } = get();
-    if (brands.length > 0) return brands;
-    try {
-      const response = await apiClient.get('/brands');
-      set({ brands: response.data });
-      return response.data;
-    } catch (error) {
-      console.error('Failed to fetch brands:', error);
-      return [];
-    }
-  },
+  fetchBrands: createReferenceLoader({
+    session: () => { const token = useAuthStore.getState().token; return token ? `${getSessionEpoch()}:${token}` : null; },
+    read: () => get().brands,
+    request: async () => (await apiClient.get('/brands')).data,
+    commit: data => set({ brands: data }),
+    onError: error => console.error('Failed to fetch brands:', error),
+    cache: true,
+  }),
 
   addBrand: async (name, secretPassword) => {
     try {
@@ -111,5 +111,7 @@ const useBrandStore = create((set, get) => ({
     }
   }
 }));
+
+registerSessionReset('brandStore', () => useBrandStore.setState(useBrandStore.getInitialState(), true));
 
 export default useBrandStore;

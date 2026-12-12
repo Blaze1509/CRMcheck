@@ -1,5 +1,12 @@
 import { gsap } from 'gsap';
 
+const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const selectElements = (target, selector) => {
+  const container = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!container?.querySelectorAll) return [];
+  return [...container.querySelectorAll(selector.trim().startsWith('>') ? `:scope ${selector}` : selector)];
+};
+
 /**
  * Animate page entrance / header dropping from top to bottom
  * @param {HTMLElement|string} target
@@ -8,6 +15,8 @@ import { gsap } from 'gsap';
 export const animatePageHeader = (target, options = {}) => {
   if (!target) return;
   try {
+    gsap.killTweensOf(target);
+    if (prefersReducedMotion()) return gsap.set(target, { opacity: 1, y: 0 });
     return gsap.fromTo(
       target,
       { y: -30, opacity: 0 },
@@ -33,9 +42,11 @@ export const animatePageHeader = (target, options = {}) => {
 export const animateStaggerCascade = (container, childSelector = '> *', options = {}) => {
   if (!container) return;
   try {
-    const elements = typeof container === 'string' ? container : container.querySelectorAll ? container.querySelectorAll(childSelector) : null;
+    const elements = selectElements(container, childSelector);
     if (!elements || elements.length === 0) return;
 
+    gsap.killTweensOf(elements);
+    if (prefersReducedMotion()) return gsap.set(elements, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       elements,
       { y: 20, opacity: 0, scale: 0.98 },
@@ -44,7 +55,7 @@ export const animateStaggerCascade = (container, childSelector = '> *', options 
         opacity: 1,
         scale: 1,
         duration: 0.5,
-        stagger: 0.06,
+        stagger: { amount: 0.18 },
         ease: 'power2.out',
         ...options,
       }
@@ -62,17 +73,21 @@ export const animateStaggerCascade = (container, childSelector = '> *', options 
 export const animateTableRows = (tbody, options = {}) => {
   if (!tbody) return;
   try {
-    const rows = typeof tbody === 'string' ? tbody : tbody.querySelectorAll ? tbody.querySelectorAll('tr') : null;
+    const rows = selectElements(tbody, 'tr');
     if (!rows || rows.length === 0) return;
 
+    gsap.killTweensOf(rows);
+    gsap.set(rows, { opacity: 1, y: 0 });
+    if (prefersReducedMotion()) return;
+    const visibleRows = rows.slice(0, 12);
     return gsap.fromTo(
-      rows,
+      visibleRows,
       { opacity: 0, y: 12 },
       {
         opacity: 1,
         y: 0,
         duration: 0.35,
-        stagger: 0.03,
+        stagger: { amount: 0.18 },
         ease: 'power2.out',
         ...options,
       }
@@ -90,6 +105,8 @@ export const animateTableRows = (tbody, options = {}) => {
 export const animateModalSpring = (modalElement, options = {}) => {
   if (!modalElement) return;
   try {
+    gsap.killTweensOf(modalElement);
+    if (prefersReducedMotion()) return gsap.set(modalElement, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       modalElement,
       { scale: 0.88, opacity: 0, y: 15 },
@@ -114,6 +131,8 @@ export const animateModalSpring = (modalElement, options = {}) => {
 export const animateBellRing = (bellElement) => {
   if (!bellElement) return;
   try {
+    gsap.killTweensOf(bellElement);
+    if (prefersReducedMotion()) return gsap.set(bellElement, { rotation: 0 });
     const tl = gsap.timeline();
     tl.to(bellElement, { rotation: 18, duration: 0.08, ease: 'power1.inOut' })
       .to(bellElement, { rotation: -18, duration: 0.08, ease: 'power1.inOut' })

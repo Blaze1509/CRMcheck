@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useLocationStore from '../store/locationStore';
-import useSocket from '../hooks/useSocket';
+import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
 import apiClient from '../api/apiClient';
 
@@ -10,7 +10,7 @@ const LocationSettings = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { locations, fetchLocations, addLocation, updateLocation, deleteLocation } = useLocationStore();
-  useSocket();
+  useRealtimeRefresh(() => fetchLocations({ force: true }));
 
   const [showActionSecret, setShowActionSecret] = useState(false);
   const [actionPassword, setActionPassword] = useState('');

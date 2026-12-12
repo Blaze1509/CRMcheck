@@ -1,0 +1,496 @@
+{
+  "date": "2026-12-13",
+  "scope": "Sequential read-only configured database; not a production load test. Connection is not verified cold. SQL plans describe the current tiny dataset; history/notification predicates are synthetic.",
+  "connectionMs": 2061.638,
+  "roundTripMs": {
+    "samples": 30,
+    "p50": 296.0717999999997,
+    "p95": 698.9838,
+    "p99": 771.0289999999986,
+    "raw": [
+      588.0188000000003,
+      285.3233,
+      290.5604000000003,
+      327.1804000000002,
+      280.5645999999997,
+      280.1324999999997,
+      285.6157999999996,
+      294.6863000000003,
+      281.7473999999993,
+      296.0717999999997,
+      328.7970999999998,
+      371.3126999999995,
+      286.0569999999998,
+      283.6801999999998,
+      349.7981,
+      330.98209999999926,
+      307.7558000000008,
+      293.27809999999954,
+      771.0289999999986,
+      345.59629999999925,
+      275.4498000000003,
+      698.9838,
+      300.9919000000009,
+      340.2380000000012,
+      281.97530000000006,
+      297.78690000000097,
+      279.3567000000003,
+      302.6482999999989,
+      303.96389999999883,
+      295.59510000000046
+    ]
+  },
+  "plans": {
+    "calls": {
+      "wallMs": 619.0102000000006,
+      "planningMs": 0.054,
+      "executionMs": 0.03,
+      "actualRows": 5,
+      "node": "Seq Scan",
+      "sharedHitBlocks": 1,
+      "sharedReadBlocks": 0
+    },
+    "sales": {
+      "wallMs": 839.586299999999,
+      "planningMs": 8.379,
+      "executionMs": 1.725,
+      "actualRows": 7,
+      "node": "Sort",
+      "sharedHitBlocks": 12,
+      "sharedReadBlocks": 3
+    },
+    "analytics": {
+      "wallMs": 599.8845999999994,
+      "planningMs": 0.167,
+      "executionMs": 0.092,
+      "actualRows": 2,
+      "node": "Sort",
+      "sharedHitBlocks": 2,
+      "sharedReadBlocks": 0
+    },
+    "directory": {
+      "wallMs": 585.5917999999983,
+      "planningMs": 0.056,
+      "executionMs": 0.04,
+      "actualRows": 5,
+      "node": "Sort",
+      "sharedHitBlocks": 1,
+      "sharedReadBlocks": 0
+    },
+    "history": {
+      "wallMs": 586.0949999999975,
+      "planningMs": 0.082,
+      "executionMs": 0.037,
+      "actualRows": 1,
+      "node": "Limit",
+      "sharedHitBlocks": 1,
+      "sharedReadBlocks": 0
+    },
+    "notifications": {
+      "wallMs": 569.9516000000003,
+      "planningMs": 0.083,
+      "executionMs": 0.255,
+      "actualRows": 0,
+      "node": "Limit",
+      "sharedHitBlocks": 1,
+      "sharedReadBlocks": 0
+    }
+  },
+  "indexes": [
+    {
+      "tablename": "Area",
+      "indexname": "Area_cityId_idx",
+      "indexdef": "CREATE INDEX \"Area_cityId_idx\" ON public.\"Area\" USING btree (\"cityId\")"
+    },
+    {
+      "tablename": "Area",
+      "indexname": "Area_name_cityId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Area_name_cityId_key\" ON public.\"Area\" USING btree (name, \"cityId\")"
+    },
+    {
+      "tablename": "Area",
+      "indexname": "Area_name_idx",
+      "indexdef": "CREATE INDEX \"Area_name_idx\" ON public.\"Area\" USING btree (name)"
+    },
+    {
+      "tablename": "Area",
+      "indexname": "Area_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Area_pkey\" ON public.\"Area\" USING btree (id)"
+    },
+    {
+      "tablename": "AuthAttempt",
+      "indexname": "AuthAttempt_key_key",
+      "indexdef": "CREATE UNIQUE INDEX \"AuthAttempt_key_key\" ON public.\"AuthAttempt\" USING btree (key)"
+    },
+    {
+      "tablename": "AuthAttempt",
+      "indexname": "AuthAttempt_lockedUntil_idx",
+      "indexdef": "CREATE INDEX \"AuthAttempt_lockedUntil_idx\" ON public.\"AuthAttempt\" USING btree (\"lockedUntil\")"
+    },
+    {
+      "tablename": "AuthAttempt",
+      "indexname": "AuthAttempt_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"AuthAttempt_pkey\" ON public.\"AuthAttempt\" USING btree (id)"
+    },
+    {
+      "tablename": "Brand",
+      "indexname": "Brand_name_idx",
+      "indexdef": "CREATE INDEX \"Brand_name_idx\" ON public.\"Brand\" USING btree (name)"
+    },
+    {
+      "tablename": "Brand",
+      "indexname": "Brand_name_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Brand_name_key\" ON public.\"Brand\" USING btree (name)"
+    },
+    {
+      "tablename": "Brand",
+      "indexname": "Brand_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Brand_pkey\" ON public.\"Brand\" USING btree (id)"
+    },
+    {
+      "tablename": "BrandProduct",
+      "indexname": "BrandProduct_brandName_code_key",
+      "indexdef": "CREATE UNIQUE INDEX \"BrandProduct_brandName_code_key\" ON public.\"BrandProduct\" USING btree (\"brandName\", code)"
+    },
+    {
+      "tablename": "BrandProduct",
+      "indexname": "BrandProduct_brandName_idx",
+      "indexdef": "CREATE INDEX \"BrandProduct_brandName_idx\" ON public.\"BrandProduct\" USING btree (\"brandName\")"
+    },
+    {
+      "tablename": "BrandProduct",
+      "indexname": "BrandProduct_code_idx",
+      "indexdef": "CREATE INDEX \"BrandProduct_code_idx\" ON public.\"BrandProduct\" USING btree (code)"
+    },
+    {
+      "tablename": "BrandProduct",
+      "indexname": "BrandProduct_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"BrandProduct_pkey\" ON public.\"BrandProduct\" USING btree (id)"
+    },
+    {
+      "tablename": "Call",
+      "indexname": "Call_assignedTo_idx",
+      "indexdef": "CREATE INDEX \"Call_assignedTo_idx\" ON public.\"Call\" USING btree (\"assignedTo\")"
+    },
+    {
+      "tablename": "Call",
+      "indexname": "Call_createdBy_idx",
+      "indexdef": "CREATE INDEX \"Call_createdBy_idx\" ON public.\"Call\" USING btree (\"createdBy\")"
+    },
+    {
+      "tablename": "Call",
+      "indexname": "Call_dcRequired_dcStatus_idx",
+      "indexdef": "CREATE INDEX \"Call_dcRequired_dcStatus_idx\" ON public.\"Call\" USING btree (\"dcRequired\", \"dcStatus\")"
+    },
+    {
+      "tablename": "Call",
+      "indexname": "Call_phone_category_status_idx",
+      "indexdef": "CREATE INDEX \"Call_phone_category_status_idx\" ON public.\"Call\" USING btree (phone, category, status)"
+    },
+    {
+      "tablename": "Call",
+      "indexname": "Call_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Call_pkey\" ON public.\"Call\" USING btree (id)"
+    },
+    {
+      "tablename": "CarryInService",
+      "indexname": "CarryInService_createdBy_idx",
+      "indexdef": "CREATE INDEX \"CarryInService_createdBy_idx\" ON public.\"CarryInService\" USING btree (\"createdBy\")"
+    },
+    {
+      "tablename": "CarryInService",
+      "indexname": "CarryInService_phone_idx",
+      "indexdef": "CREATE INDEX \"CarryInService_phone_idx\" ON public.\"CarryInService\" USING btree (phone)"
+    },
+    {
+      "tablename": "CarryInService",
+      "indexname": "CarryInService_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CarryInService_pkey\" ON public.\"CarryInService\" USING btree (id)"
+    },
+    {
+      "tablename": "CarryInService",
+      "indexname": "CarryInService_status_idx",
+      "indexdef": "CREATE INDEX \"CarryInService_status_idx\" ON public.\"CarryInService\" USING btree (status)"
+    },
+    {
+      "tablename": "Category",
+      "indexname": "Category_name_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Category_name_key\" ON public.\"Category\" USING btree (name)"
+    },
+    {
+      "tablename": "Category",
+      "indexname": "Category_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Category_pkey\" ON public.\"Category\" USING btree (id)"
+    },
+    {
+      "tablename": "City",
+      "indexname": "City_name_idx",
+      "indexdef": "CREATE INDEX \"City_name_idx\" ON public.\"City\" USING btree (name)"
+    },
+    {
+      "tablename": "City",
+      "indexname": "City_name_key",
+      "indexdef": "CREATE UNIQUE INDEX \"City_name_key\" ON public.\"City\" USING btree (name)"
+    },
+    {
+      "tablename": "City",
+      "indexname": "City_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"City_pkey\" ON public.\"City\" USING btree (id)"
+    },
+    {
+      "tablename": "Customer",
+      "indexname": "Customer_phone_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Customer_phone_key\" ON public.\"Customer\" USING btree (phone)"
+    },
+    {
+      "tablename": "Customer",
+      "indexname": "Customer_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Customer_pkey\" ON public.\"Customer\" USING btree (id)"
+    },
+    {
+      "tablename": "DeletionHistory",
+      "indexname": "DeletionHistory_deletedAt_idx",
+      "indexdef": "CREATE INDEX \"DeletionHistory_deletedAt_idx\" ON public.\"DeletionHistory\" USING btree (\"deletedAt\")"
+    },
+    {
+      "tablename": "DeletionHistory",
+      "indexname": "DeletionHistory_deletedBy_idx",
+      "indexdef": "CREATE INDEX \"DeletionHistory_deletedBy_idx\" ON public.\"DeletionHistory\" USING btree (\"deletedBy\")"
+    },
+    {
+      "tablename": "DeletionHistory",
+      "indexname": "DeletionHistory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"DeletionHistory_pkey\" ON public.\"DeletionHistory\" USING btree (id)"
+    },
+    {
+      "tablename": "Location",
+      "indexname": "Location_name_idx",
+      "indexdef": "CREATE INDEX \"Location_name_idx\" ON public.\"Location\" USING btree (name)"
+    },
+    {
+      "tablename": "Location",
+      "indexname": "Location_name_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Location_name_key\" ON public.\"Location\" USING btree (name)"
+    },
+    {
+      "tablename": "Location",
+      "indexname": "Location_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Location_pkey\" ON public.\"Location\" USING btree (id)"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Notification_pkey\" ON public.\"Notification\" USING btree (id)"
+    },
+    {
+      "tablename": "Notification",
+      "indexname": "Notification_userId_isRead_idx",
+      "indexdef": "CREATE INDEX \"Notification_userId_isRead_idx\" ON public.\"Notification\" USING btree (\"userId\", \"isRead\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_brandName_idx",
+      "indexdef": "CREATE INDEX \"Order_brandName_idx\" ON public.\"Order\" USING btree (\"brandName\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_createdAt_idx",
+      "indexdef": "CREATE INDEX \"Order_createdAt_idx\" ON public.\"Order\" USING btree (\"createdAt\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_createdById_idx",
+      "indexdef": "CREATE INDEX \"Order_createdById_idx\" ON public.\"Order\" USING btree (\"createdById\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Order_pkey\" ON public.\"Order\" USING btree (id)"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_salesEntryId_idx",
+      "indexdef": "CREATE INDEX \"Order_salesEntryId_idx\" ON public.\"Order\" USING btree (\"salesEntryId\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_status_idx",
+      "indexdef": "CREATE INDEX \"Order_status_idx\" ON public.\"Order\" USING btree (status)"
+    },
+    {
+      "tablename": "OrderHold",
+      "indexname": "OrderHold_heldAt_idx",
+      "indexdef": "CREATE INDEX \"OrderHold_heldAt_idx\" ON public.\"OrderHold\" USING btree (\"heldAt\")"
+    },
+    {
+      "tablename": "OrderHold",
+      "indexname": "OrderHold_orderId_idx",
+      "indexdef": "CREATE INDEX \"OrderHold_orderId_idx\" ON public.\"OrderHold\" USING btree (\"orderId\")"
+    },
+    {
+      "tablename": "OrderHold",
+      "indexname": "OrderHold_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"OrderHold_pkey\" ON public.\"OrderHold\" USING btree (id)"
+    },
+    {
+      "tablename": "OtpToken",
+      "indexname": "OtpToken_email_token_idx",
+      "indexdef": "CREATE INDEX \"OtpToken_email_token_idx\" ON public.\"OtpToken\" USING btree (email, token)"
+    },
+    {
+      "tablename": "OtpToken",
+      "indexname": "OtpToken_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"OtpToken_expiresAt_idx\" ON public.\"OtpToken\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "OtpToken",
+      "indexname": "OtpToken_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"OtpToken_pkey\" ON public.\"OtpToken\" USING btree (id)"
+    },
+    {
+      "tablename": "OtpToken",
+      "indexname": "OtpToken_token_key",
+      "indexdef": "CREATE UNIQUE INDEX \"OtpToken_token_key\" ON public.\"OtpToken\" USING btree (token)"
+    },
+    {
+      "tablename": "PublicAccessToken",
+      "indexname": "PublicAccessToken_expiresAt_idx",
+      "indexdef": "CREATE INDEX \"PublicAccessToken_expiresAt_idx\" ON public.\"PublicAccessToken\" USING btree (\"expiresAt\")"
+    },
+    {
+      "tablename": "PublicAccessToken",
+      "indexname": "PublicAccessToken_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"PublicAccessToken_pkey\" ON public.\"PublicAccessToken\" USING btree (id)"
+    },
+    {
+      "tablename": "PublicAccessToken",
+      "indexname": "PublicAccessToken_token_idx",
+      "indexdef": "CREATE INDEX \"PublicAccessToken_token_idx\" ON public.\"PublicAccessToken\" USING btree (token)"
+    },
+    {
+      "tablename": "PublicAccessToken",
+      "indexname": "PublicAccessToken_token_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PublicAccessToken_token_key\" ON public.\"PublicAccessToken\" USING btree (token)"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_city_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_city_idx\" ON public.\"SalesEntry\" USING btree (city)"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_contactPerson1Number_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_contactPerson1Number_idx\" ON public.\"SalesEntry\" USING btree (\"contactPerson1Number\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_createdAt_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_createdAt_idx\" ON public.\"SalesEntry\" USING btree (\"createdAt\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_createdBy_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_createdBy_idx\" ON public.\"SalesEntry\" USING btree (\"createdBy\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_firmName_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_firmName_idx\" ON public.\"SalesEntry\" USING btree (\"firmName\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_gstNo_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_gstNo_idx\" ON public.\"SalesEntry\" USING btree (\"gstNo\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_gstNo_key",
+      "indexdef": "CREATE UNIQUE INDEX \"SalesEntry_gstNo_key\" ON public.\"SalesEntry\" USING btree (\"gstNo\")"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"SalesEntry_pkey\" ON public.\"SalesEntry\" USING btree (id)"
+    },
+    {
+      "tablename": "SalesEntry",
+      "indexname": "SalesEntry_reminderDate_idx",
+      "indexdef": "CREATE INDEX \"SalesEntry_reminderDate_idx\" ON public.\"SalesEntry\" USING btree (\"reminderDate\")"
+    },
+    {
+      "tablename": "SalesLog",
+      "indexname": "SalesLog_logType_idx",
+      "indexdef": "CREATE INDEX \"SalesLog_logType_idx\" ON public.\"SalesLog\" USING btree (\"logType\")"
+    },
+    {
+      "tablename": "SalesLog",
+      "indexname": "SalesLog_loggedAt_idx",
+      "indexdef": "CREATE INDEX \"SalesLog_loggedAt_idx\" ON public.\"SalesLog\" USING btree (\"loggedAt\" DESC)"
+    },
+    {
+      "tablename": "SalesLog",
+      "indexname": "SalesLog_loggedBy_idx",
+      "indexdef": "CREATE INDEX \"SalesLog_loggedBy_idx\" ON public.\"SalesLog\" USING btree (\"loggedBy\")"
+    },
+    {
+      "tablename": "SalesLog",
+      "indexname": "SalesLog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"SalesLog_pkey\" ON public.\"SalesLog\" USING btree (id)"
+    },
+    {
+      "tablename": "SalesLog",
+      "indexname": "SalesLog_salesEntryId_loggedAt_idx",
+      "indexdef": "CREATE INDEX \"SalesLog_salesEntryId_loggedAt_idx\" ON public.\"SalesLog\" USING btree (\"salesEntryId\", \"loggedAt\" DESC)"
+    },
+    {
+      "tablename": "ServiceCategory",
+      "indexname": "ServiceCategory_name_key",
+      "indexdef": "CREATE UNIQUE INDEX \"ServiceCategory_name_key\" ON public.\"ServiceCategory\" USING btree (name)"
+    },
+    {
+      "tablename": "ServiceCategory",
+      "indexname": "ServiceCategory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ServiceCategory_pkey\" ON public.\"ServiceCategory\" USING btree (id)"
+    },
+    {
+      "tablename": "ServiceDeletionHistory",
+      "indexname": "ServiceDeletionHistory_deletedAt_idx",
+      "indexdef": "CREATE INDEX \"ServiceDeletionHistory_deletedAt_idx\" ON public.\"ServiceDeletionHistory\" USING btree (\"deletedAt\")"
+    },
+    {
+      "tablename": "ServiceDeletionHistory",
+      "indexname": "ServiceDeletionHistory_deletedBy_idx",
+      "indexdef": "CREATE INDEX \"ServiceDeletionHistory_deletedBy_idx\" ON public.\"ServiceDeletionHistory\" USING btree (\"deletedBy\")"
+    },
+    {
+      "tablename": "ServiceDeletionHistory",
+      "indexname": "ServiceDeletionHistory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ServiceDeletionHistory_pkey\" ON public.\"ServiceDeletionHistory\" USING btree (id)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_email_key",
+      "indexdef": "CREATE UNIQUE INDEX \"User_email_key\" ON public.\"User\" USING btree (email)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_phone_key",
+      "indexdef": "CREATE UNIQUE INDEX \"User_phone_key\" ON public.\"User\" USING btree (phone)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"User_pkey\" ON public.\"User\" USING btree (id)"
+    },
+    {
+      "tablename": "User",
+      "indexname": "User_username_key",
+      "indexdef": "CREATE UNIQUE INDEX \"User_username_key\" ON public.\"User\" USING btree (username)"
+    },
+    {
+      "tablename": "_prisma_migrations",
+      "indexname": "_prisma_migrations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX _prisma_migrations_pkey ON public._prisma_migrations USING btree (id)"
+    }
+  ]
+}

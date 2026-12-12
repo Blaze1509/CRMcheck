@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { serializable } from '../utils/transaction.js';
+import { serializable } from '../repositories/transaction.js';
 export async function createCallWithCustomer(prisma: PrismaClient, data: Omit<Prisma.CallUncheckedCreateInput, 'customerId'>) {
     return serializable(prisma, async tx => {
         const customer = await tx.customer.upsert({

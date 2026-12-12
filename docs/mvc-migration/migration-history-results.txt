@@ -1,0 +1,30 @@
+﻿node : Migration history is not safe to deploy to an empty database:
+At line:2 char:1
++ node scripts/checkMigrationHistory.mjs 2>&1 | Out-File -Encoding utf8 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Migration histo...empty database::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+- 20241220000000_add_secret_password: references User before it is created
+- 20250101000000_add_deletion_history: references User before it is created
+- 20250101000001_add_service_deletion_history: references User before it is created
+- 20250102000000_add_visited_functionality: references Call before it is created
+- 20250102000000_add_visited_functionality: references Call before it is created
+- 20250102000000_add_visited_functionality: references Call before it is created
+- add_whatsapp_number.sql: SQL file is outside a migration directory
+- Notification: no CREATE TABLE in migration history
+- City: no CREATE TABLE in migration history
+- Area: no CREATE TABLE in migration history
+- Category: no CREATE TABLE in migration history
+- ServiceCategory: no CREATE TABLE in migration history
+- CarryInService: no CREATE TABLE in migration history
+- SalesEntry: no CREATE TABLE in migration history
+- SalesLog: no CREATE TABLE in migration history
+- PublicAccessToken: no CREATE TABLE in migration history
+- Order: no CREATE TABLE in migration history
+- Brand: no CREATE TABLE in migration history
+- BrandProduct: no CREATE TABLE in migration history
+- Location: no CREATE TABLE in migration history
+- OrderHold: no CREATE TABLE in migration history
+- AuthAttempt: no CREATE TABLE in migration history
+Reconcile the existing database and applied migrations before baselining. See PRODUCTION_READINESS.md.

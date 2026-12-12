@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import type { SessionUser } from '../utils/authorization.js';
-import { HttpError } from '../utils/httpError.js';
+import type { SessionUser } from '../policies/authorization.js';
+import { HttpError } from '../errors/HttpError.js';
 
 function integer(value: unknown, name: string, fallback?: number): number {
     if (value === undefined && fallback !== undefined) return fallback;

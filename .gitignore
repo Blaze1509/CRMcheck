@@ -3,6 +3,8 @@ detail fullexplin.txt
 
 # Markdown files
 *.md
+!docs/mvc-migration/*.md
+/.tmp/
 
 # SQL backup files
 *.sql

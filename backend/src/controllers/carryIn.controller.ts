@@ -1,0 +1,372 @@
+import bcrypt from 'bcryptjs';
+import type { Request, Response } from "express";
+import { createCarryInService } from '../services/carryIn.service.js';
+import { createServiceWithCustomer } from '../services/interactions.js';
+import type { ControllerDependencies } from '../types/dependencies.js';
+
+
+
+/** HTTP adapters extracted without changing the audited validation, response or workflow order. */
+export function createCarryInController(dependencies: Pick<ControllerDependencies, 'prisma' | 'sendServiceDeletionNotificationEmail' | 'emitToAll'>) {
+    const { prisma, sendServiceDeletionNotificationEmail, emitToAll } = dependencies;
+    const workflows = createCarryInService(prisma);
+    return {
+        /** API-065: GET /carry-in-services; original index.ts:2602. */
+        getCarryInServices: async (_req: Request, res: Response) => {
+            try {
+                const services = await prisma.carryInService.findMany({
+                    orderBy: { createdAt: 'desc' }
+                });
+                res.json(services);
+            } catch (err: any) {
+                res.status(500).json({ error: String(err) });
+            }
+        },
+
+        /** API-066: POST /carry-in-services; original index.ts:2613. */
+        postCarryInServices: async (req: Request, res: Response) => {
+            const { customerName, phone, email, address, category, serviceDescription } = req.body as {
+                customerName: string;
+                phone: string;
+                email?: string;
+                address: string;
+                category: string;
+                serviceDescription?: string;
+            };
+
+            if (!customerName || !phone || !address || !category) {
+                return res.status(400).json({ error: 'Customer name, phone, address, and category are required' });
+            }
+
+            try {
+                const service = await createServiceWithCustomer(prisma, {
+                    customerName,
+                    phone,
+                    email: email || null,
+                    address: address,
+                    category,
+                    serviceDescription: serviceDescription || null,
+                    createdBy: req.user?.username || 'system'
+                });
+
+                emitToAll('service_created', service);
+                res.status(201).json(service);
+            } catch (err: any) {
+                res.status(500).json({ error: String(err) });
+            }
+        },
+
+        /** API-067: PUT /carry-in-services/:id; original index.ts:2645. */
+        putCarryInServicesId: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            if (isNaN(serviceId)) {
+                return res.status(400).json({ error: 'Invalid service ID' });
+            }
+
+            try {
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) {
+                    return res.status(404).json({ error: 'Service not found' });
+                }
+                if (existingService.status !== 'PENDING') {
+                    return res.status(400).json({ error: 'Cannot edit completed services' });
+                }
+
+                const { customerName, phone, email, address, category, serviceDescription } = req.body as {
+                    customerName: string;
+                    phone: string;
+                    email?: string;
+                    address?: string;
+                    category: string;
+                    serviceDescription?: string;
+                };
+
+                if (!customerName || !phone || !address || !category) {
+                    return res.status(400).json({ error: 'Customer name, phone, address, and category are required' });
+                }
+
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: {
+                        customerName,
+                        phone,
+                        email: email || null,
+                        address: address || null,
+                        category,
+                        serviceDescription: serviceDescription || null
+                    }
+                });
+
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (error: any) {
+                res.status(500).json({ error: 'Failed to update service' });
+            }
+        },
+
+        /** API-068: POST /carry-in-services/:id/complete; original index.ts:2692. */
+        postCarryInServicesIdComplete: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            const { completeRemark } = req.body as { completeRemark?: string };
+
+            if (!req.user?.username) {
+                return res.status(401).json({ error: 'User not authenticated' });
+            }
+
+            try {
+                // Check if service exists and is in PENDING status
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) {
+                    return res.status(404).json({ error: 'Service not found' });
+                }
+
+                if (existingService.status !== 'PENDING') {
+                    return res.status(400).json({ error: 'Service must be in PENDING status to complete' });
+                }
+
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: {
+                        status: 'COMPLETED_NOT_COLLECTED',
+                        completedBy: req.user.username,
+                        completedAt: new Date(),
+                        completeRemark: completeRemark || null
+                    }
+                });
+
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (err: any) {
+                res.status(500).json({ error: String(err) });
+            }
+        },
+
+        /** API-069: POST /carry-in-services/:id/deliver; original index.ts:2728. */
+        postCarryInServicesIdDeliver: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            const { deliverRemark } = req.body as { deliverRemark?: string };
+
+            if (!req.user?.username) {
+                return res.status(401).json({ error: 'User not authenticated' });
+            }
+
+            try {
+                // Check if service exists and is in COMPLETED_NOT_COLLECTED status
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) {
+                    return res.status(404).json({ error: 'Service not found' });
+                }
+
+                if (existingService.status !== 'COMPLETED_NOT_COLLECTED') {
+                    return res.status(400).json({ error: 'Service must be completed before delivery' });
+                }
+
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: {
+                        status: 'COMPLETED_AND_COLLECTED',
+                        deliveredBy: req.user.username,
+                        deliveredAt: new Date(),
+                        deliverRemark: deliverRemark || null
+                    }
+                });
+
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (err: any) {
+                res.status(500).json({ error: String(err) });
+            }
+        },
+
+        /** API-070: POST /carry-in-services/:id/check; original index.ts:2764. */
+        postCarryInServicesIdCheck: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            const { checkRemark } = req.body as { checkRemark: string };
+
+            if (!req.user?.username) {
+                return res.status(401).json({ error: 'User not authenticated' });
+            }
+
+            if (!['HOST', 'ADMIN', 'ENGINEER'].includes(req.user.role)) {
+                return res.status(403).json({ error: 'Insufficient permissions' });
+            }
+
+            if (!checkRemark || !checkRemark.trim()) {
+                return res.status(400).json({ error: 'Check remark is required' });
+            }
+
+            try {
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) {
+                    return res.status(404).json({ error: 'Service not found' });
+                }
+
+                if (existingService.status !== 'PENDING') {
+                    return res.status(400).json({ error: 'Can only check services in PENDING status' });
+                }
+
+                const timestamp = new Date().toLocaleString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                const newCheckEntry = `${req.user.username} (${timestamp}): ${checkRemark.trim()}`;
+                const updatedCheckRemark = existingService.checkRemark
+                    ? `${existingService.checkRemark}\n${newCheckEntry}`
+                    : newCheckEntry;
+
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: {
+                        checkRemark: updatedCheckRemark,
+                        checkedBy: req.user.username,
+                        checkedAt: new Date()
+                    }
+                });
+
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (err: any) {
+                res.status(500).json({ error: String(err) });
+            }
+        },
+
+        /** API-071: POST /carry-in-services/:id/warranty; original index.ts:2818. */
+        postCarryInServicesIdWarranty: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            const { warrantyRemark } = req.body as { warrantyRemark: string };
+            if (!req.user?.username) return res.status(401).json({ error: 'User not authenticated' });
+            if (!warrantyRemark || !warrantyRemark.trim()) return res.status(400).json({ error: 'Warranty remark is required' });
+            try {
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) return res.status(404).json({ error: 'Service not found' });
+                if (existingService.status !== 'PENDING') return res.status(400).json({ error: 'Can only mark PENDING services as warranty' });
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: { warrantyRemark: warrantyRemark.trim(), warrantyBy: req.user.username, warrantyAt: new Date(), repairingRemark: null, repairingBy: null, repairingAt: null }
+                });
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (err: any) { res.status(500).json({ error: String(err) }); }
+        },
+
+        /** API-072: POST /carry-in-services/:id/repairing; original index.ts:2836. */
+        postCarryInServicesIdRepairing: async (req: Request, res: Response) => {
+            const serviceId = parseInt(req.params.id || '');
+            const { repairingRemark } = req.body as { repairingRemark: string };
+            if (!req.user?.username) return res.status(401).json({ error: 'User not authenticated' });
+            if (!repairingRemark || !repairingRemark.trim()) return res.status(400).json({ error: 'Repairing remark is required' });
+            try {
+                const existingService = await prisma.carryInService.findUnique({ where: { id: serviceId } });
+                if (!existingService) return res.status(404).json({ error: 'Service not found' });
+                if (existingService.status !== 'PENDING') return res.status(400).json({ error: 'Can only mark PENDING services as repairing' });
+                const service = await prisma.carryInService.update({
+                    where: { id: serviceId },
+                    data: { repairingRemark: repairingRemark.trim(), repairingBy: req.user.username, repairingAt: new Date(), warrantyRemark: null, warrantyBy: null, warrantyAt: null }
+                });
+                emitToAll('service_updated', service);
+                res.json(service);
+            } catch (err: any) { res.status(500).json({ error: String(err) }); }
+        },
+
+        /** API-073: POST /carry-in-services/bulk-delete; original index.ts:2855. */
+        postCarryInServicesBulkDelete: async (req: Request, res: Response) => {
+            const { serviceIds, secretPassword } = req.body as { serviceIds: number[]; secretPassword: string };
+            const user = req.user;
+
+            if (!serviceIds || !Array.isArray(serviceIds) || serviceIds.length === 0) {
+                return res.status(400).json({ error: 'Service IDs are required' });
+            }
+
+            if (!secretPassword) {
+                return res.status(400).json({ error: 'Secret password is required' });
+            }
+
+            // Check if user is HOST
+            if (user?.role !== 'HOST') {
+                return res.status(403).json({ error: 'Only HOST users can delete services' });
+            }
+
+            try {
+                // Verify secret password
+                const dbUser = await prisma.user.findUnique({
+                    where: { id: user!.id },
+                    select: { secretPassword: true, username: true, email: true }
+                });
+
+                if (!dbUser) {
+                    return res.status(404).json({ error: 'User not found' });
+                }
+
+                const isValidSecret = await bcrypt.compare(secretPassword, dbUser.secretPassword);
+                if (!isValidSecret) {
+                    return res.status(401).json({ error: 'Invalid secret password' });
+                }
+
+                // Fetch services to delete (only COMPLETED_AND_COLLECTED)
+                const servicesToDelete = await prisma.carryInService.findMany({
+                    where: {
+                        id: { in: serviceIds },
+                        status: 'COMPLETED_AND_COLLECTED'
+                    }
+                });
+
+                if (servicesToDelete.length === 0) {
+                    return res.status(400).json({ error: 'No delivered services found to delete' });
+                }
+
+                // Delete services and create history record in transaction
+                await workflows.deleteDeliveredServices(servicesToDelete, user!);
+
+                // Auto-cleanup: Keep only latest 30 entries
+                const otherHosts = await prisma.user.findMany({
+                    where: {
+                        role: 'HOST',
+                        id: { not: user!.id }
+                    },
+                    select: { username: true, email: true }
+                });
+
+                // Create notifications and send emails to other HOSTs
+                if (otherHosts.length > 0) {
+                    await prisma.notification.createMany({
+                        data: otherHosts.map(host => ({
+                            userId: host.username,
+                            message: `${user!.username} deleted ${servicesToDelete.length} delivered services`,
+                            type: 'SERVICE_BULK_DELETION',
+                            isRead: false
+                        }))
+                    });
+
+                    // Send Socket.io notification
+                    emitToAll('services_bulk_deleted', {
+                        deletedBy: user!.username,
+                        deletedAt: new Date(),
+                        count: servicesToDelete.length,
+                        serviceIds: servicesToDelete.map(s => s.id)
+                    });
+
+                    // Send emails
+                    const hostEmails = otherHosts.map(h => h.email);
+                    await sendServiceDeletionNotificationEmail(
+                        hostEmails,
+                        user!.username,
+                        new Date(),
+                        servicesToDelete.length
+                    );
+                }
+
+                res.json({
+                    success: true,
+                    deletedCount: servicesToDelete.length,
+                    servicesData: servicesToDelete
+                });
+            } catch (err: any) {
+                console.error('Service bulk delete error:', err);
+                res.status(500).json({ error: 'Failed to delete services' });
+            }
+        },
+    };
+}

@@ -1,0 +1,124 @@
+The files belonging to this database system will be owned by user "[LOCAL_USER]".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are enabled.
+
+creating directory E:/CRM-DEEP/CallFlow/.tmp/mvc-pg-83c25ae9-d000-4881-8550-930c9f9bce0b/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... windows
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Calcutta
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+waiting for server to start.... done
+server started
+
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "mvc_migration_83c25ae9d000", schema "public" at "127.0.0.1:31691"
+
+Your database is now in sync with your Prisma schema. Done in 316ms
+
+
+
+TAP version 13
+# Subtest: disposable PostgreSQL preserves transactions, concurrency, guards, history and report fixtures
+    # Subtest: a thrown write transaction rolls back real persisted state
+    ok 1 - a thrown write transaction rolls back real persisted state
+      ---
+      duration_ms: 12.2804
+      type: 'test'
+      ...
+    # Subtest: concurrent interaction upserts share one customer and retain atomic counters
+    ok 2 - concurrent interaction upserts share one customer and retain atomic counters
+      ---
+      duration_ms: 54.0149
+      type: 'test'
+      ...
+    # Subtest: racing order completion permits one winner and retains state guards
+    ok 3 - racing order completion permits one winner and retains state guards
+      ---
+      duration_ms: 64.666
+      type: 'test'
+      ...
+    # Subtest: protected cancelled-order reversion checks credentials and writes hold atomically
+    ok 4 - protected cancelled-order reversion checks credentials and writes hold atomically
+      ---
+      duration_ms: 19.5809
+      type: 'test'
+      ...
+    # Subtest: product replacement failure restores previously deleted products
+    ok 5 - product replacement failure restores previously deleted products
+      ---
+      duration_ms: 37.2646
+      type: 'test'
+      ...
+    # Subtest: audit denial rolls back user unassignment and preserves reportable calls
+    ok 6 - audit denial rolls back user unassignment and preserves reportable calls
+      ---
+      duration_ms: 16.7667
+      type: 'test'
+      ...
+    # Subtest: bulk deletion commits its audit while retaining current counter semantics
+    ok 7 - bulk deletion commits its audit while retaining current counter semantics
+      ---
+      duration_ms: 7.9345
+      type: 'test'
+      ...
+    # Subtest: compiled executable initializes the owned database, serves probes and runs its shutdown hook
+    ok 8 - compiled executable initializes the owned database, serves probes and runs its shutdown hook
+      ---
+      duration_ms: 995.8411
+      type: 'test'
+      ...
+    # Subtest: failed compiled startup releases timers, sockets, database and its own process hooks
+    ok 9 - failed compiled startup releases timers, sockets, database and its own process hooks
+      ---
+      duration_ms: 757.9813
+      type: 'test'
+      ...
+    1..9
+ok 1 - disposable PostgreSQL preserves transactions, concurrency, guards, history and report fixtures
+  ---
+  duration_ms: 2100.0779
+  type: 'test'
+  ...
+1..1
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2508.468
+
+TAP version 13
+# Subtest: report SQL matches reference calculations against a read-only database snapshot
+ok 1 - report SQL matches reference calculations against a read-only database snapshot
+  ---
+  duration_ms: 68.7657
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 353.3013
+
+Disposable cluster tests completed. No application/production database was used.
+
+waiting for server to shut down.... done
+server stopped

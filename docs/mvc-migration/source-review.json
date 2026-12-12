@@ -1,0 +1,3580 @@
+{
+  "middleware": [
+    {
+      "id": "MW-001",
+      "file": "backend/src/index.ts",
+      "line": 192,
+      "endLine": 192,
+      "registration": "app.use(express.json())",
+      "target": "app.use"
+    },
+    {
+      "id": "MW-002",
+      "file": "backend/src/index.ts",
+      "line": 193,
+      "endLine": 193,
+      "registration": "app.use(cookieParser())",
+      "target": "app.use"
+    },
+    {
+      "id": "MW-003",
+      "file": "backend/src/index.ts",
+      "line": 195,
+      "endLine": 198,
+      "registration": "app.use((_req: Request, res: Response, next: NextFunction) => {\n    res.setHeader('Cache-Control', 'private, no-store');\n    next();\n})",
+      "target": "app.use"
+    },
+    {
+      "id": "MW-004",
+      "file": "backend/src/index.ts",
+      "line": 200,
+      "endLine": 223,
+      "registration": "app.use(cors({\n    origin: (origin, callback) => {\n        // Allow requests with no origin (mobile apps, Postman, etc.)\n        if (!origin) return callback(null, true);\n        \n        // Check if origin is in allowed list\n        if (allowedOrigins.includes(origin)) return callback(null, true);\n        \n        // Allow localhost and 127.0.0.1 with any port in development\n        if (process.env.NODE_ENV !== 'production') {\n            const localhostPattern = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/;\n            if (localhostPattern.test(origin)) {\n                return callback(null, true);\n            }\n        }\n        \n        console.warn('CORS blocked origin: [REDACTED]');\n        return callback(new Error('Not allowed by CORS'));\n    },\n    methods: [\"GET\", \"POST\", \"PUT\", \"DELETE\"],\n    credentials: true,\n    optionsSuccessStatus: 200,\n    maxAge: 600\n}))",
+      "target": "app.use"
+    },
+    {
+      "id": "MW-005",
+      "file": "backend/src/index.ts",
+      "line": 4457,
+      "endLine": 4467,
+      "registration": "io.use(async (socket, next) => {\n    try {\n        const token = socket.handshake.auth?.token;\n        if (typeof token !== 'string') return next(new Error('Authentication required'));\n        const user = await authenticateSession(prisma, token, JWT_SECRET);\n        if (!user) return next(new Error('Invalid token'));\n        socket.data.user = user;\n        socket.data.expiresAt = (jwt.decode(token) as jwt.JwtPayload).exp! * 1000;\n        next();\n    } catch { next(new Error('Authentication is temporarily unavailable')); }\n})",
+      "target": "io.use"
+    },
+    {
+      "id": "MW-006",
+      "file": "backend/src/index.ts",
+      "line": 4479,
+      "endLine": 4488,
+      "registration": "app.use((err: Error, req: Request, res: Response, next: NextFunction) => {\n    console.error('Unhandled error:', err);\n    \n    // Don't leak error details in production\n    if (process.env.NODE_ENV === 'production') {\n        res.status(500).json({ error: 'Internal server error' });\n    } else {\n        res.status(500).json({ error: err.message, stack: err.stack });\n    }\n})",
+      "target": "app.use"
+    },
+    {
+      "id": "MW-007",
+      "file": "backend/src/index.ts",
+      "line": 4491,
+      "endLine": 4493,
+      "registration": "app.use('*', (req: Request, res: Response) => {\n    res.status(404).json({ error: 'Route not found' });\n})",
+      "target": "app.use"
+    }
+  ],
+  "environment": [
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 6,
+      "endLine": 6,
+      "name": "SEED_HOST_USERNAME"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 7,
+      "endLine": 7,
+      "name": "SEED_HOST_PASSWORD"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 8,
+      "endLine": 8,
+      "name": "SEED_HOST_EMAIL"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 9,
+      "endLine": 9,
+      "name": "SEED_HOST_PHONE"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 10,
+      "endLine": 10,
+      "name": "SEED_HOST_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 55,
+      "endLine": 55,
+      "name": "DATABASE_URL"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 64,
+      "endLine": 64,
+      "name": "DATABASE_URL"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 95,
+      "endLine": 95,
+      "name": "KEEP_ALIVE_INTERVAL"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 119,
+      "endLine": 119,
+      "name": "FRONTEND_ORIGIN"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 209,
+      "endLine": 209,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 225,
+      "endLine": 225,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 225,
+      "endLine": 225,
+      "name": "JWT_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 225,
+      "endLine": 225,
+      "name": "JWT_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 228,
+      "endLine": 228,
+      "name": "JWT_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 265,
+      "endLine": 265,
+      "name": "EMAIL_USER"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 266,
+      "endLine": 266,
+      "name": "EMAIL_PASS"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 282,
+      "endLine": 282,
+      "name": "EMAIL_USER"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 317,
+      "endLine": 317,
+      "name": "EMAIL_USER"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 354,
+      "endLine": 354,
+      "name": "EMAIL_USER"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 463,
+      "endLine": 463,
+      "name": "PORT"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 463,
+      "endLine": 463,
+      "name": "PORT"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 688,
+      "endLine": 688,
+      "name": "SPECIAL_ADMIN_USERNAME"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 689,
+      "endLine": 689,
+      "name": "SPECIAL_ADMIN_PASSWORD"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 744,
+      "endLine": 744,
+      "name": "SPECIAL_ADMIN_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 769,
+      "endLine": 769,
+      "name": "SPECIAL_ADMIN_SECRET"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 770,
+      "endLine": 770,
+      "name": "SPECIAL_ADMIN_EMAIL"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 794,
+      "endLine": 794,
+      "name": "EMAIL_USER"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 920,
+      "endLine": 920,
+      "name": "SPECIAL_ADMIN_USERNAME"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3042,
+      "endLine": 3042,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3085,
+      "endLine": 3085,
+      "name": "FRONTEND_ORIGIN"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3112,
+      "endLine": 3112,
+      "name": "FRONTEND_ORIGIN"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3140,
+      "endLine": 3140,
+      "name": "FRONTEND_ORIGIN"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3226,
+      "endLine": 3226,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 4483,
+      "endLine": 4483,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 4502,
+      "endLine": 4502,
+      "name": "NODE_ENV"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 35,
+      "endLine": 35,
+      "name": "SPECIAL_ADMIN_PASSWORD"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 36,
+      "endLine": 36,
+      "name": "SPECIAL_ADMIN_USERNAME"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 7,
+      "endLine": 7,
+      "name": "RUN_READ_ONLY_DB_TESTS"
+    }
+  ],
+  "imports": [
+    {
+      "file": "backend/scripts/add-gujarat-cities.js",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/scripts/auditDatabase.mjs",
+      "line": 1,
+      "endLine": 1,
+      "from": "dotenv/config",
+      "bindings": "side-effect import"
+    },
+    {
+      "file": "backend/scripts/auditDatabase.mjs",
+      "line": 2,
+      "endLine": 2,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/scripts/checkMigrationHistory.mjs",
+      "line": 1,
+      "endLine": 1,
+      "from": "node:fs/promises",
+      "bindings": "{ readFile, readdir }"
+    },
+    {
+      "file": "backend/scripts/checkMigrationHistory.mjs",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:url",
+      "bindings": "{ fileURLToPath }"
+    },
+    {
+      "file": "backend/scripts/checkMigrationHistory.mjs",
+      "line": 3,
+      "endLine": 3,
+      "from": "node:path",
+      "bindings": "path"
+    },
+    {
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/scripts/seedHost.js",
+      "line": 2,
+      "endLine": 2,
+      "from": "bcryptjs",
+      "bindings": "bcrypt"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "./utils/databaseConnection.js",
+      "bindings": "{ databaseConnectionUrl, isTransientDatabaseConnectionError }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "dotenv",
+      "bindings": "dotenv"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "express",
+      "bindings": "express"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "cors",
+      "bindings": "cors"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "cookie-parser",
+      "bindings": "cookieParser"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 6,
+      "endLine": 6,
+      "from": "http",
+      "bindings": "{ createServer }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 7,
+      "endLine": 7,
+      "from": "socket.io",
+      "bindings": "{ Server }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 8,
+      "endLine": 8,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient, Prisma }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 9,
+      "endLine": 9,
+      "from": "bcryptjs",
+      "bindings": "bcrypt"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 10,
+      "endLine": 10,
+      "from": "jsonwebtoken",
+      "bindings": "jwt"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 11,
+      "endLine": 11,
+      "from": "crypto",
+      "bindings": "crypto"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 12,
+      "endLine": 12,
+      "from": "nodemailer",
+      "bindings": "nodemailer"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 13,
+      "endLine": 13,
+      "from": "express",
+      "bindings": "type { Request, Response, NextFunction }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 14,
+      "endLine": 14,
+      "from": "./utils/progressiveLimiter.js",
+      "bindings": "{ checkRateLimit, recordFailedAttempt, resetRateLimit }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 16,
+      "endLine": 16,
+      "from": "./utils/sessionAuth.js",
+      "bindings": "{ authenticateSession, credentialStamp, type AccountProfile }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 17,
+      "endLine": 17,
+      "from": "./utils/accountVerification.js",
+      "bindings": "{ verifyHostCredential, assertHostCredentialUnchanged }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 18,
+      "endLine": 18,
+      "from": "./utils/keepAlive.js",
+      "bindings": "{ keepAliveInterval as parseKeepAliveInterval }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 19,
+      "endLine": 19,
+      "from": "./utils/authorization.js",
+      "bindings": "{ canReceiveEvent, canCancelOrder, orderScope }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 20,
+      "endLine": 20,
+      "from": "./utils/transaction.js",
+      "bindings": "{ serializable }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 21,
+      "endLine": 21,
+      "from": "./utils/httpError.js",
+      "bindings": "{ HttpError }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 22,
+      "endLine": 22,
+      "from": "./services/interactions.js",
+      "bindings": "{ createCallWithCustomer, createServiceWithCustomer }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 23,
+      "endLine": 23,
+      "from": "./utils/queryFilters.js",
+      "bindings": "{ InputError, parseDateRange }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 24,
+      "endLine": 24,
+      "from": "./services/reportQueries.js",
+      "bindings": "{ engineerAnalyticsQuery, salesEntriesQuery }"
+    },
+    {
+      "file": "backend/src/index.ts",
+      "line": 25,
+      "endLine": 25,
+      "from": "./services/customerHistory.js",
+      "bindings": "{ customerHistory }"
+    },
+    {
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "type { Prisma, PrismaClient }"
+    },
+    {
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "../utils/authorization.js",
+      "bindings": "type { SessionUser }"
+    },
+    {
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "../utils/httpError.js",
+      "bindings": "{ HttpError }"
+    },
+    {
+      "file": "backend/src/services/interactions.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "type { Prisma, PrismaClient }"
+    },
+    {
+      "file": "backend/src/services/interactions.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "../utils/transaction.js",
+      "bindings": "{ serializable }"
+    },
+    {
+      "file": "backend/src/services/reportQueries.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "{ Prisma }"
+    },
+    {
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "bcryptjs",
+      "bindings": "bcrypt"
+    },
+    {
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "@prisma/client",
+      "bindings": "type { PrismaClient }"
+    },
+    {
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "./httpError.js",
+      "bindings": "{ HttpError }"
+    },
+    {
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "express",
+      "bindings": "type { Request }"
+    },
+    {
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "crypto",
+      "bindings": "crypto"
+    },
+    {
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "./transaction.js",
+      "bindings": "{ serializable }"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "./databaseConnection.js",
+      "bindings": "{ retryDatabaseRead }"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:crypto",
+      "bindings": "crypto"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "jsonwebtoken",
+      "bindings": "jwt"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "@prisma/client",
+      "bindings": "type { PrismaClient }"
+    },
+    {
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "./authorization.js",
+      "bindings": "type { SessionUser }"
+    },
+    {
+      "file": "backend/src/utils/transaction.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "@prisma/client",
+      "bindings": "{ Prisma, type PrismaClient }"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "../src/services/customerHistory.js",
+      "bindings": "{ customerHistory }"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:test",
+      "bindings": "test"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "node:assert/strict",
+      "bindings": "assert"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "bcryptjs",
+      "bindings": "bcrypt"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "../src/utils/accountVerification.js",
+      "bindings": "{ verifyHostCredential, assertHostCredentialUnchanged }"
+    },
+    {
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 6,
+      "endLine": 6,
+      "from": "../src/utils/keepAlive.js",
+      "bindings": "{ keepAliveInterval }"
+    },
+    {
+      "file": "backend/tests/queries.test.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "node:test",
+      "bindings": "test"
+    },
+    {
+      "file": "backend/tests/queries.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:assert/strict",
+      "bindings": "assert"
+    },
+    {
+      "file": "backend/tests/queries.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "../src/utils/queryFilters.js",
+      "bindings": "{ InputError, parseDateRange }"
+    },
+    {
+      "file": "backend/tests/queries.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "../src/services/reportQueries.js",
+      "bindings": "{ engineerAnalyticsQuery, salesEntriesQuery }"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "dotenv/config",
+      "bindings": "side-effect import"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:test",
+      "bindings": "test"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "node:assert/strict",
+      "bindings": "assert"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "@prisma/client",
+      "bindings": "{ PrismaClient }"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "../src/services/reportQueries.js",
+      "bindings": "{ engineerAnalyticsQuery, salesEntriesQuery }"
+    },
+    {
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 6,
+      "endLine": 6,
+      "from": "../src/utils/queryFilters.js",
+      "bindings": "{ parseDateRange }"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "../src/utils/databaseConnection.js",
+      "bindings": "{ databaseConnectionUrl, retryDatabaseRead }"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:test",
+      "bindings": "test"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "node:assert/strict",
+      "bindings": "assert"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "jsonwebtoken",
+      "bindings": "jwt"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "../src/utils/sessionAuth.js",
+      "bindings": "{ credentialStamp, sessionMatches, authenticateSession }"
+    },
+    {
+      "file": "backend/tests/security.test.ts",
+      "line": 6,
+      "endLine": 6,
+      "from": "../src/utils/authorization.js",
+      "bindings": "{ canCancelOrder, canReceiveEvent, orderScope }"
+    },
+    {
+      "file": "backend/tests/transactions.test.ts",
+      "line": 1,
+      "endLine": 1,
+      "from": "node:test",
+      "bindings": "test"
+    },
+    {
+      "file": "backend/tests/transactions.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "from": "node:assert/strict",
+      "bindings": "assert"
+    },
+    {
+      "file": "backend/tests/transactions.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "from": "../src/utils/transaction.js",
+      "bindings": "{ serializable }"
+    },
+    {
+      "file": "backend/tests/transactions.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "from": "../src/services/interactions.js",
+      "bindings": "{ createCallWithCustomer, createServiceWithCustomer }"
+    },
+    {
+      "file": "backend/tests/transactions.test.ts",
+      "line": 5,
+      "endLine": 5,
+      "from": "../src/utils/progressiveLimiter.js",
+      "bindings": "{ getLockoutDurationSeconds, recordFailedAttempt }"
+    }
+  ],
+  "events": [
+    {
+      "id": "EVENT-001",
+      "file": "backend/src/index.ts",
+      "line": 418,
+      "endLine": 418,
+      "functionId": "FN-3846866d823c",
+      "kind": "socket.emit",
+      "event": "event",
+      "payload": "data"
+    },
+    {
+      "id": "EVENT-002",
+      "file": "backend/src/index.ts",
+      "line": 420,
+      "endLine": 420,
+      "functionId": "FN-3846866d823c",
+      "kind": "socket.emit",
+      "event": "'call_removed'",
+      "payload": "{ id: data.id }"
+    },
+    {
+      "id": "EVENT-003",
+      "file": "backend/src/index.ts",
+      "line": 422,
+      "endLine": 422,
+      "functionId": "FN-3846866d823c",
+      "kind": "socket.emit",
+      "event": "'order_removed'",
+      "payload": "{ id: data.id }"
+    },
+    {
+      "id": "EVENT-004",
+      "file": "backend/src/index.ts",
+      "line": 427,
+      "endLine": 427,
+      "functionId": "FN-019c8c5de321",
+      "kind": "io.to(`user:${userId}`).emit",
+      "event": "'force_logout'",
+      "payload": "{ message: 'Your account has changed. Please log in again.' }"
+    },
+    {
+      "id": "EVENT-005",
+      "file": "backend/src/index.ts",
+      "line": 1197,
+      "endLine": 1197,
+      "functionId": "FN-0ed9faf6594e",
+      "kind": "emitToAll",
+      "event": "'user_created'",
+      "payload": "userResponse"
+    },
+    {
+      "id": "EVENT-006",
+      "file": "backend/src/index.ts",
+      "line": 1278,
+      "endLine": 1278,
+      "functionId": "FN-1b2b501bb5a3",
+      "kind": "emitToAll",
+      "event": "'user_updated'",
+      "payload": "user"
+    },
+    {
+      "id": "EVENT-007",
+      "file": "backend/src/index.ts",
+      "line": 1308,
+      "endLine": 1310,
+      "functionId": "FN-4659452b31a1",
+      "kind": "emitToAll",
+      "event": "'call_updated'",
+      "payload": "{\n            ...call, assignedTo: null, status: 'PENDING', assignedAt: null, assignedBy: null, engineerRemark: null\n        }"
+    },
+    {
+      "id": "EVENT-008",
+      "file": "backend/src/index.ts",
+      "line": 1311,
+      "endLine": 1311,
+      "functionId": "FN-4659452b31a1",
+      "kind": "emitToAll",
+      "event": "'user_deleted_broadcast'",
+      "payload": "{ id: userId, username: currentUser.username }"
+    },
+    {
+      "id": "EVENT-009",
+      "file": "backend/src/index.ts",
+      "line": 1380,
+      "endLine": 1380,
+      "functionId": "FN-89314a65657d",
+      "kind": "emitToAll",
+      "event": "'call_created'",
+      "payload": "call"
+    },
+    {
+      "id": "EVENT-010",
+      "file": "backend/src/index.ts",
+      "line": 1433,
+      "endLine": 1433,
+      "functionId": "FN-7515a5dca6aa",
+      "kind": "emitToAll",
+      "event": "'call_updated'",
+      "payload": "call"
+    },
+    {
+      "id": "EVENT-011",
+      "file": "backend/src/index.ts",
+      "line": 1473,
+      "endLine": 1473,
+      "functionId": "FN-c4fa6b41b009",
+      "kind": "emitToAll",
+      "event": "'call_assigned'",
+      "payload": "call"
+    },
+    {
+      "id": "EVENT-012",
+      "file": "backend/src/index.ts",
+      "line": 1518,
+      "endLine": 1518,
+      "functionId": "FN-9188f2766478",
+      "kind": "emitToAll",
+      "event": "'call_completed'",
+      "payload": "updatedCall"
+    },
+    {
+      "id": "EVENT-013",
+      "file": "backend/src/index.ts",
+      "line": 1572,
+      "endLine": 1572,
+      "functionId": "FN-49693d374033",
+      "kind": "emitToAll",
+      "event": "'call_visited'",
+      "payload": "updatedCall"
+    },
+    {
+      "id": "EVENT-014",
+      "file": "backend/src/index.ts",
+      "line": 1630,
+      "endLine": 1630,
+      "functionId": "FN-05d5115bc627",
+      "kind": "emitToAll",
+      "event": "'dc_completed'",
+      "payload": "updatedCall"
+    },
+    {
+      "id": "EVENT-015",
+      "file": "backend/src/index.ts",
+      "line": 1688,
+      "endLine": 1688,
+      "functionId": "FN-8f7d1aa16885",
+      "kind": "emitToAll",
+      "event": "'call_updated'",
+      "payload": "updatedCall"
+    },
+    {
+      "id": "EVENT-016",
+      "file": "backend/src/index.ts",
+      "line": 1737,
+      "endLine": 1737,
+      "functionId": "FN-b65ca5946c9d",
+      "kind": "emitToAll",
+      "event": "'notification_created'",
+      "payload": "notification"
+    },
+    {
+      "id": "EVENT-017",
+      "file": "backend/src/index.ts",
+      "line": 1868,
+      "endLine": 1868,
+      "functionId": "FN-6bf09e5896df",
+      "kind": "emitToAll",
+      "event": "'customer_updated'",
+      "payload": "customer"
+    },
+    {
+      "id": "EVENT-018",
+      "file": "backend/src/index.ts",
+      "line": 2008,
+      "endLine": 2013,
+      "functionId": "FN-6b122ff6feab",
+      "kind": "emitToAll",
+      "event": "'calls_bulk_deleted'",
+      "payload": "{\n                deletedBy: user!.username,\n                deletedAt: new Date(),\n                count: callsToDelete.length,\n                deletedIds: callsToDelete.map(c => c.id)\n            }"
+    },
+    {
+      "id": "EVENT-019",
+      "file": "backend/src/index.ts",
+      "line": 2202,
+      "endLine": 2202,
+      "functionId": "FN-4a12c716958d",
+      "kind": "emitToAll",
+      "event": "'city_created'",
+      "payload": "city"
+    },
+    {
+      "id": "EVENT-020",
+      "file": "backend/src/index.ts",
+      "line": 2212,
+      "endLine": 2212,
+      "functionId": "FN-4a12c716958d",
+      "kind": "emitToAll",
+      "event": "'city_created'",
+      "payload": "city"
+    },
+    {
+      "id": "EVENT-021",
+      "file": "backend/src/index.ts",
+      "line": 2233,
+      "endLine": 2233,
+      "functionId": "FN-88afd7e4c4c0",
+      "kind": "emitToAll",
+      "event": "'city_updated'",
+      "payload": "city"
+    },
+    {
+      "id": "EVENT-022",
+      "file": "backend/src/index.ts",
+      "line": 2258,
+      "endLine": 2258,
+      "functionId": "FN-1c003103ae87",
+      "kind": "emitToAll",
+      "event": "'city_deleted'",
+      "payload": "{ id: cityId }"
+    },
+    {
+      "id": "EVENT-023",
+      "file": "backend/src/index.ts",
+      "line": 2340,
+      "endLine": 2340,
+      "functionId": "FN-46c9c4587147",
+      "kind": "emitToAll",
+      "event": "'area_created'",
+      "payload": "area"
+    },
+    {
+      "id": "EVENT-024",
+      "file": "backend/src/index.ts",
+      "line": 2354,
+      "endLine": 2354,
+      "functionId": "FN-46c9c4587147",
+      "kind": "emitToAll",
+      "event": "'area_created'",
+      "payload": "area"
+    },
+    {
+      "id": "EVENT-025",
+      "file": "backend/src/index.ts",
+      "line": 2379,
+      "endLine": 2379,
+      "functionId": "FN-24a5ac720b80",
+      "kind": "emitToAll",
+      "event": "'area_updated'",
+      "payload": "area"
+    },
+    {
+      "id": "EVENT-026",
+      "file": "backend/src/index.ts",
+      "line": 2398,
+      "endLine": 2398,
+      "functionId": "FN-5685b6566614",
+      "kind": "emitToAll",
+      "event": "'area_deleted'",
+      "payload": "{ id: areaId }"
+    },
+    {
+      "id": "EVENT-027",
+      "file": "backend/src/index.ts",
+      "line": 2452,
+      "endLine": 2452,
+      "functionId": "FN-bab7f28f4ae1",
+      "kind": "emitToAll",
+      "event": "'category_created'",
+      "payload": "category"
+    },
+    {
+      "id": "EVENT-028",
+      "file": "backend/src/index.ts",
+      "line": 2462,
+      "endLine": 2462,
+      "functionId": "FN-bab7f28f4ae1",
+      "kind": "emitToAll",
+      "event": "'category_created'",
+      "payload": "category"
+    },
+    {
+      "id": "EVENT-029",
+      "file": "backend/src/index.ts",
+      "line": 2483,
+      "endLine": 2483,
+      "functionId": "FN-33191b0148fa",
+      "kind": "emitToAll",
+      "event": "'category_updated'",
+      "payload": "category"
+    },
+    {
+      "id": "EVENT-030",
+      "file": "backend/src/index.ts",
+      "line": 2507,
+      "endLine": 2507,
+      "functionId": "FN-88aa55b7a77b",
+      "kind": "emitToAll",
+      "event": "'category_deleted'",
+      "payload": "{ id: categoryId }"
+    },
+    {
+      "id": "EVENT-031",
+      "file": "backend/src/index.ts",
+      "line": 2551,
+      "endLine": 2551,
+      "functionId": "FN-22d5190c61fe",
+      "kind": "emitToAll",
+      "event": "'service_category_created'",
+      "payload": "category"
+    },
+    {
+      "id": "EVENT-032",
+      "file": "backend/src/index.ts",
+      "line": 2575,
+      "endLine": 2575,
+      "functionId": "FN-86aeb98e705e",
+      "kind": "emitToAll",
+      "event": "'service_category_updated'",
+      "payload": "category"
+    },
+    {
+      "id": "EVENT-033",
+      "file": "backend/src/index.ts",
+      "line": 2594,
+      "endLine": 2594,
+      "functionId": "FN-952168a720a7",
+      "kind": "emitToAll",
+      "event": "'service_category_deleted'",
+      "payload": "{ id: categoryId }"
+    },
+    {
+      "id": "EVENT-034",
+      "file": "backend/src/index.ts",
+      "line": 2638,
+      "endLine": 2638,
+      "functionId": "FN-a326454d0abc",
+      "kind": "emitToAll",
+      "event": "'service_created'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-035",
+      "file": "backend/src/index.ts",
+      "line": 2685,
+      "endLine": 2685,
+      "functionId": "FN-9259df7c1d03",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-036",
+      "file": "backend/src/index.ts",
+      "line": 2721,
+      "endLine": 2721,
+      "functionId": "FN-a5b4507832c4",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-037",
+      "file": "backend/src/index.ts",
+      "line": 2757,
+      "endLine": 2757,
+      "functionId": "FN-fdde18240b45",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-038",
+      "file": "backend/src/index.ts",
+      "line": 2811,
+      "endLine": 2811,
+      "functionId": "FN-bc1f4ff52afb",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-039",
+      "file": "backend/src/index.ts",
+      "line": 2831,
+      "endLine": 2831,
+      "functionId": "FN-340126c96dda",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-040",
+      "file": "backend/src/index.ts",
+      "line": 2849,
+      "endLine": 2849,
+      "functionId": "FN-4d9dff138a52",
+      "kind": "emitToAll",
+      "event": "'service_updated'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-041",
+      "file": "backend/src/index.ts",
+      "line": 2935,
+      "endLine": 2940,
+      "functionId": "FN-6d344b9d1761",
+      "kind": "emitToAll",
+      "event": "'services_bulk_deleted'",
+      "payload": "{\n                deletedBy: user!.username,\n                deletedAt: new Date(),\n                count: servicesToDelete.length,\n                serviceIds: servicesToDelete.map(s => s.id)\n            }"
+    },
+    {
+      "id": "EVENT-042",
+      "file": "backend/src/index.ts",
+      "line": 3329,
+      "endLine": 3329,
+      "functionId": "FN-aea43d960d85",
+      "kind": "emitToAll",
+      "event": "'sales_entry_created'",
+      "payload": "entry"
+    },
+    {
+      "id": "EVENT-043",
+      "file": "backend/src/index.ts",
+      "line": 3361,
+      "endLine": 3361,
+      "functionId": "FN-aea43d960d85",
+      "kind": "emitToAll",
+      "event": "'sales_entry_created'",
+      "payload": "entry"
+    },
+    {
+      "id": "EVENT-044",
+      "file": "backend/src/index.ts",
+      "line": 3463,
+      "endLine": 3463,
+      "functionId": "FN-fd5b89b4c0a1",
+      "kind": "emitToAll",
+      "event": "'call_created'",
+      "payload": "call"
+    },
+    {
+      "id": "EVENT-045",
+      "file": "backend/src/index.ts",
+      "line": 3526,
+      "endLine": 3526,
+      "functionId": "FN-a4c02f59a82d",
+      "kind": "emitToAll",
+      "event": "'service_created'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-046",
+      "file": "backend/src/index.ts",
+      "line": 3585,
+      "endLine": 3585,
+      "functionId": "FN-858cc90f24eb",
+      "kind": "emitToAll",
+      "event": "'service_created'",
+      "payload": "service"
+    },
+    {
+      "id": "EVENT-047",
+      "file": "backend/src/index.ts",
+      "line": 3746,
+      "endLine": 3746,
+      "functionId": "FN-e4bf60989db7",
+      "kind": "emitToAll",
+      "event": "'sales_entry_created'",
+      "payload": "entry"
+    },
+    {
+      "id": "EVENT-048",
+      "file": "backend/src/index.ts",
+      "line": 3776,
+      "endLine": 3776,
+      "functionId": "FN-1a3f875c56dd",
+      "kind": "emitToAll",
+      "event": "'sales_log_created'",
+      "payload": "{ salesEntryId: entryId, log }"
+    },
+    {
+      "id": "EVENT-049",
+      "file": "backend/src/index.ts",
+      "line": 3806,
+      "endLine": 3806,
+      "functionId": "FN-cd02d6002f47",
+      "kind": "emitToAll",
+      "event": "'sales_log_created'",
+      "payload": "{ salesEntryId: entryId, log }"
+    },
+    {
+      "id": "EVENT-050",
+      "file": "backend/src/index.ts",
+      "line": 3853,
+      "endLine": 3853,
+      "functionId": "FN-5a40ae2fbcc7",
+      "kind": "emitToAll",
+      "event": "'sales_entry_updated'",
+      "payload": "entryWithCounts"
+    },
+    {
+      "id": "EVENT-051",
+      "file": "backend/src/index.ts",
+      "line": 3888,
+      "endLine": 3888,
+      "functionId": "FN-3b06c4434a96",
+      "kind": "emitToAll",
+      "event": "'brand_created'",
+      "payload": "brand"
+    },
+    {
+      "id": "EVENT-052",
+      "file": "backend/src/index.ts",
+      "line": 3892,
+      "endLine": 3892,
+      "functionId": "FN-3b06c4434a96",
+      "kind": "emitToAll",
+      "event": "'brand_created'",
+      "payload": "brand"
+    },
+    {
+      "id": "EVENT-053",
+      "file": "backend/src/index.ts",
+      "line": 3911,
+      "endLine": 3911,
+      "functionId": "FN-ba7d31ba8fbb",
+      "kind": "emitToAll",
+      "event": "'brand_updated'",
+      "payload": "brand"
+    },
+    {
+      "id": "EVENT-054",
+      "file": "backend/src/index.ts",
+      "line": 3943,
+      "endLine": 3943,
+      "functionId": "FN-de9fcf262627",
+      "kind": "emitToAll",
+      "event": "'brand_deleted'",
+      "payload": "{ id: brandId }"
+    },
+    {
+      "id": "EVENT-055",
+      "file": "backend/src/index.ts",
+      "line": 4037,
+      "endLine": 4037,
+      "functionId": "FN-8f082b2b1ab8",
+      "kind": "emitToAll",
+      "event": "'location_created'",
+      "payload": "location"
+    },
+    {
+      "id": "EVENT-056",
+      "file": "backend/src/index.ts",
+      "line": 4041,
+      "endLine": 4041,
+      "functionId": "FN-8f082b2b1ab8",
+      "kind": "emitToAll",
+      "event": "'location_created'",
+      "payload": "location"
+    },
+    {
+      "id": "EVENT-057",
+      "file": "backend/src/index.ts",
+      "line": 4060,
+      "endLine": 4060,
+      "functionId": "FN-1ca6ddf11eea",
+      "kind": "emitToAll",
+      "event": "'location_updated'",
+      "payload": "location"
+    },
+    {
+      "id": "EVENT-058",
+      "file": "backend/src/index.ts",
+      "line": 4099,
+      "endLine": 4099,
+      "functionId": "FN-01077a8d1fb1",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updatedOrder"
+    },
+    {
+      "id": "EVENT-059",
+      "file": "backend/src/index.ts",
+      "line": 4102,
+      "endLine": 4102,
+      "functionId": "FN-01077a8d1fb1",
+      "kind": "emitToAll",
+      "event": "'location_deleted'",
+      "payload": "{ id: locationId }"
+    },
+    {
+      "id": "EVENT-060",
+      "file": "backend/src/index.ts",
+      "line": 4191,
+      "endLine": 4191,
+      "functionId": "FN-a09d3c4c5547",
+      "kind": "emitToAll",
+      "event": "'order_created'",
+      "payload": "order"
+    },
+    {
+      "id": "EVENT-061",
+      "file": "backend/src/index.ts",
+      "line": 4229,
+      "endLine": 4229,
+      "functionId": "FN-8ff3181318ed",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-062",
+      "file": "backend/src/index.ts",
+      "line": 4272,
+      "endLine": 4272,
+      "functionId": "FN-b5dfe69cf7fd",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-063",
+      "file": "backend/src/index.ts",
+      "line": 4312,
+      "endLine": 4312,
+      "functionId": "FN-0fb5e46c632e",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-064",
+      "file": "backend/src/index.ts",
+      "line": 4352,
+      "endLine": 4352,
+      "functionId": "FN-8e0424d40cff",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-065",
+      "file": "backend/src/index.ts",
+      "line": 4388,
+      "endLine": 4388,
+      "functionId": "FN-487fba95b94b",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-066",
+      "file": "backend/src/index.ts",
+      "line": 4447,
+      "endLine": 4447,
+      "functionId": "FN-a56c58dd3970",
+      "kind": "emitToAll",
+      "event": "'order_updated'",
+      "payload": "updated"
+    },
+    {
+      "id": "EVENT-067",
+      "file": "backend/src/index.ts",
+      "line": 4468,
+      "endLine": 4476,
+      "kind": "io.on",
+      "event": "'connection'",
+      "payload": "(socket) => {\n    socket.join(`user:${socket.data.user.id}`);\n    const timer = setTimeout(() => {\n        socket.emit('force_logout', { message: 'Your session has expired. Please log in again.' });\n        socket.disconnect(true);\n    }, Math.max(0, socket.data.expiresAt - Date.now()));\n    timer.unref();\n    socket.on('disconnect', () => clearTimeout(timer));\n}"
+    },
+    {
+      "id": "EVENT-068",
+      "file": "backend/src/index.ts",
+      "line": 4471,
+      "endLine": 4471,
+      "functionId": "FN-2b8ebe8301fb",
+      "kind": "socket.emit",
+      "event": "'force_logout'",
+      "payload": "{ message: 'Your session has expired. Please log in again.' }"
+    },
+    {
+      "id": "EVENT-069",
+      "file": "backend/src/index.ts",
+      "line": 4475,
+      "endLine": 4475,
+      "functionId": "FN-1efabdf7671d",
+      "kind": "socket.on",
+      "event": "'disconnect'",
+      "payload": "() => clearTimeout(timer)"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "TASK-001",
+      "file": "backend/src/index.ts",
+      "line": 82,
+      "endLine": 82,
+      "functionId": "FN-bc137fd19e0b",
+      "callee": "setTimeout",
+      "expression": "setTimeout(resolve, 2000 * (i + 1))",
+      "kind": "setTimeout",
+      "delay": "2000 * (i + 1)",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-002",
+      "file": "backend/src/index.ts",
+      "line": 101,
+      "endLine": 110,
+      "functionId": "FN-7c10d3234255",
+      "callee": "setInterval",
+      "expression": "setInterval(async () => {\n    if (pending) return;\n    pending = true;\n    try {\n      await withRetry(() => prisma.$queryRaw`SELECT 1`);\n      console.log('Database keep-alive ping successful');\n    } catch (error) {\n      console.error('Keep-alive ping failed:', error);\n    } finally { pending = false; }\n  }, interval)",
+      "kind": "setInterval",
+      "delay": "interval",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-003",
+      "file": "backend/src/index.ts",
+      "line": 256,
+      "endLine": 256,
+      "functionId": null,
+      "callee": "setInterval",
+      "expression": "setInterval(cleanExpiredOTPs, 60 * 1000)",
+      "kind": "setInterval",
+      "delay": "60 * 1000",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-004",
+      "file": "backend/src/index.ts",
+      "line": 259,
+      "endLine": 259,
+      "functionId": null,
+      "callee": "setInterval",
+      "expression": "setInterval(cleanExpiredUsedTokens, 60 * 60 * 1000)",
+      "kind": "setInterval",
+      "delay": "60 * 60 * 1000",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-005",
+      "file": "backend/src/index.ts",
+      "line": 406,
+      "endLine": 410,
+      "functionId": null,
+      "callee": "setInterval",
+      "expression": "setInterval(() => {\n    cleanupOldNotifications();\n    cleanExpiredOTPs();\n    cleanExpiredUsedTokens();\n}, 60 * 60 * 1000)",
+      "kind": "setInterval",
+      "delay": "60 * 60 * 1000",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-006",
+      "file": "backend/src/index.ts",
+      "line": 981,
+      "endLine": 981,
+      "functionId": "FN-ebae7b1ce6a8",
+      "callee": "setTimeout",
+      "expression": "setTimeout(() => reject(new Error('Email timeout')), 20000)",
+      "kind": "setTimeout",
+      "delay": "20000",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-007",
+      "file": "backend/src/index.ts",
+      "line": 3054,
+      "endLine": 3070,
+      "functionId": null,
+      "callee": "setInterval",
+      "expression": "setInterval(async () => {\n    try {\n        const result = await prisma.publicAccessToken.deleteMany({\n            where: {\n                OR: [\n                    { expiresAt: { lt: new Date() } },\n                    { used: true }\n                ]\n            }\n        });\n        if (result.count > 0) {\n            console.log(`Cleaned up ${result.count} expired public access tokens`);\n        }\n    } catch (error) {\n        console.error('Failed to cleanup expired tokens:', error);\n    }\n}, 10 * 60 * 1000)",
+      "kind": "setInterval",
+      "delay": "10 * 60 * 1000",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-008",
+      "file": "backend/src/index.ts",
+      "line": 4470,
+      "endLine": 4473,
+      "functionId": "FN-1efabdf7671d",
+      "callee": "setTimeout",
+      "expression": "setTimeout(() => {\n        socket.emit('force_logout', { message: 'Your session has expired. Please log in again.' });\n        socket.disconnect(true);\n    }, Math.max(0, socket.data.expiresAt - Date.now()))",
+      "kind": "setTimeout",
+      "delay": "Math.max(0, socket.data.expiresAt - Date.now())",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-009",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 25,
+      "endLine": 25,
+      "functionId": "FN-76a47d7cefbe",
+      "callee": "setTimeout",
+      "expression": "setTimeout(resolve, ms)",
+      "kind": "setTimeout",
+      "delay": "ms",
+      "scope": "runtime"
+    },
+    {
+      "id": "TASK-010",
+      "file": "backend/src/utils/transaction.ts",
+      "line": 12,
+      "endLine": 12,
+      "functionId": "FN-4eb2859f9799",
+      "callee": "setTimeout",
+      "expression": "setTimeout(resolve, 25 * (attempt + 1))",
+      "kind": "setTimeout",
+      "delay": "25 * (attempt + 1)",
+      "scope": "runtime"
+    }
+  ],
+  "errorScenarios": [
+    {
+      "id": "ERR-31859ab1ba4b",
+      "file": "backend/scripts/add-gujarat-cities.js",
+      "line": 60,
+      "endLine": 63,
+      "functionId": "FN-ab12845ee16a",
+      "kind": "CatchClause",
+      "expression": "{\r\n                errorCount++;\r\n                console.error(`❌ Error adding ${cityName}:`, error.message);\r\n            }"
+    },
+    {
+      "id": "ERR-722d37a16764",
+      "file": "backend/scripts/add-gujarat-cities.js",
+      "line": 75,
+      "endLine": 78,
+      "functionId": "FN-ab12845ee16a",
+      "kind": "CatchClause",
+      "expression": "{\r\n        console.error('❌ Migration failed:', error);\r\n        throw error;\r\n    }"
+    },
+    {
+      "id": "ERR-702c54871fc0",
+      "file": "backend/scripts/add-gujarat-cities.js",
+      "line": 77,
+      "endLine": 77,
+      "functionId": "FN-ab12845ee16a",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-edb1631b7194",
+      "file": "backend/scripts/auditDatabase.mjs",
+      "line": 20,
+      "endLine": 23,
+      "kind": "CatchClause",
+      "expression": "{\n    console.error('Read-only database inventory failed.', error.code || error.name);\n    process.exitCode = 1;\n}"
+    },
+    {
+      "id": "ERR-4b18e543a8d2",
+      "file": "backend/scripts/checkMigrationHistory.mjs",
+      "line": 14,
+      "endLine": 14,
+      "kind": "CatchClause",
+      "expression": "{ issues.push(`${item.name}: missing migration.sql`); continue; }"
+    },
+    {
+      "id": "ERR-f021d71f0cae",
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 29,
+      "endLine": 31,
+      "functionId": "FN-e7f79e8e0ba6",
+      "kind": "CatchClause",
+      "expression": "{\r\n                    console.error(`Error creating city ${entry.city}:`, error.message);\r\n                }"
+    },
+    {
+      "id": "ERR-ed110f171efe",
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 71,
+      "endLine": 73,
+      "functionId": "FN-e7f79e8e0ba6",
+      "kind": "CatchClause",
+      "expression": "{\r\n                            console.error(`Error creating area ${entry.area} in ${entry.city}:`, error.message);\r\n                        }"
+    },
+    {
+      "id": "ERR-3908e9d5ec4b",
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 93,
+      "endLine": 95,
+      "functionId": "FN-e7f79e8e0ba6",
+      "kind": "CatchClause",
+      "expression": "{\r\n                    console.error(`Error creating default city ${cityName}:`, error.message);\r\n                }"
+    },
+    {
+      "id": "ERR-9031e6096e55",
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 106,
+      "endLine": 109,
+      "functionId": "FN-e7f79e8e0ba6",
+      "kind": "CatchClause",
+      "expression": "{\r\n        console.error('Migration failed:', error);\r\n        throw error;\r\n    }"
+    },
+    {
+      "id": "ERR-05b98c46c4d0",
+      "file": "backend/scripts/migrate-cities-areas.js",
+      "line": 108,
+      "endLine": 108,
+      "functionId": "FN-e7f79e8e0ba6",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-bf9629a0a888",
+      "file": "backend/src/index.ts",
+      "line": 56,
+      "endLine": 56,
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('DATABASE_URL environment variable is required');"
+    },
+    {
+      "id": "ERR-eb25a811d5ff",
+      "file": "backend/src/index.ts",
+      "line": 76,
+      "endLine": 86,
+      "functionId": "FN-59ea818928f4",
+      "kind": "CatchClause",
+      "expression": "{\n      if (i === maxRetries - 1) throw error;\n      \n      // Check if it's a connection error\n      if (['P1001', 'P1017', 'P1002'].includes(error.code) || error.message.includes('timeout') || error.message.includes('connection') || error.message.includes('closed')) {\n        console.log(`Database connection attempt ${i + 1} failed, retrying in ${2000 * (i + 1)}ms...`);\n        await new Promise(resolve => setTimeout(resolve, 2000 * (i + 1))); // Exponential backoff\n        continue;\n      }\n      throw error;\n    }"
+    },
+    {
+      "id": "ERR-78acf2e3e465",
+      "file": "backend/src/index.ts",
+      "line": 77,
+      "endLine": 77,
+      "functionId": "FN-59ea818928f4",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-5c42a48a0b50",
+      "file": "backend/src/index.ts",
+      "line": 85,
+      "endLine": 85,
+      "functionId": "FN-59ea818928f4",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-07dec0dddccd",
+      "file": "backend/src/index.ts",
+      "line": 88,
+      "endLine": 88,
+      "functionId": "FN-59ea818928f4",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Max retries exceeded');"
+    },
+    {
+      "id": "ERR-c4a9371e796c",
+      "file": "backend/src/index.ts",
+      "line": 107,
+      "endLine": 109,
+      "functionId": "FN-1a4223ba0dbb",
+      "kind": "CatchClause",
+      "expression": "{\n      console.error('Keep-alive ping failed:', error);\n    }"
+    },
+    {
+      "id": "ERR-2a88d4caa0eb",
+      "file": "backend/src/index.ts",
+      "line": 226,
+      "endLine": 226,
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('JWT_SECRET must contain at least 32 characters in production');"
+    },
+    {
+      "id": "ERR-fafeb5259134",
+      "file": "backend/src/index.ts",
+      "line": 302,
+      "endLine": 305,
+      "functionId": "FN-d1ffc3deed73",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error('Failed to send OTP email:', error);\n    return false;\n  }"
+    },
+    {
+      "id": "ERR-9ca382f7e843",
+      "file": "backend/src/index.ts",
+      "line": 340,
+      "endLine": 342,
+      "functionId": "FN-0ad9e1e782ad",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error('Failed to send deletion notification email:', error);\n  }"
+    },
+    {
+      "id": "ERR-7aef5e487d90",
+      "file": "backend/src/index.ts",
+      "line": 377,
+      "endLine": 379,
+      "functionId": "FN-30b29de7a0a1",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error('Failed to send service deletion notification email:', error);\n  }"
+    },
+    {
+      "id": "ERR-2f8e48750cfa",
+      "file": "backend/src/index.ts",
+      "line": 400,
+      "endLine": 402,
+      "functionId": "FN-939b428dd9ad",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to cleanup old notifications:', error);\n    }"
+    },
+    {
+      "id": "ERR-ec9348d88333",
+      "file": "backend/src/index.ts",
+      "line": 440,
+      "endLine": 444,
+      "functionId": "FN-1492fc02e77d",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Session validation failed:', error);\n        res.setHeader('Retry-After', '3');\n        res.status(503).json({ error: 'Authentication is temporarily unavailable', code: 'AUTH_SERVICE_UNAVAILABLE', retryable: true });\n    }"
+    },
+    {
+      "id": "ERR-2cb482732af9",
+      "file": "backend/src/index.ts",
+      "line": 456,
+      "endLine": 459,
+      "functionId": "FN-6adae7d54eb7",
+      "kind": "CatchClause",
+      "expression": "{\n            console.error('Authorization error:', err);\n            res.status(500).json({ error: 'Authorization failed' });\n        }"
+    },
+    {
+      "id": "ERR-78a61f97b350",
+      "file": "backend/src/index.ts",
+      "line": 480,
+      "endLine": 483,
+      "functionId": "FN-f7940d757178",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Database initialization failed:', error);\n        throw error;\n    }"
+    },
+    {
+      "id": "ERR-2d20997f071e",
+      "file": "backend/src/index.ts",
+      "line": 482,
+      "endLine": 482,
+      "functionId": "FN-f7940d757178",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-c3c2a7a363a9",
+      "file": "backend/src/index.ts",
+      "line": 501,
+      "endLine": 509,
+      "functionId": "FN-6fe2f8b11cff",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Health check failed:', err);\n        res.status(500).json({ \n            status: \"error\", \n            error: 'Database connection failed', \n            details: err.message,\n            timestamp: new Date().toISOString()\n        });\n    }"
+    },
+    {
+      "id": "ERR-23db9e786306",
+      "file": "backend/src/index.ts",
+      "line": 520,
+      "endLine": 522,
+      "functionId": "FN-b1a22cb54dbe",
+      "kind": "CatchClause",
+      "expression": "{\n        res.json({ isLocked: false, remainingAttempts: 5 });\n    }"
+    },
+    {
+      "id": "ERR-fd2351d33c4e",
+      "file": "backend/src/index.ts",
+      "line": 560,
+      "endLine": 563,
+      "functionId": "FN-286357046a7e",
+      "kind": "CatchClause",
+      "expression": "{\n            console.error('Password comparison error:', e);\n            ok = false;\n        }"
+    },
+    {
+      "id": "ERR-d5b8ed85437b",
+      "file": "backend/src/index.ts",
+      "line": 598,
+      "endLine": 605,
+      "functionId": "FN-286357046a7e",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Login error:', err);\n        if (isTransientDatabaseConnectionError(err)) {\n            res.setHeader('Retry-After', '3');\n            return res.status(503).json({ error: 'Database connection is temporarily unavailable. Please try again.', retryable: true });\n        }\n        res.status(500).json({ error: 'Login failed' });\n    }"
+    },
+    {
+      "id": "ERR-5bc459112383",
+      "file": "backend/src/index.ts",
+      "line": 664,
+      "endLine": 667,
+      "functionId": "FN-df99bab95833",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Verify secret error:', err);\n        res.status(500).json({ error: 'Failed to verify secret password' });\n    }"
+    },
+    {
+      "id": "ERR-cc9f76dcafe2",
+      "file": "backend/src/index.ts",
+      "line": 815,
+      "endLine": 818,
+      "functionId": "FN-ec4bdafa0ad6",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to send OTP:', error);\n        res.status(500).json({ error: 'Failed to send OTP' });\n    }"
+    },
+    {
+      "id": "ERR-4d0153a59732",
+      "file": "backend/src/index.ts",
+      "line": 986,
+      "endLine": 986,
+      "functionId": "FN-08b9f7ccc9b3",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Email sending failed');"
+    },
+    {
+      "id": "ERR-87447b37b15d",
+      "file": "backend/src/index.ts",
+      "line": 990,
+      "endLine": 1000,
+      "functionId": "FN-08b9f7ccc9b3",
+      "kind": "CatchClause",
+      "expression": "{\n            console.error('Email sending failed:', emailError);\n            // Don't fail the request, return success with fallback message\n            res.json({ \n                success: true, \n                token, \n                message: `OTP generated: ${otp}. Email delivery failed, please use this OTP directly.`,\n                fallback: true,\n                otp: otp // Temporary fallback - remove in production\n            });\n        }"
+    },
+    {
+      "id": "ERR-5f96e77e698c",
+      "file": "backend/src/index.ts",
+      "line": 1001,
+      "endLine": 1004,
+      "functionId": "FN-08b9f7ccc9b3",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Forgot password error:', err);\n        res.status(500).json({ error: 'Failed to process forgot password request' });\n    }"
+    },
+    {
+      "id": "ERR-b890a6fd028a",
+      "file": "backend/src/index.ts",
+      "line": 1065,
+      "endLine": 1068,
+      "functionId": "FN-52b471319205",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('OTP verification error:', err);\n        res.status(500).json({ error: 'Failed to verify OTP' });\n    }"
+    },
+    {
+      "id": "ERR-606ac359c7f8",
+      "file": "backend/src/index.ts",
+      "line": 1141,
+      "endLine": 1143,
+      "functionId": "FN-3f997dfe8be6",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to reset secret password' });\n    }"
+    },
+    {
+      "id": "ERR-d73930b44bfe",
+      "file": "backend/src/index.ts",
+      "line": 1153,
+      "endLine": 1155,
+      "functionId": "FN-8713d06943cb",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-99c28d49f5fb",
+      "file": "backend/src/index.ts",
+      "line": 1199,
+      "endLine": 1204,
+      "functionId": "FN-0ed9faf6594e",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Username, email, or phone already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-06ad49f5fad4",
+      "file": "backend/src/index.ts",
+      "line": 1280,
+      "endLine": 1285,
+      "functionId": "FN-1b2b501bb5a3",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Username, email, or phone already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-220b3489d24c",
+      "file": "backend/src/index.ts",
+      "line": 1294,
+      "endLine": 1294,
+      "functionId": "FN-c00bdc702eff",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'User not found');"
+    },
+    {
+      "id": "ERR-95e1e41fb9d9",
+      "file": "backend/src/index.ts",
+      "line": 1303,
+      "endLine": 1303,
+      "functionId": "FN-c00bdc702eff",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(409, 'This user has audit history and cannot be deleted');"
+    },
+    {
+      "id": "ERR-51d5291c088d",
+      "file": "backend/src/index.ts",
+      "line": 1313,
+      "endLine": 1318,
+      "functionId": "FN-4659452b31a1",
+      "kind": "CatchClause",
+      "expression": "{\n        if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });\n        if (error.code === 'P2003') return res.status(409).json({ error: 'This user has historical records and cannot be deleted' });\n        console.error('User deletion failed:', error);\n        res.status(500).json({ error: 'Failed to delete user' });\n    }"
+    },
+    {
+      "id": "ERR-64f6709209d0",
+      "file": "backend/src/index.ts",
+      "line": 1341,
+      "endLine": 1343,
+      "functionId": "FN-8e8d03863ed1",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to fetch calls', details: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-072f469d95b9",
+      "file": "backend/src/index.ts",
+      "line": 1382,
+      "endLine": 1384,
+      "functionId": "FN-89314a65657d",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to create call' });\n    }"
+    },
+    {
+      "id": "ERR-ce4859347475",
+      "file": "backend/src/index.ts",
+      "line": 1435,
+      "endLine": 1437,
+      "functionId": "FN-7515a5dca6aa",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to update call' });\n    }"
+    },
+    {
+      "id": "ERR-702a01e206e7",
+      "file": "backend/src/index.ts",
+      "line": 1475,
+      "endLine": 1477,
+      "functionId": "FN-c4fa6b41b009",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to assign call' });\n    }"
+    },
+    {
+      "id": "ERR-517be948b069",
+      "file": "backend/src/index.ts",
+      "line": 1520,
+      "endLine": 1522,
+      "functionId": "FN-9188f2766478",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to complete call' });\n    }"
+    },
+    {
+      "id": "ERR-74cc81e76605",
+      "file": "backend/src/index.ts",
+      "line": 1574,
+      "endLine": 1576,
+      "functionId": "FN-49693d374033",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to mark call as visited' });\n    }"
+    },
+    {
+      "id": "ERR-f62d16799527",
+      "file": "backend/src/index.ts",
+      "line": 1598,
+      "endLine": 1600,
+      "functionId": "FN-437b25862067",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to fetch DC calls' });\n    }"
+    },
+    {
+      "id": "ERR-ccbc5977fe98",
+      "file": "backend/src/index.ts",
+      "line": 1632,
+      "endLine": 1634,
+      "functionId": "FN-05d5115bc627",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to complete DC' });\n    }"
+    },
+    {
+      "id": "ERR-387e46432e28",
+      "file": "backend/src/index.ts",
+      "line": 1667,
+      "endLine": 1669,
+      "functionId": "FN-de222adff599",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-d3b6ea358650",
+      "file": "backend/src/index.ts",
+      "line": 1740,
+      "endLine": 1742,
+      "functionId": "FN-8f7d1aa16885",
+      "kind": "CatchClause",
+      "expression": "{\n            console.error('Failed to create notifications:', notificationError);\n        }"
+    },
+    {
+      "id": "ERR-10c09582cd3c",
+      "file": "backend/src/index.ts",
+      "line": 1745,
+      "endLine": 1748,
+      "functionId": "FN-8f7d1aa16885",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2025') return res.status(404).json({ error: 'Call not found' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-5efbadb4a6e1",
+      "file": "backend/src/index.ts",
+      "line": 1755,
+      "endLine": 1759,
+      "functionId": "FN-42c7cef94c82",
+      "kind": "CatchClause",
+      "expression": "{\n        if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });\n        console.error('Customer history failed:', error);\n        res.status(500).json({ error: 'Failed to fetch customer history' });\n    }"
+    },
+    {
+      "id": "ERR-f468fc4b8304",
+      "file": "backend/src/index.ts",
+      "line": 1766,
+      "endLine": 1768,
+      "functionId": "FN-a20d222638ee",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-8a56861dbeaf",
+      "file": "backend/src/index.ts",
+      "line": 1778,
+      "endLine": 1780,
+      "functionId": "FN-38abd84ccb98",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-ed839cb33bda",
+      "file": "backend/src/index.ts",
+      "line": 1790,
+      "endLine": 1792,
+      "functionId": "FN-3451b88e14a6",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-afc801f0cd0a",
+      "file": "backend/src/index.ts",
+      "line": 1815,
+      "endLine": 1817,
+      "functionId": "FN-71aceb680856",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a5df6e8278ba",
+      "file": "backend/src/index.ts",
+      "line": 1838,
+      "endLine": 1840,
+      "functionId": "FN-fbd27e792368",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-2a70b0c41f98",
+      "file": "backend/src/index.ts",
+      "line": 1870,
+      "endLine": 1878,
+      "functionId": "FN-6bf09e5896df",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Phone number already exists' });\n        }\n        if (err.code === 'P2025') {\n            return res.status(404).json({ error: 'Customer not found' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-5c8c5219f0c1",
+      "file": "backend/src/index.ts",
+      "line": 1888,
+      "endLine": 1888,
+      "functionId": "FN-b88cc86a0fed",
+      "kind": "ThrowStatement",
+      "expression": "throw new InputError('days must be a positive integer up to 36500, or all');"
+    },
+    {
+      "id": "ERR-41c8063d3237",
+      "file": "backend/src/index.ts",
+      "line": 1895,
+      "endLine": 1899,
+      "functionId": "FN-b88cc86a0fed",
+      "kind": "CatchClause",
+      "expression": "{\n        if (error instanceof InputError) return res.status(400).json({ error: error.message });\n        console.error('Engineer analytics failed:', error);\n        res.status(500).json({ error: 'Failed to fetch engineer analytics' });\n    }"
+    },
+    {
+      "id": "ERR-dd8daaa59a5c",
+      "file": "backend/src/index.ts",
+      "line": 1910,
+      "endLine": 1912,
+      "functionId": "FN-7cb6a6304a4b",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-eadf571dae34",
+      "file": "backend/src/index.ts",
+      "line": 1923,
+      "endLine": 1925,
+      "functionId": "FN-5eb7de07b17f",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-8c484fc86585",
+      "file": "backend/src/index.ts",
+      "line": 2030,
+      "endLine": 2033,
+      "functionId": "FN-6b122ff6feab",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Bulk delete error:', err);\n        res.status(500).json({ error: 'Failed to delete calls' });\n    }"
+    },
+    {
+      "id": "ERR-e059af8b3a47",
+      "file": "backend/src/index.ts",
+      "line": 2049,
+      "endLine": 2052,
+      "functionId": "FN-8d07678837be",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to fetch notifications:', err);\n        res.status(500).json({ error: 'Failed to fetch notifications' });\n    }"
+    },
+    {
+      "id": "ERR-6c20b813f853",
+      "file": "backend/src/index.ts",
+      "line": 2068,
+      "endLine": 2071,
+      "functionId": "FN-abeb2d6f8670",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to fetch unread count:', err);\n        res.status(500).json({ error: 'Failed to fetch unread count' });\n    }"
+    },
+    {
+      "id": "ERR-9e3b60b06dec",
+      "file": "backend/src/index.ts",
+      "line": 2094,
+      "endLine": 2097,
+      "functionId": "FN-906aca87d838",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to mark notification as read:', err);\n        res.status(500).json({ error: 'Failed to mark notification as read' });\n    }"
+    },
+    {
+      "id": "ERR-6f72a8c7b98c",
+      "file": "backend/src/index.ts",
+      "line": 2119,
+      "endLine": 2122,
+      "functionId": "FN-6e387b47c7ad",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to delete notification:', err);\n        res.status(500).json({ error: 'Failed to delete notification' });\n    }"
+    },
+    {
+      "id": "ERR-11239aaadc6b",
+      "file": "backend/src/index.ts",
+      "line": 2149,
+      "endLine": 2152,
+      "functionId": "FN-66eb3e538404",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Bulk delete error:', err);\n        res.status(500).json({ error: 'Failed to delete notifications' });\n    }"
+    },
+    {
+      "id": "ERR-c872c3c2afe2",
+      "file": "backend/src/index.ts",
+      "line": 2163,
+      "endLine": 2165,
+      "functionId": "FN-4d1613ff361d",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-6710e20a972d",
+      "file": "backend/src/index.ts",
+      "line": 2175,
+      "endLine": 2177,
+      "functionId": "FN-b79817bea368",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-60e773695dae",
+      "file": "backend/src/index.ts",
+      "line": 2214,
+      "endLine": 2216,
+      "functionId": "FN-4a12c716958d",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-d2d21d5719eb",
+      "file": "backend/src/index.ts",
+      "line": 2235,
+      "endLine": 2240,
+      "functionId": "FN-88afd7e4c4c0",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'City already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-60324d770c6a",
+      "file": "backend/src/index.ts",
+      "line": 2260,
+      "endLine": 2262,
+      "functionId": "FN-1c003103ae87",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-414308361ec9",
+      "file": "backend/src/index.ts",
+      "line": 2281,
+      "endLine": 2283,
+      "functionId": "FN-fce6fbc081dc",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-7d8c7855367a",
+      "file": "backend/src/index.ts",
+      "line": 2301,
+      "endLine": 2303,
+      "functionId": "FN-712684e387e6",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-27686009378f",
+      "file": "backend/src/index.ts",
+      "line": 2356,
+      "endLine": 2358,
+      "functionId": "FN-46c9c4587147",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-4767fb0adda5",
+      "file": "backend/src/index.ts",
+      "line": 2381,
+      "endLine": 2386,
+      "functionId": "FN-24a5ac720b80",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Area already exists in this city' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-1087a9c684a9",
+      "file": "backend/src/index.ts",
+      "line": 2400,
+      "endLine": 2402,
+      "functionId": "FN-5685b6566614",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-e4eedea3df33",
+      "file": "backend/src/index.ts",
+      "line": 2413,
+      "endLine": 2415,
+      "functionId": "FN-5c85d7347319",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-761e260d11cf",
+      "file": "backend/src/index.ts",
+      "line": 2425,
+      "endLine": 2427,
+      "functionId": "FN-778a0277d061",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-c4e08882c946",
+      "file": "backend/src/index.ts",
+      "line": 2464,
+      "endLine": 2466,
+      "functionId": "FN-bab7f28f4ae1",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-0b4e5ea22817",
+      "file": "backend/src/index.ts",
+      "line": 2485,
+      "endLine": 2490,
+      "functionId": "FN-33191b0148fa",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Category already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-3b7035b07687",
+      "file": "backend/src/index.ts",
+      "line": 2509,
+      "endLine": 2511,
+      "functionId": "FN-88aa55b7a77b",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a227256cba1c",
+      "file": "backend/src/index.ts",
+      "line": 2522,
+      "endLine": 2524,
+      "functionId": "FN-6fedbfcea8a9",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-6429adc09687",
+      "file": "backend/src/index.ts",
+      "line": 2534,
+      "endLine": 2536,
+      "functionId": "FN-6f4e1f4d0fbf",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-0f2feaad5683",
+      "file": "backend/src/index.ts",
+      "line": 2553,
+      "endLine": 2558,
+      "functionId": "FN-22d5190c61fe",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Service category already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-1d12d57e18ac",
+      "file": "backend/src/index.ts",
+      "line": 2577,
+      "endLine": 2582,
+      "functionId": "FN-86aeb98e705e",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'Service category already exists' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-7dae78ed8fe0",
+      "file": "backend/src/index.ts",
+      "line": 2596,
+      "endLine": 2598,
+      "functionId": "FN-952168a720a7",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-7c09cb47df7b",
+      "file": "backend/src/index.ts",
+      "line": 2608,
+      "endLine": 2610,
+      "functionId": "FN-05c661e392b9",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a6ba90d4a269",
+      "file": "backend/src/index.ts",
+      "line": 2640,
+      "endLine": 2642,
+      "functionId": "FN-a326454d0abc",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-bf4bc8f6b9ca",
+      "file": "backend/src/index.ts",
+      "line": 2687,
+      "endLine": 2689,
+      "functionId": "FN-9259df7c1d03",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to update service' });\n    }"
+    },
+    {
+      "id": "ERR-09a72afc4fe9",
+      "file": "backend/src/index.ts",
+      "line": 2723,
+      "endLine": 2725,
+      "functionId": "FN-a5b4507832c4",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-04d680d8c44f",
+      "file": "backend/src/index.ts",
+      "line": 2759,
+      "endLine": 2761,
+      "functionId": "FN-fdde18240b45",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-7fa38ece9271",
+      "file": "backend/src/index.ts",
+      "line": 2813,
+      "endLine": 2815,
+      "functionId": "FN-bc1f4ff52afb",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a8669c1799aa",
+      "file": "backend/src/index.ts",
+      "line": 2833,
+      "endLine": 2833,
+      "functionId": "FN-340126c96dda",
+      "kind": "CatchClause",
+      "expression": "{ res.status(500).json({ error: String(err) }); }"
+    },
+    {
+      "id": "ERR-7a4eb4899f9b",
+      "file": "backend/src/index.ts",
+      "line": 2851,
+      "endLine": 2851,
+      "functionId": "FN-4d9dff138a52",
+      "kind": "CatchClause",
+      "expression": "{ res.status(500).json({ error: String(err) }); }"
+    },
+    {
+      "id": "ERR-481f332805a8",
+      "file": "backend/src/index.ts",
+      "line": 2957,
+      "endLine": 2960,
+      "functionId": "FN-6d344b9d1761",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Service bulk delete error:', err);\n        res.status(500).json({ error: 'Failed to delete services' });\n    }"
+    },
+    {
+      "id": "ERR-4e7342da25c2",
+      "file": "backend/src/index.ts",
+      "line": 2999,
+      "endLine": 3001,
+      "functionId": "FN-31787a868e33",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to fetch cities' });\n    }"
+    },
+    {
+      "id": "ERR-b48b5050b9a2",
+      "file": "backend/src/index.ts",
+      "line": 3021,
+      "endLine": 3023,
+      "functionId": "FN-ee834ae20b80",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to fetch areas' });\n    }"
+    },
+    {
+      "id": "ERR-9317851910ff",
+      "file": "backend/src/index.ts",
+      "line": 3048,
+      "endLine": 3050,
+      "functionId": "FN-1911409159b4",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: 'Failed to create access token' });\n    }"
+    },
+    {
+      "id": "ERR-b7afe037153e",
+      "file": "backend/src/index.ts",
+      "line": 3067,
+      "endLine": 3069,
+      "functionId": "FN-180edd8aa20f",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to cleanup expired tokens:', error);\n    }"
+    },
+    {
+      "id": "ERR-57770349bdb1",
+      "file": "backend/src/index.ts",
+      "line": 3093,
+      "endLine": 3096,
+      "functionId": "FN-4e43586e2e30",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Create share link error:', err);\n        res.status(500).json({ error: 'Failed to create share link' });\n    }"
+    },
+    {
+      "id": "ERR-a18147676c9e",
+      "file": "backend/src/index.ts",
+      "line": 3120,
+      "endLine": 3123,
+      "functionId": "FN-7d8655a3a631",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Create service share link error:', err);\n        res.status(500).json({ error: 'Failed to create service share link' });\n    }"
+    },
+    {
+      "id": "ERR-6d5d1f82658f",
+      "file": "backend/src/index.ts",
+      "line": 3148,
+      "endLine": 3151,
+      "functionId": "FN-a48316e50259",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Create sales share link error:', err);\n        res.status(500).json({ error: 'Failed to create sales share link' });\n    }"
+    },
+    {
+      "id": "ERR-a9210511d363",
+      "file": "backend/src/index.ts",
+      "line": 3180,
+      "endLine": 3189,
+      "functionId": "FN-4c3800349018",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        console.error('Validate share link error:', err);\n        res.status(500).json({ error: 'Failed to validate share link' });\n    }"
+    },
+    {
+      "id": "ERR-84a656f21ed5",
+      "file": "backend/src/index.ts",
+      "line": 3239,
+      "endLine": 3248,
+      "functionId": "FN-6b9bba5da781",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        console.error('Validate sales share link error:', err);\n        res.status(500).json({ error: 'Failed to validate share link' });\n    }"
+    },
+    {
+      "id": "ERR-9211ad273898",
+      "file": "backend/src/index.ts",
+      "line": 3368,
+      "endLine": 3380,
+      "functionId": "FN-aea43d960d85",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'GST number is already present' });\n        }\n        console.error('Submit sales share link error:', err);\n        res.status(500).json({ error: 'Failed to submit sales entry' });\n    }"
+    },
+    {
+      "id": "ERR-612dc12b7a64",
+      "file": "backend/src/index.ts",
+      "line": 3407,
+      "endLine": 3415,
+      "functionId": "FN-a20956d61a71",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        res.status(500).json({ error: 'Failed to validate share link' });\n    }"
+    },
+    {
+      "id": "ERR-2a80346597ce",
+      "file": "backend/src/index.ts",
+      "line": 3470,
+      "endLine": 3479,
+      "functionId": "FN-fd5b89b4c0a1",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        console.error('Submit share link call error:', err);\n        res.status(500).json({ error: 'Failed to submit call' });\n    }"
+    },
+    {
+      "id": "ERR-a798df4b752f",
+      "file": "backend/src/index.ts",
+      "line": 3533,
+      "endLine": 3542,
+      "functionId": "FN-a4c02f59a82d",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        console.error('Submit share link service error:', err);\n        res.status(500).json({ error: 'Failed to submit service' });\n    }"
+    },
+    {
+      "id": "ERR-2497cf5404f7",
+      "file": "backend/src/index.ts",
+      "line": 3592,
+      "endLine": 3601,
+      "functionId": "FN-858cc90f24eb",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.name === 'TokenExpiredError') {\n            return res.status(404).json({ error: 'Share link has expired' });\n        }\n        if (err.name === 'JsonWebTokenError') {\n            return res.status(404).json({ error: 'Invalid share link' });\n        }\n        console.error('Submit service share link error:', err);\n        res.status(500).json({ error: 'Failed to submit service' });\n    }"
+    },
+    {
+      "id": "ERR-0658debab75d",
+      "file": "backend/src/index.ts",
+      "line": 3618,
+      "endLine": 3620,
+      "functionId": "FN-56d4143791f7",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-b7fdca42d97c",
+      "file": "backend/src/index.ts",
+      "line": 3634,
+      "endLine": 3636,
+      "functionId": "FN-fb672bbf50d9",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-da7d49f11364",
+      "file": "backend/src/index.ts",
+      "line": 3645,
+      "endLine": 3649,
+      "functionId": "FN-3480ebbffad2",
+      "kind": "CatchClause",
+      "expression": "{\n        if (error instanceof InputError) return res.status(400).json({ error: error.message });\n        console.error('Sales entries fetch error:', error);\n        res.status(500).json({ error: 'Failed to fetch sales entries' });\n    }"
+    },
+    {
+      "id": "ERR-c4618a0dc846",
+      "file": "backend/src/index.ts",
+      "line": 3689,
+      "endLine": 3691,
+      "functionId": "FN-79fc9b961211",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-e6f2d516687e",
+      "file": "backend/src/index.ts",
+      "line": 3707,
+      "endLine": 3709,
+      "functionId": "FN-8da73a3d4631",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-268516f7d9ca",
+      "file": "backend/src/index.ts",
+      "line": 3748,
+      "endLine": 3753,
+      "functionId": "FN-e4bf60989db7",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'GST number is already present' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-830dd6ddd98c",
+      "file": "backend/src/index.ts",
+      "line": 3778,
+      "endLine": 3781,
+      "functionId": "FN-1a3f875c56dd",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Sales visit log error:', err);\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-0e396108ff24",
+      "file": "backend/src/index.ts",
+      "line": 3808,
+      "endLine": 3811,
+      "functionId": "FN-cd02d6002f47",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Sales call log error:', err);\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-f9b768014a0c",
+      "file": "backend/src/index.ts",
+      "line": 3855,
+      "endLine": 3860,
+      "functionId": "FN-5a40ae2fbcc7",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') {\n            return res.status(400).json({ error: 'GST number is already present' });\n        }\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-56a7ac050a51",
+      "file": "backend/src/index.ts",
+      "line": 3869,
+      "endLine": 3871,
+      "functionId": "FN-7f7461a3e565",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-e1c3cd9eee91",
+      "file": "backend/src/index.ts",
+      "line": 3894,
+      "endLine": 3896,
+      "functionId": "FN-3b06c4434a96",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a928c5c27009",
+      "file": "backend/src/index.ts",
+      "line": 3913,
+      "endLine": 3916,
+      "functionId": "FN-ba7d31ba8fbb",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') return res.status(400).json({ error: 'Brand already exists' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-938870b4f477",
+      "file": "backend/src/index.ts",
+      "line": 3945,
+      "endLine": 3947,
+      "functionId": "FN-de9fcf262627",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-c068eb34de8f",
+      "file": "backend/src/index.ts",
+      "line": 3960,
+      "endLine": 3962,
+      "functionId": "FN-1fc79bdbbea1",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-b6b983f128f3",
+      "file": "backend/src/index.ts",
+      "line": 3993,
+      "endLine": 3996,
+      "functionId": "FN-1af2e7b819b5",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Product import failed:', error);\n        res.status(500).json({ error: 'Failed to import products' });\n    }"
+    },
+    {
+      "id": "ERR-12de9e94b502",
+      "file": "backend/src/index.ts",
+      "line": 4005,
+      "endLine": 4007,
+      "functionId": "FN-e22721843c7a",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a2e8ef414289",
+      "file": "backend/src/index.ts",
+      "line": 4018,
+      "endLine": 4020,
+      "functionId": "FN-475d36195027",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-e0a505834064",
+      "file": "backend/src/index.ts",
+      "line": 4043,
+      "endLine": 4045,
+      "functionId": "FN-8f082b2b1ab8",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-d41b74e88573",
+      "file": "backend/src/index.ts",
+      "line": 4062,
+      "endLine": 4065,
+      "functionId": "FN-1ca6ddf11eea",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err.code === 'P2002') return res.status(400).json({ error: 'Location already exists' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-7f4d11d261fb",
+      "file": "backend/src/index.ts",
+      "line": 4104,
+      "endLine": 4106,
+      "functionId": "FN-01077a8d1fb1",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-a4f355a80f4c",
+      "file": "backend/src/index.ts",
+      "line": 4122,
+      "endLine": 4122,
+      "functionId": "FN-0c0ae7f017a1",
+      "kind": "ThrowStatement",
+      "expression": "throw new InputError('Invalid order status');"
+    },
+    {
+      "id": "ERR-3e5558972b17",
+      "file": "backend/src/index.ts",
+      "line": 4144,
+      "endLine": 4147,
+      "functionId": "FN-0c0ae7f017a1",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof InputError) return res.status(400).json({ error: err.message });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-6546cf23233f",
+      "file": "backend/src/index.ts",
+      "line": 4193,
+      "endLine": 4195,
+      "functionId": "FN-a09d3c4c5547",
+      "kind": "CatchClause",
+      "expression": "{\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-ac85aa8ce7bc",
+      "file": "backend/src/index.ts",
+      "line": 4210,
+      "endLine": 4210,
+      "functionId": "FN-ef40237511a3",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-1ae5f8d368fa",
+      "file": "backend/src/index.ts",
+      "line": 4213,
+      "endLine": 4213,
+      "functionId": "FN-ef40237511a3",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, 'Invalid or inactive brand');"
+    },
+    {
+      "id": "ERR-02524b8bddb2",
+      "file": "backend/src/index.ts",
+      "line": 4231,
+      "endLine": 4235,
+      "functionId": "FN-8ff3181318ed",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-b47a89a4967b",
+      "file": "backend/src/index.ts",
+      "line": 4251,
+      "endLine": 4251,
+      "functionId": "FN-fcb861102e72",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-892c6268dfd5",
+      "file": "backend/src/index.ts",
+      "line": 4253,
+      "endLine": 4253,
+      "functionId": "FN-fcb861102e72",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `Cannot hold a ${order.status.toLowerCase()} order`);"
+    },
+    {
+      "id": "ERR-17e0e86570b0",
+      "file": "backend/src/index.ts",
+      "line": 4274,
+      "endLine": 4278,
+      "functionId": "FN-b5dfe69cf7fd",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-90078c83908a",
+      "file": "backend/src/index.ts",
+      "line": 4294,
+      "endLine": 4294,
+      "functionId": "FN-d073969d2774",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-5a69adc7fc27",
+      "file": "backend/src/index.ts",
+      "line": 4296,
+      "endLine": 4296,
+      "functionId": "FN-d073969d2774",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `Cannot bill a ${order.status.toLowerCase()} order`);"
+    },
+    {
+      "id": "ERR-a664922679c5",
+      "file": "backend/src/index.ts",
+      "line": 4314,
+      "endLine": 4318,
+      "functionId": "FN-0fb5e46c632e",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-b5e16a73c16f",
+      "file": "backend/src/index.ts",
+      "line": 4334,
+      "endLine": 4334,
+      "functionId": "FN-317fb12ae896",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-7f106c20c8a1",
+      "file": "backend/src/index.ts",
+      "line": 4336,
+      "endLine": 4336,
+      "functionId": "FN-317fb12ae896",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, 'Order must be BILLED before completing');"
+    },
+    {
+      "id": "ERR-51e7c922a520",
+      "file": "backend/src/index.ts",
+      "line": 4354,
+      "endLine": 4358,
+      "functionId": "FN-8e0424d40cff",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-ab9e58295b6a",
+      "file": "backend/src/index.ts",
+      "line": 4370,
+      "endLine": 4370,
+      "functionId": "FN-97f24826d487",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-7d321a77c8f4",
+      "file": "backend/src/index.ts",
+      "line": 4371,
+      "endLine": 4371,
+      "functionId": "FN-97f24826d487",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(403, 'Insufficient permissions');"
+    },
+    {
+      "id": "ERR-6f4c7b42ff83",
+      "file": "backend/src/index.ts",
+      "line": 4373,
+      "endLine": 4373,
+      "functionId": "FN-97f24826d487",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `Order is already ${order.status.toLowerCase()}`);"
+    },
+    {
+      "id": "ERR-b6a24e15a7e5",
+      "file": "backend/src/index.ts",
+      "line": 4390,
+      "endLine": 4394,
+      "functionId": "FN-487fba95b94b",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-1c45adbc8019",
+      "file": "backend/src/index.ts",
+      "line": 4412,
+      "endLine": 4412,
+      "functionId": "FN-651795d60d71",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Order not found');"
+    },
+    {
+      "id": "ERR-d963a06d5ab7",
+      "file": "backend/src/index.ts",
+      "line": 4414,
+      "endLine": 4414,
+      "functionId": "FN-651795d60d71",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, 'Only cancelled orders can be reverted');"
+    },
+    {
+      "id": "ERR-597ed3117cb4",
+      "file": "backend/src/index.ts",
+      "line": 4449,
+      "endLine": 4453,
+      "functionId": "FN-a56c58dd3970",
+      "kind": "CatchClause",
+      "expression": "{\n        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });\n        if (err.code === 'P2034') return res.status(409).json({ error: 'Order changed concurrently. Refresh and try again.' });\n        res.status(500).json({ error: String(err) });\n    }"
+    },
+    {
+      "id": "ERR-cacbf4d29af3",
+      "file": "backend/src/index.ts",
+      "line": 4466,
+      "endLine": 4466,
+      "functionId": "FN-796a5eb0a21d",
+      "kind": "CatchClause",
+      "expression": "{ next(new Error('Authentication is temporarily unavailable')); }"
+    },
+    {
+      "id": "ERR-ba6179871d3d",
+      "file": "backend/src/index.ts",
+      "line": 4505,
+      "endLine": 4508,
+      "functionId": "FN-0f8db774abcc",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Failed to start server:', error);\n        process.exit(1);\n    }"
+    },
+    {
+      "id": "ERR-933ac754cb68",
+      "file": "backend/src/index.ts",
+      "line": 4523,
+      "endLine": 4526,
+      "functionId": "FN-a1f596f156f6",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Error during shutdown:', err);\n        process.exit(1);\n    }"
+    },
+    {
+      "id": "ERR-f865a575dabe",
+      "file": "backend/src/index.ts",
+      "line": 4539,
+      "endLine": 4542,
+      "functionId": "FN-396ed491237f",
+      "kind": "CatchClause",
+      "expression": "{\n        console.error('Error during shutdown:', err);\n        process.exit(1);\n    }"
+    },
+    {
+      "id": "ERR-0951ad202832",
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 7,
+      "endLine": 7,
+      "functionId": "FN-f8cc4af6d98a",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `${name} must be an integer`);"
+    },
+    {
+      "id": "ERR-4013a902313a",
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 9,
+      "endLine": 9,
+      "functionId": "FN-f8cc4af6d98a",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `${name} must be a safe nonnegative integer`);"
+    },
+    {
+      "id": "ERR-07c6781a64dd",
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 16,
+      "endLine": 16,
+      "functionId": "FN-50f4f0c47850",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, `${name} must be true or false`);"
+    },
+    {
+      "id": "ERR-c4e3a6a5dcc9",
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 24,
+      "endLine": 24,
+      "functionId": "FN-d06a75778091",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(400, 'customerId and limit must be positive');"
+    },
+    {
+      "id": "ERR-5b0362972af7",
+      "file": "backend/src/services/customerHistory.ts",
+      "line": 29,
+      "endLine": 29,
+      "functionId": "FN-d06a75778091",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'Customer not found');"
+    },
+    {
+      "id": "ERR-5f93ae08959d",
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 11,
+      "endLine": 11,
+      "functionId": "FN-32dc2bd8a968",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(404, 'User not found');"
+    },
+    {
+      "id": "ERR-1f69ff956f17",
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 12,
+      "endLine": 12,
+      "functionId": "FN-32dc2bd8a968",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(403, 'Insufficient permissions');"
+    },
+    {
+      "id": "ERR-030125034169",
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 13,
+      "endLine": 13,
+      "functionId": "FN-32dc2bd8a968",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(401, 'Invalid secret password');"
+    },
+    {
+      "id": "ERR-283b5acd29b4",
+      "file": "backend/src/utils/accountVerification.ts",
+      "line": 21,
+      "endLine": 21,
+      "functionId": "FN-faa8f46f6358",
+      "kind": "ThrowStatement",
+      "expression": "throw new HttpError(409, 'Your account changed. Verify your credentials and try again.');"
+    },
+    {
+      "id": "ERR-585d38ad0643",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 11,
+      "endLine": 11,
+      "functionId": "FN-476c1f0f4e3b",
+      "kind": "CatchClause",
+      "expression": "{ throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL'); }"
+    },
+    {
+      "id": "ERR-25954d2b8806",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 11,
+      "endLine": 11,
+      "functionId": "FN-476c1f0f4e3b",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL');"
+    },
+    {
+      "id": "ERR-761da0bfdbbd",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 24,
+      "endLine": 24,
+      "functionId": "FN-3c4d09687317",
+      "kind": "ThrowStatement",
+      "expression": "throw new RangeError('Read retry attempts must be between 1 and 3');"
+    },
+    {
+      "id": "ERR-092fc9504850",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 28,
+      "endLine": 31,
+      "functionId": "FN-3c4d09687317",
+      "kind": "CatchClause",
+      "expression": "{\n            if (!isTransientDatabaseConnectionError(error) || attempt + 1 >= attempts) throw error;\n            await pause(250 * (attempt + 1));\n        }"
+    },
+    {
+      "id": "ERR-276aa5ea0e22",
+      "file": "backend/src/utils/databaseConnection.ts",
+      "line": 29,
+      "endLine": 29,
+      "functionId": "FN-3c4d09687317",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-04194d873312",
+      "file": "backend/src/utils/keepAlive.ts",
+      "line": 5,
+      "endLine": 5,
+      "functionId": "FN-0ab3f1874207",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('KEEP_ALIVE_INTERVAL must be 0 (disabled) or an integer of at least 60000 milliseconds');"
+    },
+    {
+      "id": "ERR-ba405700325e",
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 159,
+      "endLine": 165,
+      "functionId": "FN-cd7e9d60afe5",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error(\"[RateLimiter] Rate limit check error:\", error);\n    return {\n      isLocked: false,\n      remainingAttempts: MAX_ATTEMPTS_BEFORE_LOCKOUT\n    };\n  }"
+    },
+    {
+      "id": "ERR-2d0284f522ae",
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 250,
+      "endLine": 257,
+      "functionId": "FN-4870e6c060c8",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error(\"[RateLimiter] Record failed attempt error:\", error);\n    return {\n      isLocked: false,\n      remainingAttempts: MAX_ATTEMPTS_BEFORE_LOCKOUT - 1,\n      message: \"Invalid credentials.\"\n    };\n  }"
+    },
+    {
+      "id": "ERR-56c5fb1b0d51",
+      "file": "backend/src/utils/progressiveLimiter.ts",
+      "line": 274,
+      "endLine": 276,
+      "functionId": "FN-6a1d1871b3f6",
+      "kind": "CatchClause",
+      "expression": "{\n    console.error(\"Reset rate limit error:\", error);\n  }"
+    },
+    {
+      "id": "ERR-248357b6a415",
+      "file": "backend/src/utils/queryFilters.ts",
+      "line": 6,
+      "endLine": 6,
+      "functionId": "FN-879d7259df68",
+      "kind": "ThrowStatement",
+      "expression": "throw new InputError('Dates must use YYYY-MM-DD');"
+    },
+    {
+      "id": "ERR-6ae416fa2564",
+      "file": "backend/src/utils/queryFilters.ts",
+      "line": 8,
+      "endLine": 8,
+      "functionId": "FN-879d7259df68",
+      "kind": "ThrowStatement",
+      "expression": "throw new InputError('Invalid date');"
+    },
+    {
+      "id": "ERR-15bbddeaa97c",
+      "file": "backend/src/utils/queryFilters.ts",
+      "line": 14,
+      "endLine": 14,
+      "functionId": "FN-b99f15a302b8",
+      "kind": "ThrowStatement",
+      "expression": "throw new InputError('startDate must not be after endDate');"
+    },
+    {
+      "id": "ERR-fe382777d0bb",
+      "file": "backend/src/utils/sessionAuth.ts",
+      "line": 33,
+      "endLine": 33,
+      "functionId": "FN-7a420d46bbee",
+      "kind": "CatchClause",
+      "expression": "{ return null; }"
+    },
+    {
+      "id": "ERR-259c137b4cba",
+      "file": "backend/src/utils/transaction.ts",
+      "line": 10,
+      "endLine": 13,
+      "functionId": "FN-c0135c45879c",
+      "kind": "CatchClause",
+      "expression": "{\n            if (error.code !== 'P2034' || attempt >= 2) throw error;\n            await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)));\n        }"
+    },
+    {
+      "id": "ERR-c835c7c353f8",
+      "file": "backend/src/utils/transaction.ts",
+      "line": 11,
+      "endLine": 11,
+      "functionId": "FN-c0135c45879c",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-e441fdb8bf4f",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 48,
+      "endLine": 48,
+      "functionId": "FN-f51926e53ee8",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Must validate before querying');"
+    },
+    {
+      "id": "ERR-05bd3d745a87",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 64,
+      "endLine": 64,
+      "functionId": "FN-9a02fc7a1f17",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Exhausted calls must not be reloaded');"
+    },
+    {
+      "id": "ERR-127cb848be45",
+      "file": "backend/tests/security.test.ts",
+      "line": 21,
+      "endLine": 21,
+      "functionId": "FN-b49aef3e32c6",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Unexpected lookup');"
+    },
+    {
+      "id": "ERR-38f338b2e54e",
+      "file": "backend/tests/security.test.ts",
+      "line": 88,
+      "endLine": 88,
+      "functionId": "FN-551a5276831a",
+      "kind": "ThrowStatement",
+      "expression": "throw { code: 'P1001' };"
+    },
+    {
+      "id": "ERR-04955a1980c4",
+      "file": "backend/tests/security.test.ts",
+      "line": 93,
+      "endLine": 93,
+      "functionId": "FN-af773e03a71d",
+      "kind": "ThrowStatement",
+      "expression": "throw { code: 'P1001' };"
+    },
+    {
+      "id": "ERR-310eb88b310d",
+      "file": "backend/tests/security.test.ts",
+      "line": 97,
+      "endLine": 97,
+      "functionId": "FN-01fd7805c066",
+      "kind": "ThrowStatement",
+      "expression": "throw { code };"
+    },
+    {
+      "id": "ERR-c24b0302b32a",
+      "file": "backend/tests/security.test.ts",
+      "line": 105,
+      "endLine": 105,
+      "functionId": "FN-cbcffb4f3990",
+      "kind": "ThrowStatement",
+      "expression": "throw { code: 'P1001' };"
+    },
+    {
+      "id": "ERR-3f2364b6f9d4",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 10,
+      "endLine": 10,
+      "functionId": "FN-593960ffcc3e",
+      "kind": "ThrowStatement",
+      "expression": "throw { code: 'P2034' };"
+    },
+    {
+      "id": "ERR-660dec335db5",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 16,
+      "endLine": 16,
+      "functionId": "FN-00f3aa670ee2",
+      "kind": "ThrowStatement",
+      "expression": "throw { code: 'P2034' };"
+    },
+    {
+      "id": "ERR-cf4e2874f418",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 23,
+      "endLine": 23,
+      "functionId": "FN-1d7ad8cc5091",
+      "kind": "ThrowStatement",
+      "expression": "throw error;"
+    },
+    {
+      "id": "ERR-0cd23eac4b6a",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 46,
+      "endLine": 46,
+      "functionId": "FN-d0ba8aa95540",
+      "kind": "ThrowStatement",
+      "expression": "throw new Error('Must not change an active lock');"
+    }
+  ],
+  "tests": [
+    {
+      "id": "TEST-001",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 8,
+      "endLine": 22,
+      "name": "verification rejects incorrect credentials and account changes before a protected write",
+      "options": "none"
+    },
+    {
+      "id": "TEST-002",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 23,
+      "endLine": 28,
+      "name": "keep-alive defaults remain stable and zero really disables the interval",
+      "options": "none"
+    },
+    {
+      "id": "TEST-003",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 31,
+      "endLine": 45,
+      "name": "customer history is bounded and retains engineer visibility with independent cursors",
+      "options": "none"
+    },
+    {
+      "id": "TEST-004",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 46,
+      "endLine": 58,
+      "name": "history rejects malformed paging and caps a valid oversized page",
+      "options": "none"
+    },
+    {
+      "id": "TEST-005",
+      "file": "backend/tests/backendPerformance.test.ts",
+      "line": 60,
+      "endLine": 70,
+      "name": "history can skip an exhausted stream without querying it again",
+      "options": "none"
+    },
+    {
+      "id": "TEST-006",
+      "file": "backend/tests/queries.test.ts",
+      "line": 5,
+      "endLine": 11,
+      "name": "India business dates use an inclusive start and exclusive next-day end",
+      "options": "none"
+    },
+    {
+      "id": "TEST-007",
+      "file": "backend/tests/queries.test.ts",
+      "line": 12,
+      "endLine": 16,
+      "name": "malformed, impossible, reversed and repeated date parameters are rejected",
+      "options": "none"
+    },
+    {
+      "id": "TEST-008",
+      "file": "backend/tests/queries.test.ts",
+      "line": 17,
+      "endLine": 25,
+      "name": "report filters stay parameterized",
+      "options": "none"
+    },
+    {
+      "id": "TEST-009",
+      "file": "backend/tests/reports.database.test.ts",
+      "line": 8,
+      "endLine": 42,
+      "name": "report SQL matches reference calculations against a read-only database snapshot",
+      "options": "{ skip: !enabled }"
+    },
+    {
+      "id": "TEST-010",
+      "file": "backend/tests/security.test.ts",
+      "line": 11,
+      "endLine": 19,
+      "name": "sessions reject changed credentials, roles, usernames, brands and unstamped tokens",
+      "options": "none"
+    },
+    {
+      "id": "TEST-011",
+      "file": "backend/tests/security.test.ts",
+      "line": 20,
+      "endLine": 25,
+      "name": "expired, wrong-key and missing-expiry tokens fail before any database lookup",
+      "options": "none"
+    },
+    {
+      "id": "TEST-012",
+      "file": "backend/tests/security.test.ts",
+      "line": 26,
+      "endLine": 33,
+      "name": "authentication checks the current account and rejects deleted users",
+      "options": "none"
+    },
+    {
+      "id": "TEST-013",
+      "file": "backend/tests/security.test.ts",
+      "line": 34,
+      "endLine": 48,
+      "name": "company and personal order boundaries apply to events and cancellation",
+      "options": "none"
+    },
+    {
+      "id": "TEST-014",
+      "file": "backend/tests/security.test.ts",
+      "line": 49,
+      "endLine": 57,
+      "name": "engineers receive only authorized call and notification events",
+      "options": "none"
+    },
+    {
+      "id": "TEST-015",
+      "file": "backend/tests/security.test.ts",
+      "line": 60,
+      "endLine": 74,
+      "name": "validated public profile is reused without another account lookup or exposing password hashes",
+      "options": "none"
+    },
+    {
+      "id": "TEST-016",
+      "file": "backend/tests/security.test.ts",
+      "line": 77,
+      "endLine": 84,
+      "name": "connection defaults preserve TLS and explicit settings without changing non-Neon URLs",
+      "options": "none"
+    },
+    {
+      "id": "TEST-017",
+      "file": "backend/tests/security.test.ts",
+      "line": 85,
+      "endLine": 100,
+      "name": "read retries are bounded and exclude database credentials or schema errors",
+      "options": "none"
+    },
+    {
+      "id": "TEST-018",
+      "file": "backend/tests/security.test.ts",
+      "line": 101,
+      "endLine": 112,
+      "name": "session validation recovers a transient connection failure but still rejects a deleted account",
+      "options": "none"
+    },
+    {
+      "id": "TEST-019",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 6,
+      "endLine": 19,
+      "name": "serialization conflicts retry the entire operation with a strict limit",
+      "options": "none"
+    },
+    {
+      "id": "TEST-020",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 20,
+      "endLine": 26,
+      "name": "other errors propagate without replaying writes",
+      "options": "none"
+    },
+    {
+      "id": "TEST-021",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 27,
+      "endLine": 41,
+      "name": "customer, interaction and counters share one transaction client",
+      "options": "none"
+    },
+    {
+      "id": "TEST-022",
+      "file": "backend/tests/transactions.test.ts",
+      "line": 42,
+      "endLine": 55,
+      "name": "an active lock is returned without extending it or adding another failure",
+      "options": "none"
+    }
+  ]
+}

@@ -1,0 +1,346 @@
+﻿TAP version 13
+# Subtest: verification rejects incorrect credentials and account changes before a protected write
+ok 1 - verification rejects incorrect credentials and account changes before a protected write
+  ---
+  duration_ms: 32.7397
+  type: 'test'
+  ...
+# Subtest: keep-alive defaults remain stable and zero really disables the interval
+ok 2 - keep-alive defaults remain stable and zero really disables the interval
+  ---
+  duration_ms: 0.488
+  type: 'test'
+  ...
+# Subtest: customer history is bounded and retains engineer visibility with independent cursors
+ok 3 - customer history is bounded and retains engineer visibility with independent cursors
+  ---
+  duration_ms: 2.0577
+  type: 'test'
+  ...
+# Subtest: history rejects malformed paging and caps a valid oversized page
+ok 4 - history rejects malformed paging and caps a valid oversized page
+  ---
+  duration_ms: 1.4119
+  type: 'test'
+  ...
+# Subtest: history can skip an exhausted stream without querying it again
+ok 5 - history can skip an exhausted stream without querying it again
+  ---
+  duration_ms: 0.3836
+  type: 'test'
+  ...
+# Subtest: every session-protected API rejects missing and malformed authentication through the HTTP pipeline
+ok 6 - every session-protected API rejects missing and malformed authentication through the HTTP pipeline
+  ---
+  duration_ms: 1259.1396
+  type: 'test'
+  ...
+# Subtest: every explicit role middleware rejects an authenticated engineer before business handlers run
+ok 7 - every explicit role middleware rejects an authenticated engineer before business handlers run
+  ---
+  duration_ms: 604.0401
+  type: 'test'
+  ...
+# Subtest: login/profile, live account invalidation and transient auth failure retain wire contracts
+ok 8 - login/profile, live account invalidation and transient auth failure retain wire contracts
+  ---
+  duration_ms: 358.9731
+  type: 'test'
+  ...
+# Subtest: liveness, HEAD, CORS/preflight, public token guards, JSON failures and not-found responses remain stable
+ok 9 - liveness, HEAD, CORS/preflight, public token guards, JSON failures and not-found responses remain stable
+  ---
+  duration_ms: 97.3966
+  type: 'test'
+  ...
+# Subtest: HTTP order transitions pass validated actor and fields into services and preserve post-commit responses
+ok 10 - HTTP order transitions pass validated actor and fields into services and preserve post-commit responses
+  ---
+  duration_ms: 30.6125
+  type: 'test'
+  ...
+# Subtest: real Socket.IO transport preserves handshake rejection, scoped events, removal hints and revocation
+ok 11 - real Socket.IO transport preserves handshake rejection, scoped events, removal hints and revocation
+  ---
+  duration_ms: 32.3962
+  type: 'test'
+  ...
+# Subtest: disposable PostgreSQL preserves transactions, concurrency, guards, history and report fixtures
+ok 12 - disposable PostgreSQL preserves transactions, concurrency, guards, history and report fixtures # SKIP
+  ---
+  duration_ms: 1.3019
+  type: 'test'
+  ...
+# (node:15732) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all 114 route registrations preserve original order, middleware and handler logic after workflow expansion
+ok 13 - all 114 route registrations preserve original order, middleware and handler logic after workflow expansion
+  ---
+  duration_ms: 815.9736
+  type: 'test'
+  ...
+# Subtest: extracted workflows retain the exact original transaction callbacks and have no HTTP dependency
+ok 14 - extracted workflows retain the exact original transaction callbacks and have no HTTP dependency
+  ---
+  duration_ms: 67.7541
+  type: 'test'
+  ...
+# Subtest: 114 handlers match frozen pre-migration responses, query arguments and effects on empty-store/error fixtures
+ok 15 - 114 handlers match frozen pre-migration responses, query arguments and effects on empty-store/error fixtures
+  ---
+  duration_ms: 802.8205
+  type: 'test'
+  ...
+# Subtest: application construction does not query a database, start jobs, bind a port or add process handlers
+ok 16 - application construction does not query a database, start jobs, bind a port or add process handlers
+  ---
+  duration_ms: 62.254
+  type: 'test'
+  ...
+# Subtest: India business dates use an inclusive start and exclusive next-day end
+ok 17 - India business dates use an inclusive start and exclusive next-day end
+  ---
+  duration_ms: 4.1524
+  type: 'test'
+  ...
+# Subtest: malformed, impossible, reversed and repeated date parameters are rejected
+ok 18 - malformed, impossible, reversed and repeated date parameters are rejected
+  ---
+  duration_ms: 0.9898
+  type: 'test'
+  ...
+# Subtest: report filters stay parameterized
+ok 19 - report filters stay parameterized
+  ---
+  duration_ms: 0.7994
+  type: 'test'
+  ...
+# Subtest: report SQL matches reference calculations against a read-only database snapshot
+ok 20 - report SQL matches reference calculations against a read-only database snapshot # SKIP
+  ---
+  duration_ms: 1.0928
+  type: 'test'
+  ...
+# Subtest: sessions reject changed credentials, roles, usernames, brands and unstamped tokens
+ok 21 - sessions reject changed credentials, roles, usernames, brands and unstamped tokens
+  ---
+  duration_ms: 1.658
+  type: 'test'
+  ...
+# Subtest: expired, wrong-key and missing-expiry tokens fail before any database lookup
+ok 22 - expired, wrong-key and missing-expiry tokens fail before any database lookup
+  ---
+  duration_ms: 5.8901
+  type: 'test'
+  ...
+# Subtest: authentication checks the current account and rejects deleted users
+ok 23 - authentication checks the current account and rejects deleted users
+  ---
+  duration_ms: 2.1456
+  type: 'test'
+  ...
+# Subtest: company and personal order boundaries apply to events and cancellation
+ok 24 - company and personal order boundaries apply to events and cancellation
+  ---
+  duration_ms: 0.4607
+  type: 'test'
+  ...
+# Subtest: engineers receive only authorized call and notification events
+ok 25 - engineers receive only authorized call and notification events
+  ---
+  duration_ms: 0.3178
+  type: 'test'
+  ...
+# Subtest: validated public profile is reused without another account lookup or exposing password hashes
+ok 26 - validated public profile is reused without another account lookup or exposing password hashes
+  ---
+  duration_ms: 1.1139
+  type: 'test'
+  ...
+# Subtest: connection defaults preserve TLS and explicit settings without changing non-Neon URLs
+ok 27 - connection defaults preserve TLS and explicit settings without changing non-Neon URLs
+  ---
+  duration_ms: 0.4731
+  type: 'test'
+  ...
+# Subtest: read retries are bounded and exclude database credentials or schema errors
+ok 28 - read retries are bounded and exclude database credentials or schema errors
+  ---
+  duration_ms: 1.3381
+  type: 'test'
+  ...
+# Subtest: session validation recovers a transient connection failure but still rejects a deleted account
+ok 29 - session validation recovers a transient connection failure but still rejects a deleted account
+  ---
+  duration_ms: 258.7493
+  type: 'test'
+  ...
+# [RateLimiter] 🚫 [login] 'Test' LOCKED OUT for 2 minutes (attempt \#6)
+# Subtest: serialization conflicts retry the entire operation with a strict limit
+ok 30 - serialization conflicts retry the entire operation with a strict limit
+  ---
+  duration_ms: 186.8898
+  type: 'test'
+  ...
+# Subtest: other errors propagate without replaying writes
+ok 31 - other errors propagate without replaying writes
+  ---
+  duration_ms: 0.8407
+  type: 'test'
+  ...
+# Subtest: customer, interaction and counters share one transaction client
+ok 32 - customer, interaction and counters share one transaction client
+  ---
+  duration_ms: 2.6393
+  type: 'test'
+  ...
+# Subtest: an active lock is returned without extending it or adding another failure
+ok 33 - an active lock is returned without extending it or adding another failure
+  ---
+  duration_ms: 1.558
+  type: 'test'
+  ...
+# Subtest: order transitions preserve every existing source-state guard and actor attribution
+ok 34 - order transitions preserve every existing source-state guard and actor attribution
+  ---
+  duration_ms: 6.1908
+  type: 'test'
+  ...
+# Subtest: personal/company cancellation restrictions and invalid-brand edits do not mutate orders
+ok 35 - personal/company cancellation restrictions and invalid-brand edits do not mutate orders
+  ---
+  duration_ms: 0.7482
+  type: 'test'
+  ...
+# Subtest: user deletion preserves audit protection and transaction ordering
+ok 36 - user deletion preserves audit protection and transaction ordering
+  ---
+  duration_ms: 0.5349
+  type: 'test'
+  ...
+# Subtest: product replacement and merge preserve atomic callback ordering, skip semantics and missing-brand outcome
+ok 37 - product replacement and merge preserve atomic callback ordering, skip semantics and missing-brand outcome
+  ---
+  duration_ms: 0.7117
+  type: 'test'
+  ...
+# Subtest: background timers start explicitly, preserve expiry/cache rules and stop without scheduling duplicates
+ok 38 - background timers start explicitly, preserve expiry/cache rules and stop without scheduling duplicates
+  ---
+  duration_ms: 1.9619
+  type: 'test'
+  ...
+# Subtest: bulk-deletion services retain selected IDs, audit actor/count and array-transaction ordering
+ok 39 - bulk-deletion services retain selected IDs, audit actor/count and array-transaction ordering
+  ---
+  duration_ms: 1.0515
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 4701.5029
+# start of coverage report
+# ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# file                           | line % | branch % | funcs % | uncovered lines
+# ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# src                            |        |          |         | 
+#  app.ts                        | 100.00 |    75.00 |  100.00 | 
+#  config                        |        |          |         | 
+#   cors.ts                      |  94.23 |    77.78 |  100.00 | 35-40
+#   database.ts                  |  80.00 |    60.00 |   50.00 | 6-7 14-16
+#   databaseConnection.ts        |  93.94 |    80.95 |  100.00 | 6-7
+#   environment.ts               |  40.00 |   100.00 |   50.00 | 5-13
+#  constants                     |        |          |         | 
+#   roles.ts                     | 100.00 |   100.00 |  100.00 | 
+#  controllers                   |        |          |         | 
+#   analytics.controller.ts      |  88.52 |    54.55 |   83.33 | 10-12 17 19-20 27
+#   auth.controller.ts           |  68.65 |    25.81 |   93.75 | 19-21 25-31 34 37-41 53-56 67 71-79 81-92 98-104 106-109 111-122 129-134 137-148 155-160 184-186 194-198 200-205 207-219 226-230 232-239 241-244 253-278 280-282 291-296 299 301-307 309-311 316-323 325-336 338-344
+#   brands.controller.ts         |  68.55 |    41.67 |  100.00 | 15-29 35-40 46-60 63 67 75-85 89
+#   calls.controller.ts          |  78.72 |    20.00 |   68.42 | 16-17 23 27-29 36-38 45-52 55-60 67-72 92 102-104 115-117 119-125 147-148 156-161 163-166 173-179 194-195 199 202-215 217 221 225 228-261
+#   carryIn.controller.ts        |  66.67 |    24.00 |   78.57 | 19 23-26 29 35-40 42-45 49-51 56-58 62-68 70 81-87 89 98-99 104-116 120-122 131-145 152-153 155-166 175-176 178-214
+#   customers.controller.ts      |  93.92 |    38.46 |  100.00 | 28 41 53 63-68
+#   health.controller.ts         |  86.49 |    85.71 |  100.00 | 12-16
+#   locations.controller.ts      |  60.91 |    46.67 |   85.71 | 10 15-28 33-40 48-67
+#   notifications.controller.ts  |  85.61 |    34.78 |  100.00 | 12 22-23 34-37 50 55-56 63-71
+#   orders.controller.ts         |  79.13 |    27.50 |  100.00 | 17 30 35-47 63 66 70 76-80 85 91-96 111-114 126-127 134-145
+#   publicAccess.controller.ts   |  96.05 |    60.00 |   83.33 | 21 34-35
+#   reference.controller.ts      |  81.14 |    36.51 |  100.00 | 9 20-31 39-44 53 70 73 79-95 103-110 132 138-154 161-167 172-174 184 197-201 211-218
+#   sales.controller.ts          |  76.98 |    24.49 |  100.00 | 11 18 26-30 41-52 58-60 65 67-75 79-83 91-92 97-103 110-122 126 134-135 161-162
+#   share.controller.ts          |  74.15 |    22.81 |  100.00 | 17 29-31 44-45 54-58 65 72 75-86 90 93-94 105-108 111-122 124-149 154-165 173 176-181 192 195-200 202-210 214-216 220-227 231-240 248 253-260 264-272
+#   users.controller.ts          |  62.71 |    31.82 |  100.00 | 13 19-30 32-33 35 40 50 52-54 56-89 98-106 110-111
+#  errors                        |        |          |         | 
+#   HttpError.ts                 | 100.00 |   100.00 |  100.00 | 
+#   InputError.ts                | 100.00 |   100.00 |  100.00 | 
+#  integrations                  |        |          |         | 
+#   email.ts                     |  30.25 |   100.00 |   33.33 | 6-11 18-33 38-67 70-100
+#  jobs                          |        |          |         | 
+#   index.ts                     |  71.72 |    91.67 |   60.00 | 8-18 29-39 51-55 60
+#   keepAliveConfig.ts           | 100.00 |   100.00 |  100.00 | 
+#  middleware                    |        |          |         | 
+#   authenticate.ts              | 100.00 |   100.00 |  100.00 | 
+#   http.ts                      |  96.67 |    87.50 |  100.00 | 18
+#   publicAccess.ts              |  90.00 |   100.00 |   80.00 | 14-16
+#   requireRole.ts               |  87.50 |    66.67 |  100.00 | 9-10
+#  policies                      |        |          |         | 
+#   authorization.ts             | 100.00 |    80.65 |  100.00 | 
+#  repositories                  |        |          |         | 
+#   reportQueries.ts             | 100.00 |   100.00 |  100.00 | 
+#   transaction.ts               | 100.00 |   100.00 |  100.00 | 
+#  routes                        |        |          |         | 
+#   analytics.routes.ts          | 100.00 |   100.00 |  100.00 | 
+#   auth.routes.ts               | 100.00 |   100.00 |  100.00 | 
+#   brands.routes.ts             | 100.00 |   100.00 |  100.00 | 
+#   calls.routes.ts              | 100.00 |   100.00 |  100.00 | 
+#   carryIn.routes.ts            | 100.00 |   100.00 |  100.00 | 
+#   customers.routes.ts          | 100.00 |   100.00 |  100.00 | 
+#   health.routes.ts             | 100.00 |   100.00 |  100.00 | 
+#   index.ts                     | 100.00 |   100.00 |  100.00 | 
+#   locations.routes.ts          | 100.00 |   100.00 |  100.00 | 
+#   notifications.routes.ts      | 100.00 |   100.00 |  100.00 | 
+#   orders.routes.ts             | 100.00 |   100.00 |  100.00 | 
+#   publicAccess.routes.ts       | 100.00 |   100.00 |  100.00 | 
+#   reference.routes.ts          | 100.00 |   100.00 |  100.00 | 
+#   sales.routes.ts              | 100.00 |   100.00 |  100.00 | 
+#   share.routes.ts              | 100.00 |   100.00 |  100.00 | 
+#   users.routes.ts              | 100.00 |   100.00 |  100.00 | 
+#  server.ts                     |  23.44 |   100.00 |   50.00 | 7-55
+#  services                      |        |          |         | 
+#   auth                         |        |          |         | 
+#    accountVerification.ts      | 100.00 |    90.91 |  100.00 | 
+#    rateLimit.ts                |  81.36 |    40.63 |  100.00 | 26 61 63-70 76-85 105-126 133 143-147 150-153
+#    sessions.ts                 |  96.30 |    90.91 |  100.00 | 26-27
+#    tokens.ts                   |  81.82 |   100.00 |   75.00 | 6-7
+#   brands.service.ts            | 100.00 |   100.00 |  100.00 | 
+#   calls.service.ts             | 100.00 |   100.00 |  100.00 | 
+#   carryIn.service.ts           | 100.00 |   100.00 |  100.00 | 
+#   customerHistory.ts           |  97.73 |    90.70 |  100.00 | 8
+#   interactions.ts              | 100.00 |   100.00 |  100.00 | 
+#   orders.service.ts            |  87.50 |    76.67 |   92.31 | 12 30-31 71-89
+#   reportQueries.ts             | 100.00 |   100.00 |  100.00 | 
+#   users.service.ts             |  96.55 |    71.43 |  100.00 | 17
+#  sockets                       |        |          |         | 
+#   index.ts                     |  90.63 |    81.82 |   85.71 | 20-22
+#   publisher.ts                 | 100.00 |    87.50 |  100.00 | 
+#  utils                         |        |          |         | 
+#   accountVerification.ts       | 100.00 |   100.00 |  100.00 | 
+#   authorization.ts             | 100.00 |   100.00 |  100.00 | 
+#   databaseConnection.ts        | 100.00 |   100.00 |  100.00 | 
+#   httpError.ts                 | 100.00 |   100.00 |  100.00 | 
+#   keepAlive.ts                 | 100.00 |   100.00 |  100.00 | 
+#   progressiveLimiter.ts        | 100.00 |   100.00 |  100.00 | 
+#   queryFilters.ts              | 100.00 |   100.00 |  100.00 | 
+#   sessionAuth.ts               | 100.00 |   100.00 |  100.00 | 
+#   text.ts                      | 100.00 |   100.00 |  100.00 | 
+#   transaction.ts               | 100.00 |   100.00 |  100.00 | 
+#  validators                    |        |          |         | 
+#   queryFilters.ts              | 100.00 |   100.00 |  100.00 | 
+# ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# all files                      |  78.21 |    56.13 |   91.42 | 
+# ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# end of coverage report

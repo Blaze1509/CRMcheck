@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-13",
+  "canonicalRoutes": 114,
+  "originalFunctionsMapped": 312,
+  "originalOperationUnitsMapped": 956,
+  "unresolved": 0,
+  "unchangedCriticalFiles": 19,
+  "unchangedLegacyArtifacts": 5,
+  "normalTests": {
+    "declared": 39,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 2,
+    "evidence": "after-test-results.txt"
+  },
+  "postgresScenarios": 9,
+  "reportIntegration": "passed",
+  "ownedTemporaryClustersRemaining": 0,
+  "queryCountsUnchanged": true,
+  "originalRevisionRecorded": true,
+  "productionAcceptance": "pending historical SQL repair, complete scenario matrix and performance acceptance"
+}

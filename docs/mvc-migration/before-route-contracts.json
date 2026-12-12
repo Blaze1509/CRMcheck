@@ -1,0 +1,1601 @@
+[
+  {
+    "id": "API-001",
+    "order": 0,
+    "method": "get",
+    "path": "/live",
+    "module": "health",
+    "name": "getLive",
+    "middleware": [],
+    "beforeLine": 486,
+    "fingerprint": "1d012591b2d7992da32845fc7bd7c15f29413282f0d94ddf41dc06d2787392c5",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-002",
+    "order": 1,
+    "method": "get",
+    "path": "/health",
+    "module": "health",
+    "name": "getHealth",
+    "middleware": [],
+    "beforeLine": 489,
+    "fingerprint": "86751c3e3354a7cf918a44bc410c62a4758301371556f49a784e5b3bb5997888",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-003",
+    "order": 2,
+    "method": "get",
+    "path": "/auth/rate-limit-status",
+    "module": "auth",
+    "name": "getAuthRateLimitStatus",
+    "middleware": [],
+    "beforeLine": 513,
+    "fingerprint": "338928520be88efe4504959937ef4f9b4cefa9f7d371966e79d7ad1ae99c7aed",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-004",
+    "order": 3,
+    "method": "post",
+    "path": "/auth/login",
+    "module": "auth",
+    "name": "postAuthLogin",
+    "middleware": [],
+    "beforeLine": 526,
+    "fingerprint": "a19816a64bbe81effa91c6287a9532e1a7654e864d35205cd52a7d1e56316267",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-005",
+    "order": 4,
+    "method": "get",
+    "path": "/auth/me",
+    "module": "auth",
+    "name": "getAuthMe",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 608,
+    "fingerprint": "231297777edf7b5008f94e9962bd16a1b60aa695c52bed1849d180a615c27049",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-006",
+    "order": 5,
+    "method": "post",
+    "path": "/auth/verify-secret",
+    "module": "auth",
+    "name": "postAuthVerifySecret",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 614,
+    "fingerprint": "f40c8eb41c97814c7448e8afd76a3278dfc83d6394fedcba3cf9cd8cc8618148",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-007",
+    "order": 6,
+    "method": "post",
+    "path": "/auth/special-admin-login",
+    "module": "auth",
+    "name": "postAuthSpecialAdminLogin",
+    "middleware": [],
+    "beforeLine": 671,
+    "fingerprint": "d93131400ee49ed63c8e7ac922b61e9928ae6c24edec2d4cee655672a1ca10a0",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-008",
+    "order": 7,
+    "method": "post",
+    "path": "/auth/special-admin-verify-secret",
+    "module": "auth",
+    "name": "postAuthSpecialAdminVerifySecret",
+    "middleware": [],
+    "beforeLine": 726,
+    "fingerprint": "de44f08617531eca0c83da542c538e15e265a85803ec0cfe7ca3ac1b37d8af09",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-009",
+    "order": 8,
+    "method": "post",
+    "path": "/auth/special-admin-request-otp",
+    "module": "auth",
+    "name": "postAuthSpecialAdminRequestOtp",
+    "middleware": [],
+    "beforeLine": 762,
+    "fingerprint": "492c616eab6cec5d9eeaa9c2c298dd9420efa62adbce75b786e471d5bd33d620",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-010",
+    "order": 9,
+    "method": "post",
+    "path": "/auth/special-admin-verify-otp",
+    "module": "auth",
+    "name": "postAuthSpecialAdminVerifyOtp",
+    "middleware": [],
+    "beforeLine": 821,
+    "fingerprint": "975f61ec34901a59ac37de2497630274d7e99a6a3713e7289deebe1050c4e960",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-011",
+    "order": 10,
+    "method": "post",
+    "path": "/auth/special-admin-update-credentials",
+    "module": "auth",
+    "name": "postAuthSpecialAdminUpdateCredentials",
+    "middleware": [],
+    "beforeLine": 873,
+    "fingerprint": "3a728e49b0c372cc8713351afaeabf449b7ee144e8b1f4e3dcd3ec56a56a4f86",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-012",
+    "order": 11,
+    "method": "post",
+    "path": "/auth/forgot-password",
+    "module": "auth",
+    "name": "postAuthForgotPassword",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 926,
+    "fingerprint": "5f5e8bc0a8a2681b61f9f735515be152bbe9513b34cd521f840378bd056ef57d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-013",
+    "order": 12,
+    "method": "post",
+    "path": "/auth/verify-otp",
+    "module": "auth",
+    "name": "postAuthVerifyOtp",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1007,
+    "fingerprint": "c2fe816d491fa0e256a0b469d101d82a6aec4aa98294349673f8f6f21efb46ea",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-014",
+    "order": 13,
+    "method": "post",
+    "path": "/auth/reset-password",
+    "module": "auth",
+    "name": "postAuthResetPassword",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1071,
+    "fingerprint": "d4786eb4e4b2eb6cec3b78974033ac31c2e5132f83c6e25ec321ce3045061faf",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-015",
+    "order": 14,
+    "method": "get",
+    "path": "/users",
+    "module": "users",
+    "name": "getUsers",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN', 'SPECIAL_ADMIN', 'SALES_ADMIN', 'ACCOUNTANT'])"
+    ],
+    "beforeLine": 1147,
+    "fingerprint": "5e55fb18dbc519abdc76b3e5233c09aeffcfc33a0ebbc422dc647fdb667535e0",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-016",
+    "order": 15,
+    "method": "post",
+    "path": "/users",
+    "module": "users",
+    "name": "postUsers",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SPECIAL_ADMIN'])"
+    ],
+    "beforeLine": 1159,
+    "fingerprint": "50623888ea635db5b348a5c45c3619b5e8164900b7b59b4f8701b47a7207bb30",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-017",
+    "order": 16,
+    "method": "put",
+    "path": "/users/:id",
+    "module": "users",
+    "name": "putUsersId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SPECIAL_ADMIN'])"
+    ],
+    "beforeLine": 1207,
+    "fingerprint": "12ad12bf1c95ca8469878abd2d6746d05c2c988436877c75fef378db76ab6601",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-018",
+    "order": 17,
+    "method": "delete",
+    "path": "/users/:id",
+    "module": "users",
+    "name": "deleteUsersId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SPECIAL_ADMIN'])"
+    ],
+    "beforeLine": 1288,
+    "fingerprint": "d5e1af8e7af333b80461fe431955b9debdda60a71133489fa7ef92a7773cfbf8",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-019",
+    "order": 18,
+    "method": "get",
+    "path": "/calls",
+    "module": "calls",
+    "name": "getCalls",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1322,
+    "fingerprint": "f045446160f46d80cbfa9cb0a7fb51cd4379cb23e216ecd2e948faa88f82b188",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-020",
+    "order": 19,
+    "method": "post",
+    "path": "/calls",
+    "module": "calls",
+    "name": "postCalls",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1347,
+    "fingerprint": "5c5d1194de25e4a46492965a9ca2c87de3102d964cbbbd796cb3dd93f7a34321",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-021",
+    "order": 20,
+    "method": "put",
+    "path": "/calls/:id",
+    "module": "calls",
+    "name": "putCallsId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 1388,
+    "fingerprint": "f66b4d1341401534e99d9cd6e658c8ee0e3dc31b9dde2d737594c0d14184a38b",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-022",
+    "order": 21,
+    "method": "post",
+    "path": "/calls/:id/assign",
+    "module": "calls",
+    "name": "postCallsIdAssign",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 1440,
+    "fingerprint": "d528d14aa995f376f12c187dbd2a086bda063158f187fbe493794fdedf481a89",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-023",
+    "order": 22,
+    "method": "post",
+    "path": "/calls/:id/complete",
+    "module": "calls",
+    "name": "postCallsIdComplete",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1480,
+    "fingerprint": "18f2abd0451356b34950a52d2ee5ae16e0846fbe2cc896b449772f5aced12447",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-024",
+    "order": 23,
+    "method": "post",
+    "path": "/calls/:id/visited",
+    "module": "calls",
+    "name": "postCallsIdVisited",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1525,
+    "fingerprint": "3f2cda246279997cb3307c4ac2336e0d775c60c7cd10d77c646bda9c9c08d5dd",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-025",
+    "order": 24,
+    "method": "get",
+    "path": "/calls/dc",
+    "module": "calls",
+    "name": "getCallsDc",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 1580,
+    "fingerprint": "63510fe31788a141bf145696c5ac5fb60b2b95087100d2519f183684a7cec63f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-026",
+    "order": 25,
+    "method": "post",
+    "path": "/calls/:id/complete-dc",
+    "module": "calls",
+    "name": "postCallsIdCompleteDc",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 1603,
+    "fingerprint": "11a2f02d8c5eddfe05e3a0d53a4872835be1ea1f392ecf23cd2665676ccb8db4",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-027",
+    "order": 26,
+    "method": "post",
+    "path": "/calls/check-duplicate",
+    "module": "calls",
+    "name": "postCallsCheckDuplicate",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1638,
+    "fingerprint": "d675eaeb4511fa98c53222e82822d888d3b57b86fc10f1ce8a31f0b25aee753e",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-028",
+    "order": 27,
+    "method": "put",
+    "path": "/calls/:id/increment",
+    "module": "calls",
+    "name": "putCallsIdIncrement",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1673,
+    "fingerprint": "7ab90687bfbc0db88e05c9a5f374b4e8deda609657c4bb8a1c44fb6389182c3e",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-029",
+    "order": 28,
+    "method": "get",
+    "path": "/customers/:id/history",
+    "module": "customers",
+    "name": "getCustomersIdHistory",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1752,
+    "fingerprint": "b78069cd0ee5c04be32617d93f3b66396c5137effac03052e6c87303cb4c362d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-030",
+    "order": 29,
+    "method": "get",
+    "path": "/customers",
+    "module": "customers",
+    "name": "getCustomers",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1762,
+    "fingerprint": "73081cc02295fa001796893138b7635787f5569d54e70c20abfc670b7d2693f5",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-031",
+    "order": 30,
+    "method": "get",
+    "path": "/customers/phone/:phone",
+    "module": "customers",
+    "name": "getCustomersPhonePhone",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1771,
+    "fingerprint": "eb7eddd92cfb5b5edfb7c4c8ed52f35c364a48f30a0ff32b3450b64eb44788ff",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-032",
+    "order": 31,
+    "method": "get",
+    "path": "/carry-in-customers/phone/:phone",
+    "module": "customers",
+    "name": "getCarryInCustomersPhonePhone",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1783,
+    "fingerprint": "eb7eddd92cfb5b5edfb7c4c8ed52f35c364a48f30a0ff32b3450b64eb44788ff",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-033",
+    "order": 32,
+    "method": "get",
+    "path": "/customers/analytics",
+    "module": "customers",
+    "name": "getCustomersAnalytics",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 1795,
+    "fingerprint": "7246d11bfa3ed2aa4391bf46422c7569c0a1d28356034c4d9bcea7a93db4ab8f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-034",
+    "order": 33,
+    "method": "get",
+    "path": "/customers/directory",
+    "module": "customers",
+    "name": "getCustomersDirectory",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 1820,
+    "fingerprint": "9b6a3a9cdd9380eb3cc72389f214ee9b80db4185573a62ee73411310cd182005",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-035",
+    "order": 34,
+    "method": "put",
+    "path": "/customers/:id",
+    "module": "customers",
+    "name": "putCustomersId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 1843,
+    "fingerprint": "3a4e5b8a31b7f24f18bce72d507889624fa165fb6842ec7a2daa158f135eaf2d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-036",
+    "order": 35,
+    "method": "get",
+    "path": "/analytics/engineers",
+    "module": "analytics",
+    "name": "getAnalyticsEngineers",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 1882,
+    "fingerprint": "56cc0f09d5ee3843d2500f8c9ce35408b28e78c420a616f6b138c959b0b62a2f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-037",
+    "order": 36,
+    "method": "get",
+    "path": "/analytics/deletion-history",
+    "module": "analytics",
+    "name": "getAnalyticsDeletionHistory",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 1903,
+    "fingerprint": "0d12811c865af82fa61bfd4e6fa2bbeea5de623d84632ce29b76ff216fbe9cc0",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-038",
+    "order": 37,
+    "method": "get",
+    "path": "/analytics/service-deletion-history",
+    "module": "analytics",
+    "name": "getAnalyticsServiceDeletionHistory",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 1916,
+    "fingerprint": "3f37db82947b18f65a03253267d4c5ab2a127b754694ae8b2f0820cc3879653f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-039",
+    "order": 38,
+    "method": "post",
+    "path": "/calls/bulk-delete",
+    "module": "calls",
+    "name": "postCallsBulkDelete",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 1929,
+    "fingerprint": "c55048e008c54c4e5b51cbce0bb97318bbbc4c8f4a95abd81aed1694944ac97a",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-040",
+    "order": 39,
+    "method": "get",
+    "path": "/notifications",
+    "module": "notifications",
+    "name": "getNotifications",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2037,
+    "fingerprint": "75e28c628229122ff21b6d2beb944a1cfa7ce913a0351786ef87c23f14565946",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-041",
+    "order": 40,
+    "method": "get",
+    "path": "/notifications/unread-count",
+    "module": "notifications",
+    "name": "getNotificationsUnreadCount",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2055,
+    "fingerprint": "9b0d71a25683d237262c32ca70fa8df843e23aa1b33e75a508277ccca205aafe",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-042",
+    "order": 41,
+    "method": "put",
+    "path": "/notifications/:id/read",
+    "module": "notifications",
+    "name": "putNotificationsIdRead",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2074,
+    "fingerprint": "15303cbfc61dd18c90dd747ae8cbfa512956412357b41ef869e64477365f3caa",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-043",
+    "order": 42,
+    "method": "delete",
+    "path": "/notifications/:id",
+    "module": "notifications",
+    "name": "deleteNotificationsId",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2100,
+    "fingerprint": "cab6e1264c04062627a81e50008554d8cb38ce2a0632ae6c50f12ea69513b5bf",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-044",
+    "order": 43,
+    "method": "post",
+    "path": "/notifications/bulk-delete",
+    "module": "notifications",
+    "name": "postNotificationsBulkDelete",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2126,
+    "fingerprint": "b0ba8185772a54beee3bed5ed2643eaad1f4effe960efa566b4003fd01736f48",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-045",
+    "order": 44,
+    "method": "get",
+    "path": "/cities",
+    "module": "reference",
+    "name": "getCities",
+    "middleware": [],
+    "beforeLine": 2156,
+    "fingerprint": "dcce9264db1ae0cbc68c527e7a830af824e9ca25b8df8a01bbd143d210e79b72",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-046",
+    "order": 45,
+    "method": "get",
+    "path": "/cities/protected",
+    "module": "reference",
+    "name": "getCitiesProtected",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2168,
+    "fingerprint": "dcce9264db1ae0cbc68c527e7a830af824e9ca25b8df8a01bbd143d210e79b72",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-047",
+    "order": 46,
+    "method": "post",
+    "path": "/cities",
+    "module": "reference",
+    "name": "postCities",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 2180,
+    "fingerprint": "65ef68d44ca4f410968520ebff9689bccbc52cfa75473d8adf3fe6eaa66c39a5",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-048",
+    "order": 47,
+    "method": "put",
+    "path": "/cities/:id",
+    "module": "reference",
+    "name": "putCitiesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2219,
+    "fingerprint": "7a2f3fcf34b172f7f9dca06fbcadc9939a986b09555e6f562cd701546fa64275",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-049",
+    "order": 48,
+    "method": "delete",
+    "path": "/cities/:id",
+    "module": "reference",
+    "name": "deleteCitiesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2243,
+    "fingerprint": "bc9e740ef4c07196addfb7f097baf1cba98d021c077c1c03acbaf07823acad9a",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-050",
+    "order": 49,
+    "method": "get",
+    "path": "/areas",
+    "module": "reference",
+    "name": "getAreas",
+    "middleware": [],
+    "beforeLine": 2266,
+    "fingerprint": "29d2002a8ff4a321020414d9087ca9cd4ca472970c24f501a57a3de1538761bd",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-051",
+    "order": 50,
+    "method": "get",
+    "path": "/areas/protected",
+    "module": "reference",
+    "name": "getAreasProtected",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2286,
+    "fingerprint": "29d2002a8ff4a321020414d9087ca9cd4ca472970c24f501a57a3de1538761bd",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-052",
+    "order": 51,
+    "method": "post",
+    "path": "/areas",
+    "module": "reference",
+    "name": "postAreas",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 2306,
+    "fingerprint": "1734a429a9944385fd49ccc8ccf390a49ad40cb76affd154f3d9f645817ecf62",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-053",
+    "order": 52,
+    "method": "put",
+    "path": "/areas/:id",
+    "module": "reference",
+    "name": "putAreasId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2361,
+    "fingerprint": "d4f07facc34b2d1985c0887b905394666afd9a469ce07752319430786c7b374b",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-054",
+    "order": 53,
+    "method": "delete",
+    "path": "/areas/:id",
+    "module": "reference",
+    "name": "deleteAreasId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2389,
+    "fingerprint": "e17a5da5895e071ba0a090fe350b8e755c0e6cefa77517c7cd14d0eb0ba934e4",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-055",
+    "order": 54,
+    "method": "get",
+    "path": "/categories",
+    "module": "reference",
+    "name": "getCategories",
+    "middleware": [],
+    "beforeLine": 2406,
+    "fingerprint": "df6895e98ea219447ebbe73fec5811e1f479106e7973d9c72ed3ff36c19971fa",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-056",
+    "order": 55,
+    "method": "get",
+    "path": "/categories/protected",
+    "module": "reference",
+    "name": "getCategoriesProtected",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2418,
+    "fingerprint": "df6895e98ea219447ebbe73fec5811e1f479106e7973d9c72ed3ff36c19971fa",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-057",
+    "order": 56,
+    "method": "post",
+    "path": "/categories",
+    "module": "reference",
+    "name": "postCategories",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2430,
+    "fingerprint": "dfbd531b9063504c9e6aebb46a68d976482b8f675d398c4596e55b2754cf45ff",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-058",
+    "order": 57,
+    "method": "put",
+    "path": "/categories/:id",
+    "module": "reference",
+    "name": "putCategoriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2469,
+    "fingerprint": "1c20e3fe917a20f05ed1b0ee0e4a54dc4fd6cb630475e4a68c15df0ee6d74bfd",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-059",
+    "order": 58,
+    "method": "delete",
+    "path": "/categories/:id",
+    "module": "reference",
+    "name": "deleteCategoriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2493,
+    "fingerprint": "8698cd4f5b26e9c96340dddb7011f1735db00316887ab9613d9b449ec10bd9b7",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-060",
+    "order": 59,
+    "method": "get",
+    "path": "/service-categories",
+    "module": "reference",
+    "name": "getServiceCategories",
+    "middleware": [],
+    "beforeLine": 2515,
+    "fingerprint": "7a7661f57e627789fbd8fef913ca70c9feb49e8e2c52d30ee519061428127c3d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-061",
+    "order": 60,
+    "method": "get",
+    "path": "/service-categories/protected",
+    "module": "reference",
+    "name": "getServiceCategoriesProtected",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2527,
+    "fingerprint": "7a7661f57e627789fbd8fef913ca70c9feb49e8e2c52d30ee519061428127c3d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-062",
+    "order": 61,
+    "method": "post",
+    "path": "/service-categories",
+    "module": "reference",
+    "name": "postServiceCategories",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2539,
+    "fingerprint": "a503ba446a668ac6d145c03321d2d7d0088bb5c088fc5c27f21c78c75159656f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-063",
+    "order": 62,
+    "method": "put",
+    "path": "/service-categories/:id",
+    "module": "reference",
+    "name": "putServiceCategoriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2561,
+    "fingerprint": "2d9dee5c8da6c1f3e1d80aa88cf116642bd5ccc664b23423485b6700e4a00717",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-064",
+    "order": 63,
+    "method": "delete",
+    "path": "/service-categories/:id",
+    "module": "reference",
+    "name": "deleteServiceCategoriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 2585,
+    "fingerprint": "84a8edb60a01f9102f9a581f2b6604e2607772007830d12f2c17e193c1047559",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-065",
+    "order": 64,
+    "method": "get",
+    "path": "/carry-in-services",
+    "module": "carryIn",
+    "name": "getCarryInServices",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2602,
+    "fingerprint": "82d50a9e564f7993b3181e21b12ffc4f4aa030843dcc60497034851a31cc0f78",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-066",
+    "order": 65,
+    "method": "post",
+    "path": "/carry-in-services",
+    "module": "carryIn",
+    "name": "postCarryInServices",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2613,
+    "fingerprint": "fefd6941eefa38fa2c356c178bca3c93c4c71a3c0ee1963e8b554c5fdf489f8a",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-067",
+    "order": 66,
+    "method": "put",
+    "path": "/carry-in-services/:id",
+    "module": "carryIn",
+    "name": "putCarryInServicesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'ADMIN'])"
+    ],
+    "beforeLine": 2645,
+    "fingerprint": "bf623cbd476255f0c564eb13ca0952bb49e72237d48bf565fa20a4b3a4fef437",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-068",
+    "order": 67,
+    "method": "post",
+    "path": "/carry-in-services/:id/complete",
+    "module": "carryIn",
+    "name": "postCarryInServicesIdComplete",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2692,
+    "fingerprint": "788acc3aeebf56c832e6fe4eaec13616faf01f9cb90c948f49f9f4cdcae2de66",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-069",
+    "order": 68,
+    "method": "post",
+    "path": "/carry-in-services/:id/deliver",
+    "module": "carryIn",
+    "name": "postCarryInServicesIdDeliver",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2728,
+    "fingerprint": "2db20b945c7613f8c31410f6b8b5cb397b94f8054cd618e025d45089111a15ba",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-070",
+    "order": 69,
+    "method": "post",
+    "path": "/carry-in-services/:id/check",
+    "module": "carryIn",
+    "name": "postCarryInServicesIdCheck",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2764,
+    "fingerprint": "34dc9d5639893c3aa158133638f4d869cd13dd8654df19a19bd78fb8e7b49745",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-071",
+    "order": 70,
+    "method": "post",
+    "path": "/carry-in-services/:id/warranty",
+    "module": "carryIn",
+    "name": "postCarryInServicesIdWarranty",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2818,
+    "fingerprint": "3f007ab03a827cc9d4c760583f130d0b63f83eb4bd2f41a34ff1b82ea5588097",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-072",
+    "order": 71,
+    "method": "post",
+    "path": "/carry-in-services/:id/repairing",
+    "module": "carryIn",
+    "name": "postCarryInServicesIdRepairing",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2836,
+    "fingerprint": "406f158c227f5ac5c5bb4d1a3da163c8fcee6e3993d0d820848a3995fe7a0623",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-073",
+    "order": 72,
+    "method": "post",
+    "path": "/carry-in-services/bulk-delete",
+    "module": "carryIn",
+    "name": "postCarryInServicesBulkDelete",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 2855,
+    "fingerprint": "acad5e2968e4e0c7ac2e5dbc1fa177b0223359fa3718c5fa0f4ace7f79bd4789",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-074",
+    "order": 73,
+    "method": "get",
+    "path": "/api/public/cities",
+    "module": "publicAccess",
+    "name": "getApiPublicCities",
+    "middleware": [
+      "validatePublicAccess"
+    ],
+    "beforeLine": 2990,
+    "fingerprint": "b8daaf902cbe4723415e0ceb9d2b61ddc5bbb7edcf3d24514abf400541278a8f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-075",
+    "order": 74,
+    "method": "get",
+    "path": "/api/public/areas",
+    "module": "publicAccess",
+    "name": "getApiPublicAreas",
+    "middleware": [
+      "validatePublicAccess"
+    ],
+    "beforeLine": 3004,
+    "fingerprint": "6693836d47c819f704d614c45c2bea054cdfd8c2a1fc99e12c9b6239de2d30aa",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-076",
+    "order": 75,
+    "method": "post",
+    "path": "/api/public/create-access-token",
+    "module": "publicAccess",
+    "name": "postApiPublicCreateAccessToken",
+    "middleware": [],
+    "beforeLine": 3027,
+    "fingerprint": "4df2def79985e218b7e7204db57a54f431e1e6ebb7a648ed14e0fe6ab61cb650",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-077",
+    "order": 76,
+    "method": "post",
+    "path": "/share/create-link",
+    "module": "share",
+    "name": "postShareCreateLink",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3071,
+    "fingerprint": "9e3cbe242f54c9aa1ab7236d8906e95d6d0ebd12dba975d2d6be6b5516bed9de",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-078",
+    "order": 77,
+    "method": "post",
+    "path": "/share/create-service-link",
+    "module": "share",
+    "name": "postShareCreateServiceLink",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3099,
+    "fingerprint": "b7613391e084fe652d27ed93cd91e3ee81391cd560a261abc516fe0e2a5cd30b",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-079",
+    "order": 78,
+    "method": "post",
+    "path": "/share/create-sales-link",
+    "module": "share",
+    "name": "postShareCreateSalesLink",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3126,
+    "fingerprint": "950a2a72547ea993252ce4ed0cde19ac455b74286311756da39dbb79876d3d6f",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-080",
+    "order": 79,
+    "method": "get",
+    "path": "/share/:linkId",
+    "module": "share",
+    "name": "getShareLinkId",
+    "middleware": [],
+    "beforeLine": 3154,
+    "fingerprint": "a1d8fa99fcf1b8e5c9483e6718f1d5e90f600b5840e4f6334ec1bbf5c7719d37",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-081",
+    "order": 80,
+    "method": "get",
+    "path": "/share/sales/:linkId",
+    "module": "share",
+    "name": "getShareSalesLinkId",
+    "middleware": [],
+    "beforeLine": 3192,
+    "fingerprint": "d2d9f4aad3bda581fbbe91fc8b123306fc7efcb56c674b1be7ae7755d3a2bcb0",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-082",
+    "order": 81,
+    "method": "post",
+    "path": "/share/sales/:linkId/submit",
+    "module": "share",
+    "name": "postShareSalesLinkIdSubmit",
+    "middleware": [],
+    "beforeLine": 3251,
+    "fingerprint": "6def991f34456c8037de92feaee5855f41b2da4e056ab4a153a609a218767bb7",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-083",
+    "order": 82,
+    "method": "get",
+    "path": "/share-service/:linkId",
+    "module": "share",
+    "name": "getShareServiceLinkId",
+    "middleware": [],
+    "beforeLine": 3383,
+    "fingerprint": "ffa169c2eed7bdb50ef12fd6e484b74bf8f9cf95541d42d0ea456e61a2c07470",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-084",
+    "order": 83,
+    "method": "post",
+    "path": "/share/:linkId/submit",
+    "module": "share",
+    "name": "postShareLinkIdSubmit",
+    "middleware": [],
+    "beforeLine": 3418,
+    "fingerprint": "c3e803fdd99c021bea5233825d2b9f81bdd7f173c709e991aac4dad24749c41a",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-085",
+    "order": 84,
+    "method": "post",
+    "path": "/share/:linkId/submit-service",
+    "module": "share",
+    "name": "postShareLinkIdSubmitService",
+    "middleware": [],
+    "beforeLine": 3482,
+    "fingerprint": "bc56adf01dc74492eb2840afa6a111ae505d7d3234558311c7f547d57ff7c3c7",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-086",
+    "order": 85,
+    "method": "post",
+    "path": "/share-service/:linkId/submit",
+    "module": "share",
+    "name": "postShareServiceLinkIdSubmit",
+    "middleware": [],
+    "beforeLine": 3544,
+    "fingerprint": "f2e1d165cd8d5dd23013554a4e2e31dc31b7d07e907671ea2b7b59b0a6ca9ade",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-087",
+    "order": 86,
+    "method": "get",
+    "path": "/sales-logs",
+    "module": "sales",
+    "name": "getSalesLogs",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3605,
+    "fingerprint": "8c765a5c13d5bd6229e04651c8dc48fe2ee042c2bc956a3d89444cd9b68060a2",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-088",
+    "order": 87,
+    "method": "get",
+    "path": "/sales-logs/full",
+    "module": "sales",
+    "name": "getSalesLogsFull",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3623,
+    "fingerprint": "5385e39f9d03e5a5685ae95ab3379cc301edf7553f6205aa92e58dd709ca1292",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-089",
+    "order": 88,
+    "method": "get",
+    "path": "/sales-entries",
+    "module": "sales",
+    "name": "getSalesEntries",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3640,
+    "fingerprint": "36ebfd3872578ea9d126529c3dc8f42f00c3805c45513741a53a1045a482b381",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-090",
+    "order": 89,
+    "method": "get",
+    "path": "/sales-entries/search",
+    "module": "sales",
+    "name": "getSalesEntriesSearch",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3652,
+    "fingerprint": "75000531d85301d52fe5e9973554c44aa95cabc2d609a262e2006a6179c61d75",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-091",
+    "order": 90,
+    "method": "get",
+    "path": "/sales-entries/:id",
+    "module": "sales",
+    "name": "getSalesEntriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3694,
+    "fingerprint": "237efca0cbab291b90144f768c4fc98f776c883d6b31dd894245343f7883e35b",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-092",
+    "order": 91,
+    "method": "post",
+    "path": "/sales-entries",
+    "module": "sales",
+    "name": "postSalesEntries",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3712,
+    "fingerprint": "985e03c90d30ff89e8b51f9ee1dfd28ed27a803d789fc2cd60945fc98ed8cf5c",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-093",
+    "order": 92,
+    "method": "post",
+    "path": "/sales-entries/:id/visit",
+    "module": "sales",
+    "name": "postSalesEntriesIdVisit",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3756,
+    "fingerprint": "d85ab87e4a8b514e0c8ac8fedc5e6c80d8688d9777699f1f17e062fb949b34ef",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-094",
+    "order": 93,
+    "method": "post",
+    "path": "/sales-entries/:id/call",
+    "module": "sales",
+    "name": "postSalesEntriesIdCall",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3784,
+    "fingerprint": "0a9d0b859d7fdb11e06399935d7121122a51b3b60b2d19d0595e1383ffa5ed06",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-095",
+    "order": 94,
+    "method": "put",
+    "path": "/sales-entries/:id",
+    "module": "sales",
+    "name": "putSalesEntriesId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST', 'SALES_ADMIN'])"
+    ],
+    "beforeLine": 3814,
+    "fingerprint": "62244d1220b87444db19caf3d5a6a5e70c9a7959ba04fa6e866010aab7b9c49c",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-096",
+    "order": 95,
+    "method": "get",
+    "path": "/brands",
+    "module": "brands",
+    "name": "getBrands",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3865,
+    "fingerprint": "29ad1402288ecef800685445ed1e8c60bceaab8b6bfc47773f12f1f62e8a9f28",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-097",
+    "order": 96,
+    "method": "post",
+    "path": "/brands",
+    "module": "brands",
+    "name": "postBrands",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 3874,
+    "fingerprint": "7be896584003e2366707f1892f8cd637a4423796a91812a3f315c10313b44351",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-098",
+    "order": 97,
+    "method": "put",
+    "path": "/brands/:id",
+    "module": "brands",
+    "name": "putBrandsId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 3899,
+    "fingerprint": "a330741f92a8cd052cf2dd154cf17318c990ad3031a8966402babeeb66b87173",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-099",
+    "order": 98,
+    "method": "delete",
+    "path": "/brands/:id",
+    "module": "brands",
+    "name": "deleteBrandsId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 3919,
+    "fingerprint": "93a0751592a855f54738df6674f2a1c50363a3e54d3a2b9c3289138312165fd0",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-100",
+    "order": 99,
+    "method": "get",
+    "path": "/brands/:brandName/products",
+    "module": "brands",
+    "name": "getBrandsBrandNameProducts",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 3950,
+    "fingerprint": "844a28c458082c8e2d9b91de65a7970aba7ab70bec89e825d9cb2d6f6b0c208d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-101",
+    "order": 100,
+    "method": "post",
+    "path": "/brands/:brandName/products",
+    "module": "brands",
+    "name": "postBrandsBrandNameProducts",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 3965,
+    "fingerprint": "655cbea21ab75478e1adb2f292f424eb56ea63516665982db57a92e5bb739ee4",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-102",
+    "order": 101,
+    "method": "delete",
+    "path": "/brands/:brandName/products",
+    "module": "brands",
+    "name": "deleteBrandsBrandNameProducts",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 3999,
+    "fingerprint": "5fa55a1abca97caebd37bd47cbadd488c3aff4afc7acccb2bd18d700abe3596a",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-103",
+    "order": 102,
+    "method": "get",
+    "path": "/locations",
+    "module": "locations",
+    "name": "getLocations",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4014,
+    "fingerprint": "b627dd61220aaf398e21c25fe5b0b4463a138da6b42f8682fd5c0ab819655884",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-104",
+    "order": 103,
+    "method": "post",
+    "path": "/locations",
+    "module": "locations",
+    "name": "postLocations",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 4023,
+    "fingerprint": "85ea3866b920312ffdd1cfb8cdf4e1d2bcfcfa55c16c29e46ca146316e335394",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-105",
+    "order": 104,
+    "method": "put",
+    "path": "/locations/:id",
+    "module": "locations",
+    "name": "putLocationsId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 4048,
+    "fingerprint": "30e2f7ea334b5eebc08a69abe9ec1d429c5c7000825763ce575efbf8f513abe5",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-106",
+    "order": 105,
+    "method": "delete",
+    "path": "/locations/:id",
+    "module": "locations",
+    "name": "deleteLocationsId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 4068,
+    "fingerprint": "83df3fb210d3265a0b22e09651b370554e514f74372ea78c617e13ccdf36d4b8",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-107",
+    "order": 106,
+    "method": "get",
+    "path": "/orders",
+    "module": "orders",
+    "name": "getOrders",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4114,
+    "fingerprint": "564db404df1807aa1089bc60d615b945b7bc05990fadcdf175266768e074f2fa",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-108",
+    "order": 107,
+    "method": "post",
+    "path": "/orders",
+    "module": "orders",
+    "name": "postOrders",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4150,
+    "fingerprint": "24fcc5feeb7ef8718143a3ccb05358983e5e1c7a08e74514aed46804c6edcdc6",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-109",
+    "order": 108,
+    "method": "put",
+    "path": "/orders/:id",
+    "module": "orders",
+    "name": "putOrdersId",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 4198,
+    "fingerprint": "c9db76999e3a5044f6b288c3bfb3fdef03f04a6a9c8afeb413d536ffef92b240",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-110",
+    "order": 109,
+    "method": "post",
+    "path": "/orders/:id/hold",
+    "module": "orders",
+    "name": "postOrdersIdHold",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4238,
+    "fingerprint": "832495005519d2b7ae14f23ec8f1c9d5cec60ebff7279bde55188c00cfae2324",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-111",
+    "order": 110,
+    "method": "post",
+    "path": "/orders/:id/bill",
+    "module": "orders",
+    "name": "postOrdersIdBill",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4281,
+    "fingerprint": "27694a5a316c64184acbaff2bc6d60f399fe3d2a3e9976c4f749ff8d543edcc9",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-112",
+    "order": 111,
+    "method": "post",
+    "path": "/orders/:id/complete",
+    "module": "orders",
+    "name": "postOrdersIdComplete",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4321,
+    "fingerprint": "61b089dcaca70f10f3a350e9bba2b2fb71fef0f86dacca4103b5db009d34a14d",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-113",
+    "order": 112,
+    "method": "post",
+    "path": "/orders/:id/cancel",
+    "module": "orders",
+    "name": "postOrdersIdCancel",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "beforeLine": 4361,
+    "fingerprint": "a93e4bbb03bc0e83d0b59346ccd1941828d6408d7ba6d75f6d4cc0713da2fb96",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  },
+  {
+    "id": "API-114",
+    "order": 113,
+    "method": "post",
+    "path": "/orders/:id/revert",
+    "module": "orders",
+    "name": "postOrdersIdRevert",
+    "middleware": [
+      "authMiddleware",
+      "requireRole(['HOST'])"
+    ],
+    "beforeLine": 4397,
+    "fingerprint": "1be8f1341968fdd416ceb1bf57c572a74f649c207a8f08b0a8492f06a85d3476",
+    "fingerprintMethod": "TypeScript AST kind/literal/operator/declaration flags/child structure; trivia and source positions excluded"
+  }
+]

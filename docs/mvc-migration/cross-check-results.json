@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "date": "2026-12-12",
+  "uniqueIds": 2521,
+  "fileHashesVerified": 79,
+  "explicitRoutes": 114,
+  "missingHandlerIds": 0,
+  "missingOperationIds": 0,
+  "missingDbReferences": 0,
+  "duplicateExplicitRoutes": 0,
+  "requiredMarkdownFiles": 11,
+  "qualification": "Extraction/reference completeness within scope; not behavioral, security or production equivalence.",
+  "generatedFunctions": 239,
+  "legacyOnlyApis": 2,
+  "uniqueRoutePairUnion": 116,
+  "artifactIdsChecked": 459,
+  "transitiveApiMaps": 114,
+  "sourceFunctionBodies": 312
+}

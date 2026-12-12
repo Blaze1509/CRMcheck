@@ -1,0 +1,52 @@
+import type { PrismaClient } from '@prisma/client';
+import express from 'express';
+import { createServer } from 'http';
+import type { Transporter } from 'nodemailer';
+import { withRetry } from './config/database.js';
+import { createEmailService, createEmailTransport } from './integrations/email.js';
+import { createBackgroundJobs } from './jobs/index.js';
+import { createAuthMiddleware } from './middleware/authenticate.js';
+import { registerErrorHandlers, registerHttpMiddleware } from './middleware/http.js';
+import { createPublicAccessMiddleware } from './middleware/publicAccess.js';
+import { requireRole } from './middleware/requireRole.js';
+import { registerRoutes } from './routes/index.js';
+import { createTokenService } from './services/auth/tokens.js';
+import { createSocketServer, registerSocketHandlers } from './sockets/index.js';
+import { createEventPublisher } from './sockets/publisher.js';
+import type { OtpState, RouteDependencies } from './types/dependencies.js';
+import { capitalize } from './utils/text.js';
+
+export interface ApplicationOptions {
+    prisma: PrismaClient;
+    jwtSecret: string;
+    emailTransporter?: Transporter;
+}
+
+/** Construct one isolated application. Connections, listening and jobs belong to server.ts. */
+export function createApplication(options: ApplicationOptions) {
+    const app = express();
+    const httpServer = createServer(app);
+    const io = createSocketServer(httpServer);
+    const otpCache = new Map<string, OtpState>();
+    const usedShareTokens = new Set<string>();
+    const emailTransporter = options.emailTransporter ?? createEmailTransport();
+    const jobs = createBackgroundJobs(options.prisma, otpCache, usedShareTokens);
+    const dependencies: RouteDependencies = {
+        prisma: options.prisma,
+        JWT_SECRET: options.jwtSecret,
+        io, otpCache, usedShareTokens, emailTransporter, withRetry, capitalize,
+        ...createEmailService(emailTransporter),
+        ...createTokenService(options.jwtSecret),
+        ...createEventPublisher(io),
+        authMiddleware: createAuthMiddleware(options.prisma, options.jwtSecret),
+        requireRole,
+        validatePublicAccess: createPublicAccessMiddleware(options.prisma),
+    };
+
+    registerHttpMiddleware(app);
+    const routes = registerRoutes(app, dependencies);
+    registerSocketHandlers(io, options.prisma, options.jwtSecret);
+    registerErrorHandlers(app);
+
+    return { app, httpServer, io, jobs, routes };
+}

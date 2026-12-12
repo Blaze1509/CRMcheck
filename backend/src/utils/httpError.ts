@@ -1,3 +1,2 @@
-export class HttpError extends Error {
-    constructor(public readonly status: number, message: string) { super(message); }
-}
+/** Compatibility export for pre-MVC imports; implementation lives in its owning layer. */
+export * from '../errors/HttpError.js';

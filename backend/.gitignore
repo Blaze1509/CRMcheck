@@ -13,7 +13,7 @@ tsconfig.tsbuildinfo
 src/generated/
 
 # Loose SQL dumps (not migrations)
-migration.sql
+/migration.sql
 
 # Snippet/scratch files
 *.snippet.txt

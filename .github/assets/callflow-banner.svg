@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title description">
+  <title id="title">CallFlow</title>
+  <desc id="description">Service, sales, and operations in one connected workspace. A stylized workflow connects intake, assignment, and completion.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#071326"/><stop offset="1" stop-color="#122c4b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#5eead4"/><stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#9ec5ed" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="440" rx="24" fill="url(#background)"/>
+  <rect width="1200" height="440" rx="24" fill="url(#grid)"/>
+  <circle cx="1110" cy="30" r="180" fill="#2563eb" opacity=".09"/>
+  <circle cx="1160" cy="420" r="220" fill="#2dd4bf" opacity=".05"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <rect x="54" y="48" width="45" height="45" rx="13" fill="url(#accent)"/>
+    <path d="M67 62h18M67 70h13M67 78h18" stroke="#0b2038" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="113" y="78" fill="#c1d4e8" font-size="15" font-weight="700" letter-spacing="3">CALLFLOW / CRM</text>
+    <text x="52" y="169" fill="#f8fafc" font-size="68" font-weight="750" letter-spacing="-2">Keep work</text>
+    <text x="52" y="240" fill="url(#accent)" font-size="68" font-weight="750" letter-spacing="-2">moving.</text>
+    <text x="56" y="286" fill="#b4c8de" font-size="19">Service. Sales. One connected workspace.</text>
+    <rect x="56" y="324" width="132" height="33" rx="16" fill="#123849" stroke="#315568"/>
+    <text x="122" y="346" fill="#99f6e4" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1">FIELD SERVICE</text>
+    <rect x="198" y="324" width="110" height="33" rx="16" fill="#172e50" stroke="#385277"/>
+    <text x="253" y="346" fill="#bfdbfe" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1">SALES CRM</text>
+    <rect x="318" y="324" width="129" height="33" rx="16" fill="#172e50" stroke="#385277"/>
+    <text x="382" y="346" fill="#bfdbfe" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1">OPERATIONS</text>
+    <rect x="646" y="61" width="491" height="318" rx="19" fill="#0a192d" stroke="#2b4461"/>
+    <circle cx="670" cy="84" r="4" fill="#5eead4"/>
+    <text x="684" y="89" fill="#c0d1e3" font-size="11" font-weight="600" letter-spacing="2">THE WORKFLOW</text>
+    <path d="M667 105h449" stroke="#213b56"/>
+    <path d="M708 158v132" fill="none" stroke="#2a5970" stroke-width="2" stroke-dasharray="4 5"/>
+    <rect x="679" y="126" width="428" height="61" rx="10" fill="#10283b" stroke="#285568"/>
+    <circle cx="708" cy="157" r="13" fill="#173f4c"/>
+    <text x="708" y="162" fill="#99f6e4" text-anchor="middle" font-size="12" font-weight="700">1</text>
+    <text x="735" y="151" fill="#f1f5f9" font-size="15" font-weight="600">Capture the request</text>
+    <text x="735" y="172" fill="#94adc5" font-size="12">Customer details and service context</text>
+    <rect x="679" y="204" width="428" height="61" rx="10" fill="#11253f" stroke="#2b476d"/>
+    <circle cx="708" cy="235" r="13" fill="#203f64"/>
+    <text x="708" y="240" fill="#bfdbfe" text-anchor="middle" font-size="12" font-weight="700">2</text>
+    <text x="735" y="229" fill="#f1f5f9" font-size="15" font-weight="600">Connect the right team</text>
+    <text x="735" y="250" fill="#94adc5" font-size="12">Assignments, activity, and live updates</text>
+    <rect x="679" y="282" width="428" height="61" rx="10" fill="#10283b" stroke="#285568"/>
+    <circle cx="708" cy="313" r="13" fill="#173f4c"/>
+    <path d="m702 313 4 4 8-8" fill="none" stroke="#99f6e4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="735" y="307" fill="#f1f5f9" font-size="15" font-weight="600">Follow through to completion</text>
+    <text x="735" y="328" fill="#94adc5" font-size="12">Service progress and order milestones</text>
+    <text x="56" y="408" fill="#7695b5" font-size="11" letter-spacing="2">CUSTOMERS AT THE CENTER. TEAMS IN SYNC.</text>
+  </g>
+</svg>

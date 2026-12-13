@@ -15,6 +15,7 @@ import { createSocketServer, registerSocketHandlers } from './sockets/index.js';
 import { createEventPublisher } from './sockets/publisher.js';
 import type { OtpState, RouteDependencies } from './types/dependencies.js';
 import { capitalize } from './utils/text.js';
+import { createWhatsAppService, whatsappConfig } from './integrations/whatsapp.js';
 
 export interface ApplicationOptions {
     prisma: PrismaClient;
@@ -31,6 +32,7 @@ export function createApplication(options: ApplicationOptions) {
     const usedShareTokens = new Set<string>();
     const emailTransporter = options.emailTransporter ?? createEmailTransport();
     const jobs = createBackgroundJobs(options.prisma, otpCache, usedShareTokens, emailTransporter);
+    const whatsapp = createWhatsAppService(options.prisma, whatsappConfig());
     const dependencies: RouteDependencies = {
         prisma: options.prisma,
         JWT_SECRET: options.jwtSecret,
@@ -44,9 +46,9 @@ export function createApplication(options: ApplicationOptions) {
     };
 
     registerHttpMiddleware(app);
-    const routes = registerRoutes(app, dependencies);
+    const routes = registerRoutes(app, dependencies, whatsapp);
     registerSocketHandlers(io, options.prisma, options.jwtSecret);
     registerErrorHandlers(app);
 
-    return { app, httpServer, io, jobs, routes };
+    return { app, httpServer, io, jobs, routes, whatsapp };
 }

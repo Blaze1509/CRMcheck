@@ -1,0 +1,22 @@
+[
+  {
+    "name": "callflow_assignment_v1",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [{
+      "type": "BODY",
+      "text": "CallFlow work assignment\nCall ID: {{1}}\nCustomer: {{2}}\nCustomer phone: {{3}}\nAddress: {{4}}\nCategory: {{5}}\nProblem: {{6}}\nEngineer instructions: {{7}}\nAssigned by: {{8}}\nAssigned to: {{9}}\nAssignment time: {{10}}\nOpen CallFlow: {{11}}\nPlease sign in to review this work assignment.",
+      "example": { "body_text": [["125", "Example Customer", "+919876543210", "Example Street, Mumbai", "Printer", "Printer does not start", "Visit after 2 PM", "Amit", "Suresh", "13 Dec 2026, 11:30 am IST", "https://crm.example.com/"]] }
+    }]
+  },
+  {
+    "name": "callflow_deletion_v1",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [{
+      "type": "BODY",
+      "text": "CallFlow deletion alert for HOST\nRecord type: {{1}}\nDeleted by: {{2}}\nDeletion time: {{3}}\nTotal records deleted in this operation: {{4}}\nDeleted record summary: {{5}}\nOpen CallFlow: {{6}}\nThis alert records website activity for your administration team.",
+      "example": { "body_text": [["Call", "Amit", "13 Dec 2026, 11:30 am IST", "1", "#125: Example Customer; phone +919876543210; work Printer does not start; assigned to Suresh", "https://crm.example.com/"]] }
+    }]
+  }
+]

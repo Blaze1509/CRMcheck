@@ -30,6 +30,7 @@ export async function startServer() {
     const shutdown = async () => {
         try {
             runtime.jobs.stop();
+            runtime.whatsapp.stop();
             await prisma.$disconnect();
             console.log('Database disconnected');
             process.exit(0);
@@ -58,6 +59,7 @@ export async function startServer() {
         await withRetry(() => prisma.$connect());
         console.log('Database connected successfully');
         await runtime.jobs.startKeepAlive();
+        runtime.whatsapp.start();
         runtime.httpServer.listen(environment.port, () => {
             console.log(`Server running on port ${environment.port}`);
             console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
@@ -69,6 +71,7 @@ export async function startServer() {
         return runtime;
     } catch (error) {
         runtime.jobs.stop();
+        runtime.whatsapp.stop();
         process.off('SIGINT', onSigInt);
         process.off('SIGTERM', onSigTerm);
         process.off('uncaughtException', onUncaughtException);

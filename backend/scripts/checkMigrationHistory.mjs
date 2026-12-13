@@ -27,6 +27,6 @@ for (const [, model] of schema.matchAll(/^model\s+(\w+)\s*\{/gm)) {
 }
 if (issues.length) {
     console.error('Migration history is not safe to deploy to an empty database:\n' + issues.map(i => `- ${i}`).join('\n'));
-    console.error('Reconcile the existing database and applied migrations before baselining. See PRODUCTION_READINESS.md.');
+    console.error('Reconcile the existing database and applied migrations before baselining. See docs/MDS/backend/PRODUCTION_READINESS.md in the local documentation.');
     process.exitCode = 1;
 } else console.log('Static migration checks passed. Also verify deployment against a disposable empty PostgreSQL database.');

@@ -251,12 +251,12 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <div className="crm-page ">
       {/* Top Header & Action Controls */}
-      <div ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 pb-6 border-b border-gray-200">
+      <div ref={headerRef} className="crm-page-header flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 pb-6 border-b border-gray-200">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold text-[#FF2E46] uppercase tracking-wider bg-[#FFE8EB] px-2.5 py-0.5 rounded-md border border-[#FF2E46]/15">
+            <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
               Service Operations
             </span>
           </div>
@@ -296,7 +296,7 @@ const Dashboard = () => {
 
           <button
             onClick={() => setShowShareModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-[#2C2C2C] hover:bg-black text-white shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-charcoal hover:bg-black text-white shadow-xs transition-colors"
           >
             <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -306,7 +306,7 @@ const Dashboard = () => {
 
           <button
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-white bg-[#FF2E46] hover:bg-[#FF5A71] shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-white bg-brand hover:bg-brand-hover shadow-xs transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -318,8 +318,8 @@ const Dashboard = () => {
 
       {/* Enterprise Stats Cards */}
       <div ref={statsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
+          <div className="crm-stat-card flex items-center justify-between">
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Calls</p>
             <span className="w-2 h-2 rounded-full bg-gray-400"></span>
           </div>
@@ -327,17 +327,17 @@ const Dashboard = () => {
           <p className="text-[11px] text-gray-400 mt-1">Overall registered</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
+          <div className="crm-stat-card flex items-center justify-between">
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Today's Inflow</p>
-            <span className="w-2 h-2 rounded-full bg-[#FF2E46]"></span>
+            <span className="w-2 h-2 rounded-full bg-brand"></span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={getTodaysCalls()} /></p>
           <p className="text-[11px] text-gray-400 mt-1">Logged today</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs border-l-4 border-l-amber-500">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-amber-500">
+          <div className="crm-stat-card flex items-center justify-between">
             <p className="text-xs font-medium uppercase tracking-wider text-amber-700">Pending / Open</p>
             <span className="w-2 h-2 rounded-full bg-amber-500"></span>
           </div>
@@ -345,8 +345,8 @@ const Dashboard = () => {
           <p className="text-[11px] text-amber-600/70 mt-1">In-progress / queued</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs border-l-4 border-l-emerald-500">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-emerald-500">
+          <div className="crm-stat-card flex items-center justify-between">
             <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">Completed</p>
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
           </div>
@@ -356,7 +356,7 @@ const Dashboard = () => {
       </div>
 
       {/* Filters Section */}
-      <div className="mb-6 bg-white p-5 rounded-xl shadow-xs border border-gray-200">
+      <div className="crm-panel mb-6 bg-white p-5 rounded-lg shadow-xs border border-gray-200">
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -373,13 +373,13 @@ const Dashboard = () => {
         <div className="mb-4 pb-4 border-b border-gray-100">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[140px]">
-              <label className="block text-[11px] font-medium uppercase tracking-wider text-gray-500 mb-1">
+              <label htmlFor="field-dashboard-18207" className="block text-[11px] font-medium text-gray-500 mb-1">
                 Date Field
               </label>
-              <select
+              <select  id="field-dashboard-18207"
                 value={dateFilter.type}
                 onChange={(e) => setDateFilter(prev => ({ ...prev, type: e.target.value }))}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
               >
                 <option value="">Select Date Field</option>
                 <option value="createdAt">Created Date</option>
@@ -389,31 +389,31 @@ const Dashboard = () => {
               </select>
             </div>
             <div className="flex-1 min-w-[120px]">
-              <label className="block text-[11px] font-medium uppercase tracking-wider text-gray-500 mb-1">
+              <label htmlFor="field-dashboard-19125" className="block text-[11px] font-medium text-gray-500 mb-1">
                 Start Date
               </label>
-              <input
+              <input id="field-dashboard-19125"
                 type="date"
                 value={dateFilter.start}
                 onChange={(e) => setDateFilter(prev => ({ ...prev, start: e.target.value }))}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
               />
             </div>
             <div className="flex-1 min-w-[120px]">
-              <label className="block text-[11px] font-medium uppercase tracking-wider text-gray-500 mb-1">
+              <label htmlFor="field-dashboard-19713" className="block text-[11px] font-medium text-gray-500 mb-1">
                 End Date
               </label>
-              <input
+              <input id="field-dashboard-19713"
                 type="date"
                 value={dateFilter.end}
                 onChange={(e) => setDateFilter(prev => ({ ...prev, end: e.target.value }))}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
               />
             </div>
             <button
               onClick={() => setAppliedDateFilter(dateFilter)}
               disabled={!dateFilter.type || !dateFilter.start || !dateFilter.end}
-              className="px-4 py-1.5 bg-[#FF2E46] hover:bg-[#FF5A71] text-white rounded-lg text-xs sm:text-sm font-semibold shadow-xs transition-all disabled:cursor-not-allowed"
+              className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs sm:text-sm font-semibold shadow-xs transition-all disabled:cursor-not-allowed"
             >
               Apply
             </button>
@@ -439,12 +439,12 @@ const Dashboard = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
-            <input
+            <input aria-label="Search customer, phone, category, or notes..."
               type="text"
               placeholder="Search customer, phone, category, or notes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 placeholder-gray-400"
+              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 placeholder-gray-400"
             />
             {searchQuery && (
               <button
@@ -456,10 +456,10 @@ const Dashboard = () => {
             )}
           </div>
           
-          <select
+          <select aria-label="All Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 min-w-[120px]"
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
           >
             <option value="ALL_STATUS">All Status</option>
             <option value="PENDING">Pending</option>
@@ -468,10 +468,10 @@ const Dashboard = () => {
             <option value="COMPLETED">Completed</option>
           </select>
           
-          <select
+          <select aria-label="All Categories"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 min-w-[140px]"
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[140px]"
           >
             <option value="ALL_CATEGORIES">All Categories</option>
             {uniqueCategories.map((cat, index) => (
@@ -479,13 +479,13 @@ const Dashboard = () => {
             ))}
           </select>
           
-          <select
+          <select aria-label="All Users"
             value={userFilterType}
             onChange={(e) => {
               setUserFilterType(e.target.value);
               setSelectedUser('ALL');
             }}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 min-w-[120px]"
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
           >
             <option value="ALL_USERS">All Users</option>
             <option value="CREATED_BY">Created By</option>
@@ -494,10 +494,10 @@ const Dashboard = () => {
           </select>
           
           {userFilterType !== 'ALL_USERS' && (
-            <select
+            <select aria-label="All Users"
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 min-w-[120px]"
+              className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
             >
               <option value="ALL">All Users</option>
               {uniqueUsers.map((user, index) => (
@@ -548,27 +548,27 @@ const Dashboard = () => {
       {/* Desktop Table View */}
       <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
-          <div className="mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
+          <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAllSelected}
                 onChange={handleSelectAll}
-                className="w-4 h-4 text-[#FF2E46] rounded focus:ring-[#FF2E46] accent-[#FF2E46]"
+                className="w-4 h-4 text-brand rounded focus:ring-brand accent-brand"
               />
               <span className="font-medium text-xs sm:text-sm text-gray-800">
                 Select All Completed Calls ({completedCalls.length})
               </span>
             </label>
             {selectedCalls.length > 0 && (
-              <span className="text-xs font-semibold text-[#FF2E46] bg-[#FFE8EB] px-2 py-0.5 rounded-md border border-[#FF2E46]/20">
+              <span className="text-xs font-semibold text-brand bg-brand-light px-2 py-0.5 rounded-md border border-brand/20">
                 {selectedCalls.length} Selected
               </span>
             )}
           </div>
         )}
         {filteredCalls.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-xl text-center py-16 px-4">
+          <div className="crm-panel bg-white border border-gray-200 rounded-lg text-center py-16 px-4">
             <div className="w-12 h-12 bg-gray-100 text-gray-400 rounded-lg flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -590,20 +590,20 @@ const Dashboard = () => {
       {/* Mobile Card View */}
       <ResponsiveView breakpoint={1024}><div className="lg:hidden">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
-          <div className="mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
+          <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAllSelected}
                 onChange={handleSelectAll}
-                className="w-4 h-4 text-[#FF2E46] rounded focus:ring-[#FF2E46] accent-[#FF2E46]"
+                className="w-4 h-4 text-brand rounded focus:ring-brand accent-brand"
               />
               <span className="font-medium text-xs sm:text-sm text-gray-800">
                 Select All Completed ({completedCalls.length})
               </span>
             </label>
             {selectedCalls.length > 0 && (
-              <span className="text-xs font-semibold text-[#FF2E46] bg-[#FFE8EB] px-2 py-0.5 rounded-md border border-[#FF2E46]/20">
+              <span className="text-xs font-semibold text-brand bg-brand-light px-2 py-0.5 rounded-md border border-brand/20">
                 {selectedCalls.length} Selected
               </span>
             )}
@@ -611,7 +611,7 @@ const Dashboard = () => {
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredCalls.length === 0 ? (
-            <div className="col-span-full bg-white border border-gray-200 rounded-xl text-center py-16 px-4">
+            <div className="crm-panel col-span-full bg-white border border-gray-200 rounded-lg text-center py-16 px-4">
               <h4 className="text-base font-semibold text-gray-900 mb-1">No Calls Found</h4>
               <p className="text-xs text-gray-500">Try adjusting your search criteria or filter parameters.</p>
             </div>

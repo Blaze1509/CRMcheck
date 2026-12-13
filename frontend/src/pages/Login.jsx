@@ -135,17 +135,17 @@ const Login = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[#F8F9FA] px-4 py-12 relative">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-xs border border-[#E0E2E5] p-8 sm:p-10 relative z-10">
+    <div className="crm-auth flex items-center justify-center min-h-screen bg-canvas px-4 py-12 relative">
+      <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
             <img src="/deep.png" alt="Deep Infotech" className="h-10 w-auto object-contain" />
           </div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FF2E46] bg-[#FFE8EB] px-2.5 py-0.5 rounded-md mb-3 border border-[#FF2E46]/20">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-3 border border-brand/20">
             Enterprise Portal
           </div>
-          <h1 className="text-2xl font-extrabold text-[#2C2C2C] tracking-tight">Welcome Back</h1>
-          <p className="mt-1 text-xs text-[#666666]">Sign in to access your CallFlow account</p>
+          <h1 className="text-2xl font-extrabold text-charcoal tracking-tight">Welcome Back</h1>
+          <p className="mt-1 text-xs text-charcoal-muted">Sign in to access your CallFlow account</p>
         </div>
 
         {/* Lockout Timer Active Banner */}
@@ -175,32 +175,32 @@ const Login = () => {
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1.5">
+            <label htmlFor="field-login-7541" className="block text-xs font-medium text-charcoal mb-1.5">
               Username
             </label>
-            <input
+            <input  id="field-login-7541"
               type="text"
               value={username}
               onChange={(e) => handleUsernameChange(e.target.value)}
               placeholder="Enter your username"
               disabled={lockoutSeconds > 0}
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E0E2E5] rounded-lg text-[#2C2C2C] placeholder-gray-400 focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-stroke rounded-lg text-charcoal placeholder-gray-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
               required
               autoFocus
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1.5">
+            <label htmlFor="field-login-8279" className="block text-xs font-medium text-charcoal mb-1.5">
               Password
             </label>
-            <input
+            <input  id="field-login-8279"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               disabled={lockoutSeconds > 0}
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E0E2E5] rounded-lg text-[#2C2C2C] placeholder-gray-400 focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-stroke rounded-lg text-charcoal placeholder-gray-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -208,7 +208,7 @@ const Login = () => {
           <button
             type="submit"
             disabled={isLoading || lockoutSeconds > 0}
-            className="w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#FF2E46] hover:bg-[#E02038] rounded-lg shadow-xs focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-3"
+            className="w-full py-2.5 px-4 text-xs font-bold text-white bg-brand hover:bg-brand-dark rounded-lg shadow-xs focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-3"
           >
             {isLoading ? (
               <span className="inline-flex items-center justify-center gap-2">
@@ -223,8 +223,8 @@ const Login = () => {
           </button>
         </form>
 
-        <div className="mt-8 pt-5 border-t border-[#E0E2E5] text-center">
-          <p className="text-[11px] text-[#666666]">
+        <div className="mt-8 pt-5 border-t border-stroke text-center">
+          <p className="text-[11px] text-charcoal-muted">
             Deep Infotech • Unjha • Mehsana • Ahmedabad
           </p>
         </div>

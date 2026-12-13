@@ -1,0 +1,56 @@
+/* RGB channels allow Tailwind opacity modifiers to inherit the same tokens. */
+:root {
+  color-scheme: light;
+  --crm-primary: 37 99 235;
+  --crm-primary-hover: 29 78 216;
+  --crm-primary-dark: 30 64 175;
+  --crm-primary-soft: 239 246 255;
+  --crm-primary-selected: 219 234 254;
+  --crm-sidebar: 15 23 42;
+  --crm-sidebar-active: 30 58 102;
+  --crm-text: 30 41 59;
+  --crm-muted: 100 116 139;
+  --crm-subtle: 148 163 184;
+  --crm-border: 226 232 240;
+  --crm-canvas: 248 250 252;
+  --crm-surface: 255 255 255;
+  --crm-surface-muted: 241 245 249;
+  --crm-success: 21 128 61;
+  --crm-warning: 180 83 9;
+  --crm-danger: 185 28 28;
+  --crm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --crm-font-xs: 0.75rem;
+  --crm-font-sm: 0.8125rem;
+  --crm-font-base: 0.875rem;
+  --crm-font-heading: 1.375rem;
+  --crm-line-height: 1.5;
+  --crm-space-1: 4px;
+  --crm-space-2: 8px;
+  --crm-space-3: 12px;
+  --crm-space-4: 16px;
+  --crm-space-6: 24px;
+  --crm-radius: 8px;
+  --crm-radius-sm: 6px;
+  --crm-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  --crm-shadow-popover: 0 12px 32px rgb(15 23 42 / 0.14);
+  --crm-sidebar-width: 244px;
+  --crm-sidebar-collapsed-width: 72px;
+  --crm-topbar-height: 64px;
+  --crm-control-height: 36px;
+  --crm-icon-size: 18px;
+  --crm-duration: 120ms;
+  --crm-focus: 0 0 0 3px rgb(var(--crm-primary) / 0.18);
+  /* Compatibility aliases for existing consumers. */
+  --color-primary: rgb(var(--crm-text));
+  --color-primary-dark: rgb(var(--crm-sidebar));
+  --color-primary-light: rgb(var(--crm-muted));
+  --color-accent: rgb(var(--crm-primary));
+  --color-accent-light: rgb(var(--crm-primary-hover));
+  --color-accent-bg: rgb(var(--crm-primary-soft));
+  --color-bg: rgb(var(--crm-surface));
+  --color-bg-alt: rgb(var(--crm-canvas));
+  --color-bg-secondary: rgb(var(--crm-surface-muted));
+  --color-border: rgb(var(--crm-border));
+  --color-text: rgb(var(--crm-text));
+  --color-text-muted: rgb(var(--crm-muted));
+}

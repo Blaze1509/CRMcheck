@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -154,18 +155,18 @@ const AddCallForm = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="bg-white rounded-xl p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-[#E0E2E5] shadow-xl">
-        <div className="flex justify-between items-center mb-5 pb-3 border-b border-[#E0E2E5]">
+    <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+      <div ref={modalRef} className="crm-panel bg-white rounded-lg p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-stroke shadow-xl">
+        <div className="flex justify-between items-center mb-5 pb-3 border-b border-stroke">
           <div>
-            <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-[#FF2E46] bg-[#FFE8EB] px-2 py-0.5 rounded-md mb-1 border border-[#FF2E46]/20">
+            <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2 py-0.5 rounded-md mb-1 border border-brand/20">
               New Ticket
             </span>
-            <h2 className="text-lg font-bold text-[#2C2C2C]">Add New Call</h2>
+            <h2 className="text-lg font-bold text-charcoal">Add New Call</h2>
           </div>
-          <button
+          <button aria-label="Close dialog"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg bg-[#F0F2F5] hover:bg-[#FFE8EB] hover:text-[#FF2E46] text-[#666666] flex items-center justify-center transition-colors"
+            className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -175,15 +176,15 @@ const AddCallForm = ({ onClose }) => {
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
-              Phone Number <span className="text-[#FF2E46]">*</span>
+            <label htmlFor="field-addcallform-5912" className="block text-xs font-medium text-charcoal mb-1">
+              Phone Number <span className="text-brand">*</span>
             </label>
-            <input
+            <input  id="field-addcallform-5912"
               type="tel"
               value={formData.phone}
               onChange={(e) => handlePhoneChange(e.target.value)}
               placeholder="e.g. 9876543210"
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               required
             />
             {customerFound && (
@@ -194,54 +195,54 @@ const AddCallForm = ({ onClose }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
-              Customer Name <span className="text-[#FF2E46]">*</span>
+            <label htmlFor="field-addcallform-6758" className="block text-xs font-medium text-charcoal mb-1">
+              Customer Name <span className="text-brand">*</span>
             </label>
-            <input
+            <input  id="field-addcallform-6758"
               type="text"
               value={formData.customerName}
               onChange={(e) => setFormData(prev => ({ ...prev, customerName: e.target.value }))}
               placeholder="Full name or company name"
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
+            <label htmlFor="field-addcallform-7383" className="block text-xs font-medium text-charcoal mb-1">
               Email Address
             </label>
-            <input
+            <input  id="field-addcallform-7383"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               placeholder="customer@domain.com"
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
-              Address <span className="text-[#FF2E46]">*</span>
+            <label htmlFor="field-addcallform-7997" className="block text-xs font-medium text-charcoal mb-1">
+              Address <span className="text-brand">*</span>
             </label>
-            <textarea
+            <textarea  id="field-addcallform-7997"
               value={formData.address}
               onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
               placeholder="Full customer address..."
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               rows="2"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
-              Problem Category <span className="text-[#FF2E46]">*</span>
+            <label htmlFor="field-addcallform-8652" className="block text-xs font-medium text-charcoal mb-1">
+              Problem Category <span className="text-brand">*</span>
             </label>
-            <select
+            <select  id="field-addcallform-8652"
               value={formData.category}
               onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               required
             >
               <option value="">Select Category</option>
@@ -252,14 +253,14 @@ const AddCallForm = ({ onClose }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
-              Problem Description <span className="text-[#FF2E46]">*</span>
+            <label htmlFor="field-addcallform-9445" className="block text-xs font-medium text-charcoal mb-1">
+              Problem Description <span className="text-brand">*</span>
             </label>
-            <textarea
+            <textarea  id="field-addcallform-9445"
               value={formData.problem}
               onChange={(e) => setFormData(prev => ({ ...prev, problem: e.target.value }))}
               placeholder="Describe issue, device model, or symptoms..."
-              className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               rows="3"
               required
             />
@@ -267,13 +268,13 @@ const AddCallForm = ({ onClose }) => {
 
           {canAssign && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
+              <label htmlFor="field-addcallform-10123" className="block text-xs font-medium text-charcoal mb-1">
                 Assign To (Optional)
               </label>
-              <select
+              <select  id="field-addcallform-10123"
                 value={formData.assignedTo}
                 onChange={(e) => setFormData(prev => ({ ...prev, assignedTo: e.target.value }))}
-                className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+                className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
               >
                 <option value="">Select Engineer</option>
                 {users.filter(u => u.role === 'ENGINEER' || u.role === 'ADMIN').map(u => (
@@ -285,13 +286,13 @@ const AddCallForm = ({ onClose }) => {
 
           {formData.assignedTo && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">
+              <label htmlFor="field-addcallform-11004" className="block text-xs font-medium text-charcoal mb-1">
                 Engineer Instructions
               </label>
-              <textarea
+              <textarea  id="field-addcallform-11004"
                 value={formData.engineerRemark}
                 onChange={(e) => setFormData(prev => ({ ...prev, engineerRemark: e.target.value }))}
-                className="w-full px-3 py-2 border border-[#E0E2E5] rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+                className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
                 rows="2"
                 placeholder="Optional instructions for the assigned engineer..."
                 readOnly={!canAssign}
@@ -299,19 +300,19 @@ const AddCallForm = ({ onClose }) => {
             </div>
           )}
 
-          <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+          <div className="flex gap-2.5 pt-3 border-t border-stroke">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="flex-1 py-2 bg-[#F0F2F5] hover:bg-[#E0E2E5] text-[#2C2C2C] rounded-lg font-semibold text-xs transition-colors"
+              className="flex-1 py-2 bg-canvas-alt hover:bg-stroke text-charcoal rounded-lg font-semibold text-xs transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 bg-[#FF2E46] hover:bg-[#E02038] text-white py-2 rounded-lg font-semibold text-xs shadow-xs disabled:opacity-50 transition-colors"
+              className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs disabled:opacity-50 transition-colors"
             >
               {isSubmitting ? 'Registering Call...' : 'Create Call Ticket'}
             </button>
@@ -320,14 +321,17 @@ const AddCallForm = ({ onClose }) => {
         
         {/* Duplicate Detection Modal */}
         {showDuplicateModal && duplicateCall && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
-            <div ref={duplicateModalRef} className="bg-white rounded-xl p-5 w-full max-w-lg border border-[#E0E2E5] shadow-xl animate-in fade-in duration-150">
+          <Dialog onClose={() => {
+                    setShowDuplicateModal(false);
+                    setIsSubmitting(false);
+                  }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+            <div ref={duplicateModalRef} className="crm-panel bg-white rounded-lg p-5 w-full max-w-lg border border-stroke shadow-xl animate-in fade-in duration-150">
               <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md mb-2">
                 Duplicate Detected
               </div>
-              <h3 className="text-base font-bold text-[#2C2C2C] mb-3">Similar Call Found</h3>
+              <h3 className="text-base font-bold text-charcoal mb-3">Similar Call Found</h3>
               
-              <div className="mb-4 p-3.5 bg-[#F8F9FA] border border-[#E0E2E5] rounded-lg text-xs space-y-1 text-[#2C2C2C]">
+              <div className="mb-4 p-3.5 bg-canvas border border-stroke rounded-lg text-xs space-y-1 text-charcoal">
                 <p><strong>Call ID:</strong> #{duplicateCall.id}</p>
                 <p><strong>Customer:</strong> {duplicateCall.customerName}</p>
                 <p><strong>Phone:</strong> {duplicateCall.phone}</p>
@@ -337,24 +341,24 @@ const AddCallForm = ({ onClose }) => {
                 <p><strong>Created:</strong> {new Date(duplicateCall.createdAt).toLocaleString()}</p>
                 {duplicateCall.assignedTo && <p><strong>Assigned To:</strong> {duplicateCall.assignedTo}</p>}
                 {duplicateCall.callCount > 1 && (
-                  <p className="text-[#FF2E46] font-bold">Called {duplicateCall.callCount}x</p>
+                  <p className="text-brand font-bold">Called {duplicateCall.callCount}x</p>
                 )}
               </div>
               
-              <p className="text-xs text-[#666666] mb-4">
+              <p className="text-xs text-charcoal-muted mb-4">
                 A similar call exists for this customer in the same category. What would you like to do?
               </p>
               
               <div className="flex gap-2">
                 <button
                   onClick={handleUpdateExisting}
-                  className="flex-1 bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white py-2 px-3 rounded-lg font-semibold text-xs transition-colors"
+                  className="flex-1 bg-charcoal hover:bg-charcoal-dark text-white py-2 px-3 rounded-lg font-semibold text-xs transition-colors"
                 >
                   Update Existing
                 </button>
                 <button
                   onClick={handleAddNew}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#E02038] text-white py-2 px-3 rounded-lg font-semibold text-xs shadow-xs transition-colors"
+                  className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 px-3 rounded-lg font-semibold text-xs shadow-xs transition-colors"
                 >
                   Add New Ticket
                 </button>
@@ -363,16 +367,16 @@ const AddCallForm = ({ onClose }) => {
                     setShowDuplicateModal(false);
                     setIsSubmitting(false);
                   }}
-                  className="px-3 py-2 bg-[#F0F2F5] hover:bg-[#E0E2E5] text-[#2C2C2C] rounded-lg font-semibold text-xs transition-colors"
+                  className="px-3 py-2 bg-canvas-alt hover:bg-stroke text-charcoal rounded-lg font-semibold text-xs transition-colors"
                 >
                   Cancel
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 };
 

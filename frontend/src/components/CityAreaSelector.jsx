@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCitiesAndAreas from '../hooks/useCitiesAndAreas';
 import useClickOutside from '../hooks/useClickOutside';
@@ -125,24 +126,24 @@ const CityAreaSelector = ({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* City Selector */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
-          City {required && <span className="text-[#FF2E46]">*</span>}
+        <label className="block text-xs font-medium text-gray-600 mb-1.5">
+          City {required && <span className="text-brand">*</span>}
         </label>
         <div className="relative" ref={cityDropdownRef}>
           {selectedCity ? (
-            <div className="w-full px-3.5 py-2.5 border border-[#FF2E46]/30 rounded-xl bg-[#FFE8EB]/20 flex items-center justify-between text-sm">
-              <span className="font-bold text-[#2C2C2C]">{selectedCity.name}</span>
+            <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
+              <span className="font-bold text-charcoal">{selectedCity.name}</span>
               <button
                 type="button"
                 onClick={() => onCityChange(null)}
                 disabled={disabled}
-                className="w-6 h-6 rounded-full bg-white text-gray-400 hover:text-[#FF2E46] flex items-center justify-center font-bold text-sm leading-none border border-gray-200 transition-colors"
+                className="w-6 h-6 rounded-full bg-white text-gray-400 hover:text-brand flex items-center justify-center font-bold text-sm leading-none border border-gray-200 transition-colors"
               >
                 ×
               </button>
             </div>
           ) : (
-            <input
+            <input aria-label="Select or search city"
               type="text"
               value={citySearch}
               onChange={(e) => {
@@ -152,16 +153,16 @@ const CityAreaSelector = ({
               onFocus={() => setShowCityDropdown(true)}
               onClick={() => setShowCityDropdown(true)}
               placeholder="Select or search city"
-              className="w-full px-3.5 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-sm text-[#2C2C2C] focus:bg-white focus:outline-none focus:border-[#FF2E46] focus:ring-4 focus:ring-[#FF2E46]/10 transition-all placeholder:text-gray-400"
+              className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all placeholder:text-gray-400"
               required={required}
               disabled={disabled}
             />
           )}
           {showCityDropdown && !disabled && !selectedCity && (
-            <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-60 overflow-hidden">
+            <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
               <div 
                 onClick={() => handleCitySelect('ADD_NEW')}
-                className="sticky top-0 px-3.5 py-2.5 bg-[#FFE8EB]/50 hover:bg-[#FFE8EB] cursor-pointer font-bold text-xs uppercase tracking-wider text-[#FF2E46] border-b border-[#FF2E46]/20 z-10 transition-colors"
+                className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
               >
                 + Add New City
               </div>
@@ -173,7 +174,7 @@ const CityAreaSelector = ({
                     <div
                       key={city.id}
                       onClick={() => handleCitySelect(city)}
-                      className="px-3.5 py-2 hover:bg-[#FFE8EB]/20 cursor-pointer text-sm font-medium text-[#2C2C2C] transition-colors"
+                      className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                     >
                       {city.name}
                     </div>
@@ -189,18 +190,18 @@ const CityAreaSelector = ({
 
       {/* Area Selector */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
-          Area {required && <span className="text-[#FF2E46]">*</span>}
+        <label className="block text-xs font-medium text-gray-600 mb-1.5">
+          Area {required && <span className="text-brand">*</span>}
         </label>
         <div className="relative" ref={areaDropdownRef}>
           {selectedArea ? (
-            <div className="w-full px-3.5 py-2.5 border border-[#FF2E46]/30 rounded-xl bg-[#FFE8EB]/20 flex items-center justify-between text-sm">
-              <span className="font-bold text-[#2C2C2C]">{selectedArea.name}</span>
+            <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
+              <span className="font-bold text-charcoal">{selectedArea.name}</span>
               <button
                 type="button"
                 onClick={() => onAreaChange(null)}
                 disabled={disabled}
-                className="w-6 h-6 rounded-full bg-white text-gray-400 hover:text-[#FF2E46] flex items-center justify-center font-bold text-sm leading-none border border-gray-200 transition-colors"
+                className="w-6 h-6 rounded-full bg-white text-gray-400 hover:text-brand flex items-center justify-center font-bold text-sm leading-none border border-gray-200 transition-colors"
               >
                 ×
               </button>
@@ -216,16 +217,16 @@ const CityAreaSelector = ({
               onFocus={() => setShowAreaDropdown(true)}
               onClick={() => setShowAreaDropdown(true)}
               placeholder={selectedCity ? "Select or search area" : "Select city first"}
-              className="w-full px-3.5 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-sm text-[#2C2C2C] focus:bg-white focus:outline-none focus:border-[#FF2E46] focus:ring-4 focus:ring-[#FF2E46]/10 transition-all placeholder:text-gray-400 disabled:opacity-50"
+              className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all placeholder:text-gray-400 disabled:opacity-50"
               disabled={disabled || !selectedCity}
               required={required}
             />
           )}
           {showAreaDropdown && !disabled && selectedCity && !selectedArea && (
-            <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-60 overflow-hidden">
+            <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
               <div 
                 onClick={() => handleAreaSelect('ADD_NEW')}
-                className="sticky top-0 px-3.5 py-2.5 bg-[#FFE8EB]/50 hover:bg-[#FFE8EB] cursor-pointer font-bold text-xs uppercase tracking-wider text-[#FF2E46] border-b border-[#FF2E46]/20 z-10 transition-colors"
+                className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
               >
                 + Add New Area
               </div>
@@ -237,7 +238,7 @@ const CityAreaSelector = ({
                     <div
                       key={area.id}
                       onClick={() => handleAreaSelect(area)}
-                      className="px-3.5 py-2 hover:bg-[#FFE8EB]/20 cursor-pointer text-sm font-medium text-[#2C2C2C] transition-colors"
+                      className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                     >
                       {area.name}
                     </div>
@@ -253,26 +254,30 @@ const CityAreaSelector = ({
 
       {/* Add City Modal */}
       {showAddCityModal && (
-        <div className="fixed inset-0 bg-[#2C2C2C]/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-100">
-            <h3 className="text-base font-bold text-[#2C2C2C] mb-4">Add New City</h3>
-            <input
+        <Dialog onClose={() => {
+                  setShowAddCityModal(false);
+                  setNewCityName('');
+                  setError(null);
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="crm-panel bg-white rounded-lg p-6 w-full max-w-md shadow-2xl border border-gray-100">
+            <h3 className="text-base font-bold text-charcoal mb-4">Add New City</h3>
+            <input aria-label="Enter city name"
               type="text"
               value={newCityName}
               onChange={(e) => setNewCityName(e.target.value)}
               placeholder="Enter city name"
-              className="w-full px-3.5 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-sm text-[#2C2C2C] focus:bg-white focus:outline-none focus:border-[#FF2E46] focus:ring-4 focus:ring-[#FF2E46]/10 transition-all mb-4 placeholder:text-gray-400"
+              className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all mb-4 placeholder:text-gray-400"
               onKeyPress={(e) => e.key === 'Enter' && handleAddCity()}
               autoFocus
             />
             {error && (
-              <div className="text-[#FF2E46] text-xs font-semibold mb-4 bg-[#FFE8EB] p-2.5 rounded-lg border border-[#FF2E46]/20">{error}</div>
+              <div className="text-brand text-xs font-semibold mb-4 bg-brand-light p-2.5 rounded-lg border border-brand/20">{error}</div>
             )}
             <div className="flex gap-3">
               <button
                 onClick={handleAddCity}
                 disabled={isSubmitting || !newCityName.trim()}
-                className="flex-1 bg-[#FF2E46] text-white py-2.5 px-4 rounded-full hover:bg-[#FF5A71] disabled:opacity-50 text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg disabled:shadow-none"
+                className="flex-1 bg-brand text-white py-2.5 px-4 rounded-full hover:bg-brand-hover disabled:opacity-50 text-xs font-bold transition-all shadow-md hover:shadow-lg disabled:shadow-none"
               >
                 {isSubmitting ? 'Adding...' : 'Add City'}
               </button>
@@ -283,39 +288,43 @@ const CityAreaSelector = ({
                   setError(null);
                 }}
                 disabled={isSubmitting}
-                className="flex-1 bg-gray-100 text-[#2C2C2C] py-2.5 px-4 rounded-full hover:bg-gray-200 text-xs font-bold uppercase tracking-wider transition-colors"
+                className="flex-1 bg-gray-100 text-charcoal py-2.5 px-4 rounded-full hover:bg-gray-200 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Add Area Modal */}
       {showAddAreaModal && (
-        <div className="fixed inset-0 bg-[#2C2C2C]/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-100">
-            <h3 className="text-base font-bold text-[#2C2C2C] mb-4">
-              Add New Area in <span className="text-[#FF2E46]">{selectedCity?.name}</span>
+        <Dialog onClose={() => {
+                  setShowAddAreaModal(false);
+                  setNewAreaName('');
+                  setError(null);
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="crm-panel bg-white rounded-lg p-6 w-full max-w-md shadow-2xl border border-gray-100">
+            <h3 className="text-base font-bold text-charcoal mb-4">
+              Add New Area in <span className="text-brand">{selectedCity?.name}</span>
             </h3>
-            <input
+            <input aria-label="Enter area name"
               type="text"
               value={newAreaName}
               onChange={(e) => setNewAreaName(e.target.value)}
               placeholder="Enter area name"
-              className="w-full px-3.5 py-2.5 bg-[#F8F9FA] border border-gray-200 rounded-xl text-sm text-[#2C2C2C] focus:bg-white focus:outline-none focus:border-[#FF2E46] focus:ring-4 focus:ring-[#FF2E46]/10 transition-all mb-4 placeholder:text-gray-400"
+              className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all mb-4 placeholder:text-gray-400"
               onKeyPress={(e) => e.key === 'Enter' && handleAddArea()}
               autoFocus
             />
             {error && (
-              <div className="text-[#FF2E46] text-xs font-semibold mb-4 bg-[#FFE8EB] p-2.5 rounded-lg border border-[#FF2E46]/20">{error}</div>
+              <div className="text-brand text-xs font-semibold mb-4 bg-brand-light p-2.5 rounded-lg border border-brand/20">{error}</div>
             )}
             <div className="flex gap-3">
               <button
                 onClick={handleAddArea}
                 disabled={isSubmitting || !newAreaName.trim()}
-                className="flex-1 bg-[#FF2E46] text-white py-2.5 px-4 rounded-full hover:bg-[#FF5A71] disabled:opacity-50 text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg disabled:shadow-none"
+                className="flex-1 bg-brand text-white py-2.5 px-4 rounded-full hover:bg-brand-hover disabled:opacity-50 text-xs font-bold transition-all shadow-md hover:shadow-lg disabled:shadow-none"
               >
                 {isSubmitting ? 'Adding...' : 'Add Area'}
               </button>
@@ -326,13 +335,13 @@ const CityAreaSelector = ({
                   setError(null);
                 }}
                 disabled={isSubmitting}
-                className="flex-1 bg-gray-100 text-[#2C2C2C] py-2.5 px-4 rounded-full hover:bg-gray-200 text-xs font-bold uppercase tracking-wider transition-colors"
+                className="flex-1 bg-gray-100 text-charcoal py-2.5 px-4 rounded-full hover:bg-gray-200 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

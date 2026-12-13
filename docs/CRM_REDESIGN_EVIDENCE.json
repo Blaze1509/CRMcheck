@@ -1,0 +1,1740 @@
+{
+  "date": "2026-12-13",
+  "scope": "Isolated local fixtures; no real backend mutations",
+  "build": {
+    "exit_code": 0,
+    "warning": "Existing large lazy ExcelJS chunk"
+  },
+  "node_tests": {
+    "passed": 27,
+    "failed": 0
+  },
+  "lint": {
+    "baseline": {
+      "errors": 56,
+      "warnings": 12
+    },
+    "after": {
+      "errors": 56,
+      "warnings": 12
+    }
+  },
+  "chrome_coverage": {
+    "measurements": [
+      {
+        "scenario": "after-login-1",
+        "ready_wall_ms": 757.7,
+        "lcp_ms": 356,
+        "cls": 0,
+        "dom": 35,
+        "rows": 0,
+        "resources": 6,
+        "longest_task_ms": 0,
+        "api_requests": {
+          "/auth/rate-limit-status": 1
+        },
+        "errors": []
+      },
+      {
+        "scenario": "after-login-2",
+        "ready_wall_ms": 666.6,
+        "lcp_ms": 136,
+        "cls": 0,
+        "dom": 35,
+        "rows": 0,
+        "resources": 6,
+        "longest_task_ms": 0,
+        "api_requests": {
+          "/auth/rate-limit-status": 1
+        },
+        "errors": []
+      },
+      {
+        "scenario": "after-login-3",
+        "ready_wall_ms": 670.0,
+        "lcp_ms": 144,
+        "cls": 0,
+        "dom": 35,
+        "rows": 0,
+        "resources": 6,
+        "longest_task_ms": 0,
+        "api_requests": {
+          "/auth/rate-limit-status": 1
+        },
+        "errors": []
+      },
+      {
+        "scenario": "after-dashboard-1000",
+        "ready_wall_ms": 1791.1,
+        "lcp_ms": 656,
+        "cls": 1.749684313786878e-05,
+        "dom": 34236,
+        "rows": 1000,
+        "resources": 19,
+        "longest_task_ms": 335,
+        "api_requests": {
+          "/auth/me": 1,
+          "/notifications/unread-count": 1,
+          "/calls": 1,
+          "/categories/protected": 1,
+          "/users": 1
+        },
+        "errors": []
+      }
+    ],
+    "pages": [
+      {
+        "route": "/",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Call Management",
+          "Filter Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/sales-dashboard",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Sales Dashboard",
+          "Filter & Query Directory"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/orders",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Orders & Dispatch"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/profile",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "User Profile",
+          "audit-user"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/users",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Role Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/analytics",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Engineer Analytics",
+          "Engineer Performance Matrix",
+          "Call Deletion History (Audit Trail)"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/customers",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Customer Directory",
+          "Directory Search & Filters"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/carry-in-service",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Carry-In Service",
+          "Service Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/dc",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "DC Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/categories",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Category Settings",
+          "Call Categories",
+          "Service Categories"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/brands",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Brand Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/locations",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Location Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/login",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Welcome Back"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/forgot-password",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Reset Secret Key"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Admin Portal"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl/manage",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "Deep Infotech",
+          "All Registered Users"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/audit",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit a Service Call Request"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/sales/audit",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit Dealer / Firm Particulars"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share-service/audit",
+        "width": 1440,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Register Carry-In Service"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Call Management",
+          "Filter Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/sales-dashboard",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Sales Dashboard",
+          "Filter & Query Directory"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/orders",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Orders & Dispatch"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/profile",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "User Profile",
+          "audit-user"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/users",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Role Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/analytics",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Engineer Analytics",
+          "Engineer Performance Matrix",
+          "Call Deletion History (Audit Trail)"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/customers",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Customer Directory",
+          "Directory Search & Filters"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/carry-in-service",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Carry-In Service",
+          "Service Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/dc",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "DC Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/categories",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Category Settings",
+          "Call Categories",
+          "Service Categories"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/brands",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Brand Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/locations",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Location Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/login",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Welcome Back"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/forgot-password",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Reset Secret Key"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Admin Portal"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl/manage",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "Deep Infotech",
+          "All Registered Users"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/audit",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit a Service Call Request"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/sales/audit",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit Dealer / Firm Particulars"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share-service/audit",
+        "width": 768,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Register Carry-In Service"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Call Management",
+          "Filter Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/sales-dashboard",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Sales Dashboard",
+          "Filter & Query Directory"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/orders",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Orders & Dispatch"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/profile",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "User Profile",
+          "audit-user"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/users",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Role Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/analytics",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Engineer Analytics",
+          "Engineer Performance Matrix",
+          "Call Deletion History (Audit Trail)"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/customers",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Customer Directory",
+          "Directory Search & Filters"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/carry-in-service",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Carry-In Service",
+          "Service Records"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/dc",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "DC Management"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/categories",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Category Settings",
+          "Call Categories",
+          "Service Categories"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/brands",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Brand Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/settings/locations",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Location Settings"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/login",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Welcome Back"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/forgot-password",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Reset Secret Key"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Admin Portal"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/secreturl/manage",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "Deep Infotech",
+          "All Registered Users"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/audit",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit a Service Call Request"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share/sales/audit",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Submit Dealer / Firm Particulars"
+        ],
+        "errors": []
+      },
+      {
+        "route": "/share-service/audit",
+        "width": 390,
+        "overflow": false,
+        "headings": [
+          "DEEP INFOTECH",
+          "Register Carry-In Service"
+        ],
+        "errors": []
+      }
+    ],
+    "roles": [
+      {
+        "role": "HOST",
+        "links": [
+          "/",
+          "/carry-in-service",
+          "/dc",
+          "/users",
+          "/customers",
+          "/analytics",
+          "/sales-dashboard",
+          "/orders"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "ADMIN",
+        "links": [
+          "/",
+          "/carry-in-service",
+          "/dc"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "ENGINEER",
+        "links": [
+          "/",
+          "/carry-in-service"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "SALES_EXECUTIVE",
+        "links": [
+          "/sales-dashboard",
+          "/orders"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "TALLY_CALLER",
+        "links": [
+          "/sales-dashboard"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "SALES_ADMIN",
+        "links": [
+          "/sales-dashboard",
+          "/orders"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "ACCOUNTANT",
+        "links": [
+          "/orders"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "COMPANY_PAYROLL",
+        "links": [
+          "/orders"
+        ],
+        "pass_": true
+      },
+      {
+        "role": "COMPANY_BASED_ACCESS",
+        "links": [
+          "/orders"
+        ],
+        "pass_": true
+      }
+    ],
+    "workflows": [
+      "Call search and keyboard sorting retain their existing behavior",
+      "Settings create dialog accepts input and cancels without a mutation",
+      "Public call form validates and submits to the existing endpoint; success state renders",
+      "Expired shared-link error state renders",
+      "Empty mobile call view renders without overflow"
+    ]
+  },
+  "edge_coverage": {
+    "browser_version": "159.0.4402.55",
+    "pages": [
+      {
+        "route": "/",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/orders",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/settings/brands",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/login",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/share/audit",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/secreturl/manage",
+        "width": 1440,
+        "pass": true
+      },
+      {
+        "route": "/",
+        "width": 390,
+        "pass": true
+      },
+      {
+        "route": "/orders",
+        "width": 390,
+        "pass": true
+      },
+      {
+        "route": "/settings/brands",
+        "width": 390,
+        "pass": true
+      },
+      {
+        "route": "/login",
+        "width": 390,
+        "pass": true
+      },
+      {
+        "route": "/share/audit",
+        "width": 390,
+        "pass": true
+      },
+      {
+        "route": "/secreturl/manage",
+        "width": 390,
+        "pass": true
+      }
+    ]
+  },
+  "realtime_checks": [
+    {
+      "test": "on-demand Excel export workbook and desktop/mobile view isolation",
+      "passed": true,
+      "rows_exported": 100,
+      "desktop_rows": 100,
+      "mobile_table_rows": 0
+    },
+    {
+      "test": "shared lookup requests and event-driven notification list updates",
+      "passed": true,
+      "category_requests_for_100_calls": 1,
+      "notification_list_refetches_on_event": 0
+    },
+    {
+      "test": "targeted customer history and native modal scroll lock",
+      "passed": true,
+      "history_requests": 1,
+      "whole_business_history_requests": 0
+    },
+    {
+      "test": "real Socket.IO navigation, event delivery, network recovery and forced logout",
+      "passed": true,
+      "initial_connections": 1,
+      "connections_after_navigation": 1,
+      "active_after_logout": 0,
+      "recovery_order_refreshes": 1,
+      "category_requests_after_item_02": 1,
+      "browser_errors": []
+    },
+    {
+      "test": "invalid socket credentials reject session without reconnect loop",
+      "passed": true
+    },
+    {
+      "test": "temporary database/session outage preserves token, blocks private reads and recovers on retry",
+      "passed": true
+    },
+    {
+      "test": "explicit invalid-session response still clears credentials and redirects to login",
+      "passed": true
+    }
+  ],
+  "business_contract_audit": {
+    "files": [
+      {
+        "file": "frontend/src/pages/AdminLogin.jsx",
+        "business_attributes": 37,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/AdminUserManagement.jsx",
+        "business_attributes": 61,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/BrandSettings.jsx",
+        "business_attributes": 32,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/CarryInService.jsx",
+        "business_attributes": 169,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/CategorySettings.jsx",
+        "business_attributes": 28,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/CustomerDirectory.jsx",
+        "business_attributes": 51,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/Dashboard.jsx",
+        "business_attributes": 58,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/DCPage.jsx",
+        "business_attributes": 21,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/EngineerAnalytics.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/ForgotPassword.jsx",
+        "business_attributes": 36,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/LocationSettings.jsx",
+        "business_attributes": 30,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/Login.jsx",
+        "business_attributes": 13,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/OrdersPage.jsx",
+        "business_attributes": 43,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/Profile.jsx",
+        "business_attributes": 0,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/PublicCallForm.jsx",
+        "business_attributes": 31,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/PublicSalesForm.jsx",
+        "business_attributes": 98,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/PublicServiceForm.jsx",
+        "business_attributes": 30,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/SalesDashboard.jsx",
+        "business_attributes": 47,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/pages/UserManagement.jsx",
+        "business_attributes": 112,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/AddCallForm.jsx",
+        "business_attributes": 38,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/AddOrderModal.jsx",
+        "business_attributes": 52,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/AddSalesEntryForm.jsx",
+        "business_attributes": 67,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/AnimatedCounter.jsx",
+        "business_attributes": 0,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/BrandProductImportModal.jsx",
+        "business_attributes": 37,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/BulkDeleteModal.jsx",
+        "business_attributes": 10,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/CallCard.jsx",
+        "business_attributes": 77,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/CallLogModal.jsx",
+        "business_attributes": 13,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/CallTable.jsx",
+        "business_attributes": 93,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/CityAreaSelector.jsx",
+        "business_attributes": 36,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ConfirmDialog.jsx",
+        "business_attributes": 2,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/CustomerDetailsModal.jsx",
+        "business_attributes": 6,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/EditCustomerModal.jsx",
+        "business_attributes": 21,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/EditSalesEntryForm.jsx",
+        "business_attributes": 59,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ExportModal.jsx",
+        "business_attributes": 19,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/NotificationBell.jsx",
+        "business_attributes": 11,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderBillModal.jsx",
+        "business_attributes": 13,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderCompleteModal.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderDetailModal.jsx",
+        "business_attributes": 17,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderEditModal.jsx",
+        "business_attributes": 23,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderHoldModal.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderRemarkDisplay.jsx",
+        "business_attributes": 0,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/OrderRevertModal.jsx",
+        "business_attributes": 16,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ProtectedRoute.jsx",
+        "business_attributes": 0,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ResponsiveView.jsx",
+        "business_attributes": 0,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/SalesEntryCard.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/SalesEntryDetailsModal.jsx",
+        "business_attributes": 7,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/SalesEntrySelectionModal.jsx",
+        "business_attributes": 24,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/SalesEntryTable.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/SalesShareModal.jsx",
+        "business_attributes": 11,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ShareModal.jsx",
+        "business_attributes": 8,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/ShareServiceModal.jsx",
+        "business_attributes": 8,
+        "unchanged": true
+      },
+      {
+        "file": "frontend/src/components/VisitLogModal.jsx",
+        "business_attributes": 9,
+        "unchanged": true
+      }
+    ],
+    "routes_before": [
+      "/login",
+      "/forgot-password",
+      "/share/:linkId",
+      "/share/sales/:linkId",
+      "/share-service/:linkId",
+      "/secreturl",
+      "/secreturl/manage",
+      "/",
+      "/sales-dashboard",
+      "/orders",
+      "/profile",
+      "/users",
+      "/analytics",
+      "/customers",
+      "/carry-in-service",
+      "/dc",
+      "/settings/categories",
+      "/settings/brands",
+      "/settings/locations"
+    ],
+    "routes_after": [
+      "/login",
+      "/forgot-password",
+      "/share/:linkId",
+      "/share/sales/:linkId",
+      "/share-service/:linkId",
+      "/secreturl",
+      "/secreturl/manage",
+      "/",
+      "/sales-dashboard",
+      "/orders",
+      "/profile",
+      "/users",
+      "/analytics",
+      "/customers",
+      "/carry-in-service",
+      "/dc",
+      "/settings/categories",
+      "/settings/brands",
+      "/settings/locations"
+    ],
+    "route_paths_unchanged": true
+  },
+  "normalized_source_audit": [
+    {
+      "file": "frontend/src/pages/AdminLogin.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/AdminUserManagement.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/BrandSettings.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/CarryInService.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/CategorySettings.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/CustomerDirectory.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/Dashboard.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/DCPage.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/EngineerAnalytics.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/ForgotPassword.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/LocationSettings.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/Login.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/OrdersPage.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/Profile.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/PublicCallForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/PublicSalesForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/PublicServiceForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/SalesDashboard.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/pages/UserManagement.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/AddCallForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/AddOrderModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/AddSalesEntryForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/AnimatedCounter.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/BrandProductImportModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/BulkDeleteModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/CallCard.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/CallLogModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/CallTable.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/CityAreaSelector.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ConfirmDialog.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/CustomerDetailsModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/EditCustomerModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/EditSalesEntryForm.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ExportModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/NotificationBell.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderBillModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderCompleteModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderDetailModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderEditModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderHoldModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderRemarkDisplay.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/OrderRevertModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ProtectedRoute.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ResponsiveView.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/SalesEntryCard.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/SalesEntryDetailsModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/SalesEntrySelectionModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/SalesEntryTable.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/SalesShareModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ShareModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/ShareServiceModal.jsx",
+      "business_ast_unchanged": true
+    },
+    {
+      "file": "frontend/src/components/VisitLogModal.jsx",
+      "business_ast_unchanged": true
+    }
+  ],
+  "baseline_bundle": {
+    "AdminLogin-DEXo7AMY.js": {
+      "bytes": 9801,
+      "gzip": 2488
+    },
+    "AdminUserManagement-By1cN1CI.js": {
+      "bytes": 14797,
+      "gzip": 2873
+    },
+    "AnimatedCounter-UNrOq6xK.js": {
+      "bytes": 776,
+      "gzip": 491
+    },
+    "BrandSettings-BVLB-Cmv.js": {
+      "bytes": 31232,
+      "gzip": 6802
+    },
+    "BulkDeleteModal-Bv4mh5zK.js": {
+      "bytes": 4138,
+      "gzip": 1500
+    },
+    "CarryInService-CU93vA3n.js": {
+      "bytes": 56687,
+      "gzip": 10877
+    },
+    "CategorySettings-Od6--Roc.js": {
+      "bytes": 16609,
+      "gzip": 3099
+    },
+    "ConfirmDialog-TePEqW1F.js": {
+      "bytes": 1675,
+      "gzip": 829
+    },
+    "CustomerDirectory-ChExqxjM.js": {
+      "bytes": 39513,
+      "gzip": 7977
+    },
+    "Dashboard-CpQWa-uY.js": {
+      "bytes": 82175,
+      "gzip": 14796
+    },
+    "DCPage-rXagTyVJ.js": {
+      "bytes": 15419,
+      "gzip": 3381
+    },
+    "EngineerAnalytics-C-mEOWwy.js": {
+      "bytes": 17041,
+      "gzip": 3199
+    },
+    "excelExport-D4OJAgQD.js": {
+      "bytes": 16893,
+      "gzip": 3472
+    },
+    "exceljs.min-CwEgfWYL.js": {
+      "bytes": 937262,
+      "gzip": 267900
+    },
+    "ExportModal-BYm87415.js": {
+      "bytes": 5780,
+      "gzip": 1625
+    },
+    "ForgotPassword-B6UTN6MR.js": {
+      "bytes": 9218,
+      "gzip": 2302
+    },
+    "index-BF9upJiI.js": {
+      "bytes": 468416,
+      "gzip": 155084
+    },
+    "index-BWq6xu63.css": {
+      "bytes": 48317,
+      "gzip": 8669
+    },
+    "LocationSettings-BOoQMHmG.js": {
+      "bytes": 11625,
+      "gzip": 2662
+    },
+    "OrdersPage-CVbpsl5D.js": {
+      "bytes": 73057,
+      "gzip": 13506
+    },
+    "Profile-YGnxOTFt.js": {
+      "bytes": 5885,
+      "gzip": 1431
+    },
+    "PublicCallForm-DzYhlZ6U.js": {
+      "bytes": 10362,
+      "gzip": 2778
+    },
+    "PublicSalesForm-CcqKp2N3.js": {
+      "bytes": 23638,
+      "gzip": 4747
+    },
+    "PublicServiceForm-rI4C8Pmh.js": {
+      "bytes": 10323,
+      "gzip": 2756
+    },
+    "SalesDashboard-CREl9xxY.js": {
+      "bytes": 100226,
+      "gzip": 19451
+    },
+    "SalesShareModal-CacPoXex.js": {
+      "bytes": 8554,
+      "gzip": 2614
+    },
+    "spreadsheetLoader-CRYKY6St.js": {
+      "bytes": 495,
+      "gzip": 304
+    },
+    "useClickOutside-BlmRiXCH.js": {
+      "bytes": 331,
+      "gzip": 223
+    },
+    "useRealtimeRefresh-Bv8RqcSV.js": {
+      "bytes": 455,
+      "gzip": 305
+    },
+    "UserManagement-B5Uo2mYE.js": {
+      "bytes": 35695,
+      "gzip": 6479
+    },
+    "xlsx-CebWqg3Z.js": {
+      "bytes": 429187,
+      "gzip": 141542
+    }
+  },
+  "final_bundle": {
+    "AdminLogin-C_Lripwp.js": {
+      "bytes": 9900,
+      "gzip": 2598
+    },
+    "AdminUserManagement-C-WSn-3q.js": {
+      "bytes": 15557,
+      "gzip": 3042
+    },
+    "AnimatedCounter-BWZx-SIv.js": {
+      "bytes": 776,
+      "gzip": 491
+    },
+    "BrandSettings-BwfgdhKk.js": {
+      "bytes": 31726,
+      "gzip": 6895
+    },
+    "BulkDeleteModal-uVKatKl_.js": {
+      "bytes": 4082,
+      "gzip": 1541
+    },
+    "CarryInService-CZkpprzY.js": {
+      "bytes": 59210,
+      "gzip": 11237
+    },
+    "CategorySettings-B53xC-I5.js": {
+      "bytes": 17023,
+      "gzip": 3207
+    },
+    "ConfirmDialog-Dstr6vk4.js": {
+      "bytes": 1675,
+      "gzip": 843
+    },
+    "CustomerDirectory-dh8oqMmE.js": {
+      "bytes": 41557,
+      "gzip": 8253
+    },
+    "Dashboard-BCzduhR2.js": {
+      "bytes": 84754,
+      "gzip": 15292
+    },
+    "DCPage-DZPq_NyS.js": {
+      "bytes": 15725,
+      "gzip": 3442
+    },
+    "Dialog-DhfvOGUc.js": {
+      "bytes": 1412,
+      "gzip": 714
+    },
+    "EngineerAnalytics-C2cqZIkl.js": {
+      "bytes": 18341,
+      "gzip": 3336
+    },
+    "excelExport-U130N6Ag.js": {
+      "bytes": 16893,
+      "gzip": 3472
+    },
+    "exceljs.min-Cvgn-vba.js": {
+      "bytes": 937262,
+      "gzip": 267900
+    },
+    "ExportModal-q05jS90c.js": {
+      "bytes": 5871,
+      "gzip": 1695
+    },
+    "ForgotPassword-Be5fWVUI.js": {
+      "bytes": 9267,
+      "gzip": 2358
+    },
+    "index-rM6hnueh.css": {
+      "bytes": 59121,
+      "gzip": 11051
+    },
+    "index-w06ERF_R.js": {
+      "bytes": 468420,
+      "gzip": 155946
+    },
+    "LocationSettings-CiwGJnAe.js": {
+      "bytes": 11963,
+      "gzip": 2763
+    },
+    "OrdersPage-BwpltN7w.js": {
+      "bytes": 74935,
+      "gzip": 13814
+    },
+    "Profile-CWVQSgFX.js": {
+      "bytes": 5923,
+      "gzip": 1422
+    },
+    "PublicCallForm-DObamT4O.js": {
+      "bytes": 10495,
+      "gzip": 2852
+    },
+    "PublicSalesForm-D0FzIzM4.js": {
+      "bytes": 23988,
+      "gzip": 4916
+    },
+    "PublicServiceForm-CKFjK1_M.js": {
+      "bytes": 10496,
+      "gzip": 2831
+    },
+    "SalesDashboard-Cq5R8Yzq.js": {
+      "bytes": 101154,
+      "gzip": 19853
+    },
+    "SalesShareModal-aWj2R_Ri.js": {
+      "bytes": 8441,
+      "gzip": 2625
+    },
+    "spreadsheetLoader-BzxbYpqc.js": {
+      "bytes": 495,
+      "gzip": 302
+    },
+    "useClickOutside-DSsxq2BZ.js": {
+      "bytes": 331,
+      "gzip": 222
+    },
+    "useRealtimeRefresh-DDlAGCSR.js": {
+      "bytes": 455,
+      "gzip": 304
+    },
+    "UserManagement-CrTFagZ_.js": {
+      "bytes": 36669,
+      "gzip": 6747
+    },
+    "xlsx-CebWqg3Z.js": {
+      "bytes": 429187,
+      "gzip": 141542
+    }
+  },
+  "final_performance_samples": [
+    {
+      "scenario": "before-final-comparison-1",
+      "ready_wall_ms": 1665.9,
+      "lcp_ms": 624,
+      "cls": 0.0014849025584373569,
+      "dom": 34193,
+      "rows": 1000,
+      "resources": 18,
+      "longest_task_ms": 236,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    },
+    {
+      "scenario": "after-final-comparison-1",
+      "ready_wall_ms": 1624.9,
+      "lcp_ms": 576,
+      "cls": 1.749684313786878e-05,
+      "dom": 34236,
+      "rows": 1000,
+      "resources": 19,
+      "longest_task_ms": 225,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    },
+    {
+      "scenario": "before-final-comparison-2",
+      "ready_wall_ms": 1566.8,
+      "lcp_ms": 492,
+      "cls": 0.0014849025584373569,
+      "dom": 34193,
+      "rows": 1000,
+      "resources": 18,
+      "longest_task_ms": 243,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    },
+    {
+      "scenario": "after-final-comparison-2",
+      "ready_wall_ms": 1579.7,
+      "lcp_ms": 520,
+      "cls": 1.749684313786878e-05,
+      "dom": 34236,
+      "rows": 1000,
+      "resources": 19,
+      "longest_task_ms": 237,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    },
+    {
+      "scenario": "before-final-comparison-3",
+      "ready_wall_ms": 1536.1,
+      "lcp_ms": 468,
+      "cls": 0.0014849025584373569,
+      "dom": 34193,
+      "rows": 1000,
+      "resources": 18,
+      "longest_task_ms": 239,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    },
+    {
+      "scenario": "after-final-comparison-3",
+      "ready_wall_ms": 1580.3,
+      "lcp_ms": 536,
+      "cls": 1.749684313786878e-05,
+      "dom": 34236,
+      "rows": 1000,
+      "resources": 19,
+      "longest_task_ms": 221,
+      "api_requests": {
+        "/auth/me": 1,
+        "/notifications/unread-count": 1,
+        "/calls": 1,
+        "/categories/protected": 1,
+        "/users": 1
+      },
+      "errors": []
+    }
+  ],
+  "final_performance_medians": {
+    "before": {
+      "ready_wall_ms": 1566.8,
+      "lcp_ms": 492,
+      "cls": 0.0014849025584373569,
+      "longest_task_ms": 239,
+      "dom": 34193,
+      "rows": 1000,
+      "resources": 18
+    },
+    "after": {
+      "ready_wall_ms": 1580.3,
+      "lcp_ms": 536,
+      "cls": 1.749684313786878e-05,
+      "longest_task_ms": 225,
+      "dom": 34236,
+      "rows": 1000,
+      "resources": 19
+    }
+  },
+  "limitations": [
+    "No real-device, Safari or Firefox verification",
+    "Live CRUD/security acceptance and every conditional dialog branch not exercised",
+    "Some route fixtures are empty; see implementation report"
+  ]
+}

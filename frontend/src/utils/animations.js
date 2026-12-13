@@ -19,11 +19,11 @@ export const animatePageHeader = (target, options = {}) => {
     if (prefersReducedMotion()) return gsap.set(target, { opacity: 1, y: 0 });
     return gsap.fromTo(
       target,
-      { y: -30, opacity: 0 },
+      { y: -4, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.6,
+        duration: 0.15,
         ease: 'power3.out',
         ...options,
       }
@@ -49,13 +49,13 @@ export const animateStaggerCascade = (container, childSelector = '> *', options 
     if (prefersReducedMotion()) return gsap.set(elements, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       elements,
-      { y: 20, opacity: 0, scale: 0.98 },
+      { y: 4, opacity: 0, scale: 1 },
       {
         y: 0,
         opacity: 1,
         scale: 1,
-        duration: 0.5,
-        stagger: { amount: 0.18 },
+        duration: 0.15,
+        stagger: { amount: 0.06 },
         ease: 'power2.out',
         ...options,
       }
@@ -87,7 +87,7 @@ export const animateTableRows = (tbody, options = {}) => {
         opacity: 1,
         y: 0,
         duration: 0.35,
-        stagger: { amount: 0.18 },
+        stagger: { amount: 0.06 },
         ease: 'power2.out',
         ...options,
       }
@@ -109,13 +109,13 @@ export const animateModalSpring = (modalElement, options = {}) => {
     if (prefersReducedMotion()) return gsap.set(modalElement, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       modalElement,
-      { scale: 0.88, opacity: 0, y: 15 },
+      { scale: 1, opacity: 0, y: 4 },
       {
         scale: 1,
         opacity: 1,
         y: 0,
-        duration: 0.4,
-        ease: 'back.out(1.5)',
+        duration: 0.15,
+        ease: 'power2.out',
         ...options,
       }
     );

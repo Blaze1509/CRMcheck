@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState, useRef } from 'react';
 import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -230,16 +231,16 @@ const AddSalesEntryForm = ({ onClose }) => {
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-        <div ref={modalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl border border-[#E0E2E5]">
-          <div className="flex justify-between items-center pb-3 mb-4 border-b border-[#E0E2E5]">
+      <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+        <div ref={modalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
+          <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
             <div>
-              <span className="inline-block text-[#FF2E46] text-xs font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-0.5 rounded-md mb-1 border border-[#FF2E46]/20">
+              <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
                 CLIENT ACQUISITION
               </span>
-              <h2 className="text-base font-bold text-[#2C2C2C]">Add New Sales Entry</h2>
+              <h2 className="text-base font-bold text-charcoal">Add New Sales Entry</h2>
             </div>
-            <button onClick={onClose} className="w-7 h-7 rounded-lg bg-[#F0F2F5] hover:bg-[#FFE8EB] hover:text-[#FF2E46] text-[#666666] flex items-center justify-center transition-colors">
+            <button aria-label="Close dialog" onClick={onClose} className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -247,16 +248,16 @@ const AddSalesEntryForm = ({ onClose }) => {
           </div>
 
           {/* Excel Banner */}
-          <div className="bg-[#F8F9FA] border border-[#E0E2E5] rounded-lg p-3.5 mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="bg-canvas border border-stroke rounded-lg p-3.5 mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
               <div>
-                <p className="text-xs font-bold text-[#2C2C2C]">Auto-fill from Excel</p>
-                <p className="text-[11px] text-[#666666]">Upload bulk spreadsheets to quickly populate form data</p>
+                <p className="text-xs font-bold text-charcoal">Auto-fill from Excel</p>
+                <p className="text-[11px] text-charcoal-muted">Upload bulk spreadsheets to quickly populate form data</p>
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -264,7 +265,7 @@ const AddSalesEntryForm = ({ onClose }) => {
                 type="button"
                 onClick={handleDownloadTemplate}
                 disabled={isImporting}
-                className="flex-1 sm:flex-none px-3 py-1.5 bg-white border border-[#E0E2E5] hover:bg-[#F0F2F5] text-[#2C2C2C] text-xs font-semibold rounded-lg transition-colors"
+                className="flex-1 sm:flex-none px-3 py-1.5 bg-white border border-stroke hover:bg-canvas-alt text-charcoal text-xs font-semibold rounded-lg transition-colors"
               >
                 Template
               </button>
@@ -272,7 +273,7 @@ const AddSalesEntryForm = ({ onClose }) => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting}
-                className="flex-1 sm:flex-none px-3.5 py-1.5 bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
+                className="flex-1 sm:flex-none px-3.5 py-1.5 bg-charcoal hover:bg-charcoal-dark text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
               >
                 {isImporting ? 'Reading...' : 'Import File'}
               </button>
@@ -289,23 +290,23 @@ const AddSalesEntryForm = ({ onClose }) => {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Firm Name <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-11923" className="block text-xs font-medium text-charcoal mb-1">Firm Name <span className="text-brand">*</span></label>
+                <input id="field-addsalesentryform-11923"
                   type="text"
                   value={formData.firmName}
                   onChange={(e) => setFormData(prev => ({ ...prev, firmName: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">GST Number <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-12549" className="block text-xs font-medium text-charcoal mb-1">GST Number <span className="text-brand">*</span></label>
+                <input  id="field-addsalesentryform-12549"
                   type="text"
                   value={formData.gstNo}
                   onChange={(e) => setFormData(prev => ({ ...prev, gstNo: e.target.value.toUpperCase() }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all uppercase font-mono"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all uppercase font-mono"
                   maxLength={15}
                   placeholder="22AAAAA0000A1Z5"
                   required
@@ -313,124 +314,124 @@ const AddSalesEntryForm = ({ onClose }) => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Email</label>
-                <input
+                <label htmlFor="field-addsalesentryform-13243" className="block text-xs font-medium text-charcoal mb-1">Email</label>
+                <input id="field-addsalesentryform-13243"
                   type="text"
                   value={formData.email}
                   onChange={(e) => { setFormData(prev => ({ ...prev, email: e.target.value })); if (emailError) setEmailError(''); }}
                   onBlur={(e) => setEmailError(validateEmail(e.target.value))}
-                  className={`w-full px-3 py-2 bg-white border rounded-lg text-sm text-[#2C2C2C] focus:outline-none transition-all ${
-                    emailError ? 'border-[#FF2E46] ring-1 ring-[#FF2E46]' : 'border-[#E0E2E5] focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20'
+                  className={`w-full px-3 py-2 bg-white border rounded-lg text-sm text-charcoal focus:outline-none transition-all ${
+                    emailError ? 'border-brand ring-1 ring-brand' : 'border-stroke focus:border-brand focus:ring-2 focus:ring-brand/20'
                   }`}
                 />
-                {emailError && <p className="text-[#FF2E46] text-xs mt-1">{emailError}</p>}
+                {emailError && <p className="text-brand text-xs mt-1">{emailError}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Contact Person-1 Name <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-14152" className="block text-xs font-medium text-charcoal mb-1">Contact Person-1 Name <span className="text-brand">*</span></label>
+                <input id="field-addsalesentryform-14152"
                   type="text"
                   value={formData.contactPerson1Name}
                   onChange={(e) => setFormData(prev => ({ ...prev, contactPerson1Name: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Contact Person-1 Number <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-14811" className="block text-xs font-medium text-charcoal mb-1">Contact Person-1 Number <span className="text-brand">*</span></label>
+                <input id="field-addsalesentryform-14811"
                   type="tel"
                   value={formData.contactPerson1Number}
                   onChange={(e) => setFormData(prev => ({ ...prev, contactPerson1Number: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   maxLength={10}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Contact Person-2 Name</label>
-                <input
+                <label htmlFor="field-addsalesentryform-15467" className="block text-xs font-medium text-charcoal mb-1">Contact Person-2 Name</label>
+                <input id="field-addsalesentryform-15467"
                   type="text"
                   value={formData.contactPerson2Name}
                   onChange={(e) => setFormData(prev => ({ ...prev, contactPerson2Name: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Contact Person-2 Number</label>
-                <input
+                <label htmlFor="field-addsalesentryform-16060" className="block text-xs font-medium text-charcoal mb-1">Contact Person-2 Number</label>
+                <input id="field-addsalesentryform-16060"
                   type="tel"
                   value={formData.contactPerson2Number}
                   onChange={(e) => setFormData(prev => ({ ...prev, contactPerson2Number: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   maxLength={10}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Account Contact Name</label>
-                <input
+                <label htmlFor="field-addsalesentryform-16687" className="block text-xs font-medium text-charcoal mb-1">Account Contact Name</label>
+                <input id="field-addsalesentryform-16687"
                   type="text"
                   value={formData.accountContactName}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountContactName: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Account Contact Number</label>
-                <input
+                <label htmlFor="field-addsalesentryform-17279" className="block text-xs font-medium text-charcoal mb-1">Account Contact Number</label>
+                <input id="field-addsalesentryform-17279"
                   type="tel"
                   value={formData.accountContactNumber}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountContactNumber: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   maxLength={10}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">WhatsApp Number <span className="text-[#666666] font-normal">(defaults to Contact-1)</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-18008" className="block text-xs font-medium text-charcoal mb-1">WhatsApp Number <span className="text-charcoal-muted font-normal">(defaults to Contact-1)</span></label>
+                <input  id="field-addsalesentryform-18008"
                   type="tel"
                   value={formData.whatsappNumber}
                   onChange={(e) => setFormData(prev => ({ ...prev, whatsappNumber: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   maxLength={10}
                   placeholder="Leave blank to use Contact-1"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Address <span className="text-[#FF2E46]">*</span></label>
-                <textarea
+                <label htmlFor="field-addsalesentryform-18736" className="block text-xs font-medium text-charcoal mb-1">Address <span className="text-brand">*</span></label>
+                <textarea id="field-addsalesentryform-18736"
                   value={formData.address}
                   onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   rows="2"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Landmark</label>
-                <input
+                <label htmlFor="field-addsalesentryform-19320" className="block text-xs font-medium text-charcoal mb-1">Landmark</label>
+                <input id="field-addsalesentryform-19320"
                   type="text"
                   value={formData.landmark}
                   onChange={(e) => setFormData(prev => ({ ...prev, landmark: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Pincode <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-addsalesentryform-19915" className="block text-xs font-medium text-charcoal mb-1">Pincode <span className="text-brand">*</span></label>
+                <input id="field-addsalesentryform-19915"
                   type="text"
                   value={formData.pincode}
                   onChange={(e) => setFormData(prev => ({ ...prev, pincode: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   maxLength={6}
                   required
                 />
@@ -438,7 +439,7 @@ const AddSalesEntryForm = ({ onClose }) => {
             </div>
 
             {/* City & Area Selector */}
-            <div className="border-t border-[#E0E2E5] pt-3">
+            <div className="border-t border-stroke pt-3">
               <CityAreaSelector
                 selectedCity={selectedCity}
                 selectedArea={selectedArea}
@@ -449,26 +450,26 @@ const AddSalesEntryForm = ({ onClose }) => {
               />
             </div>
 
-            <div className="flex gap-2 pt-3 border-t border-[#E0E2E5]">
+            <div className="flex gap-2 pt-3 border-t border-stroke">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs font-semibold uppercase tracking-wider transition-colors"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs font-semibold transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-[#FF2E46] hover:bg-[#E02038] text-white py-2 rounded-lg font-semibold text-xs uppercase tracking-wider shadow-xs transition-colors disabled:opacity-50"
+                className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors disabled:opacity-50"
               >
                 {isSubmitting ? 'Creating Entry...' : 'Save Sales Entry'}
               </button>
             </div>
           </form>
         </div>
-      </div>
+      </Dialog>
 
       {showSelectionModal && importedList.length > 0 && (
         <SalesEntrySelectionModal

@@ -171,7 +171,7 @@ const NotificationBell = () => {
         aria-expanded={showDropdown}
         onClick={() => setShowDropdown(!showDropdown)}
         className={`relative w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
-          showDropdown ? 'bg-[#FFE8EB] text-[#FF2E46]' : 'text-gray-600 hover:text-[#FF2E46] hover:bg-gray-100'
+          showDropdown ? 'bg-brand-light text-brand' : 'text-gray-600 hover:text-brand hover:bg-gray-100'
         }`}
         title="Notifications"
       >
@@ -179,22 +179,22 @@ const NotificationBell = () => {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-[#FF2E46] text-white text-[10px] font-bold rounded-md px-1 min-w-[16px] h-4 flex items-center justify-center shadow-xs">
+          <span className="absolute -top-1 -right-1 bg-brand text-white text-[10px] font-bold rounded-md px-1 min-w-[16px] h-4 flex items-center justify-center shadow-xs">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {showDropdown && (
-        <div ref={dropdownRef} className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-[#E0E2E5] z-50 max-h-[80vh] overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-[#E0E2E5] bg-[#F8F9FA] flex justify-between items-center">
+        <div ref={dropdownRef} className="crm-notification-popover crm-panel absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-lg shadow-2xl border border-stroke z-50 max-h-[80vh] overflow-hidden flex flex-col">
+          <div className="px-4 py-3 border-b border-stroke bg-canvas flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center">
+              <div className="w-6 h-6 rounded-md bg-brand-light text-brand flex items-center justify-center">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
               </div>
-              <h3 className="font-bold text-[#2C2C2C] text-sm">Notifications</h3>
+              <h3 className="font-bold text-charcoal text-sm">Notifications</h3>
             </div>
             {notifications.length > 0 && (
               <div className="flex items-center gap-3">
@@ -203,14 +203,14 @@ const NotificationBell = () => {
                     type="checkbox"
                     checked={selectAll}
                     onChange={handleSelectAll}
-                    className="accent-[#FF2E46] rounded"
+                    className="accent-brand rounded"
                   />
                   All
                 </label>
                 {selectedNotifications.size > 0 && (
                   <button
                     onClick={handleDeleteSelected}
-                    className="bg-[#FF2E46] text-white px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider hover:bg-[#E02038] transition-colors shadow-xs"
+                    className="bg-brand text-white px-2.5 py-1 rounded-md text-[10px] font-bold hover:bg-brand-dark transition-colors shadow-xs"
                   >
                     Delete ({selectedNotifications.size})
                   </button>
@@ -219,7 +219,7 @@ const NotificationBell = () => {
             )}
           </div>
           
-          <div className="flex-1 overflow-y-auto divide-y divide-[#E0E2E5]">
+          <div className="flex-1 overflow-y-auto divide-y divide-stroke">
             {notifications.length === 0 ? (
               <div className="p-8 text-center text-gray-400 text-xs font-medium">
                 No notifications to display
@@ -229,15 +229,15 @@ const NotificationBell = () => {
                 <div
                   key={notification.id}
                   className={`p-3.5 transition-colors ${
-                    !notification.isRead && notification.type !== 'VISITED_DUPLICATE_CALL' ? 'bg-[#FFE8EB]/20' : 'hover:bg-gray-50'
+                    !notification.isRead && notification.type !== 'VISITED_DUPLICATE_CALL' ? 'bg-brand-light/20' : 'hover:bg-gray-50'
                   } ${selectedNotifications.has(notification.id) ? 'bg-amber-50/50' : ''}`}
                 >
                   <div className="flex items-start gap-3">
-                    <input
+                    <input aria-label="Select record"
                       type="checkbox"
                       checked={selectedNotifications.has(notification.id)}
                       onChange={() => handleSelectNotification(notification.id)}
-                      className="mt-1 flex-shrink-0 accent-[#FF2E46] rounded"
+                      className="mt-1 flex-shrink-0 accent-brand rounded"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <div 
@@ -249,9 +249,9 @@ const NotificationBell = () => {
                       }}
                     >
                       <p className={`text-xs break-words leading-relaxed ${
-                        !notification.isRead ? 'font-bold text-[#2C2C2C]' : 'text-gray-600'
+                        !notification.isRead ? 'font-bold text-charcoal' : 'text-gray-600'
                       } ${
-                        notification.type === 'VISITED_DUPLICATE_CALL' ? 'text-[#FF2E46] font-bold' : ''
+                        notification.type === 'VISITED_DUPLICATE_CALL' ? 'text-brand font-bold' : ''
                       }`}>
                         {notification.message}
                       </p>
@@ -260,7 +260,7 @@ const NotificationBell = () => {
                       </p>
                     </div>
                     {!notification.isRead && (
-                      <div className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0 bg-[#FF2E46]"></div>
+                      <div className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0 bg-brand"></div>
                     )}
                   </div>
                 </div>
@@ -269,10 +269,10 @@ const NotificationBell = () => {
           </div>
           
           {notifications.length > 0 && (
-            <div className="p-2.5 border-t border-[#E0E2E5] bg-[#F8F9FA] text-center">
+            <div className="p-2.5 border-t border-stroke bg-canvas text-center">
               <button
                 onClick={() => setShowDropdown(false)}
-                className="text-xs font-bold text-gray-500 hover:text-[#2C2C2C] uppercase tracking-wider"
+                className="text-xs font-bold text-gray-500 hover:text-charcoal tracking-wider"
               >
                 Close
               </button>

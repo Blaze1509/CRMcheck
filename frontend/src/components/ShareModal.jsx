@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
@@ -60,17 +61,17 @@ const ShareModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-sm sm:max-w-md max-h-[95vh] overflow-y-auto border border-[#E0E2E5]">
+    <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-150">
+      <div className="crm-panel bg-white rounded-lg shadow-xl w-full max-w-sm sm:max-w-md max-h-[95vh] overflow-y-auto border border-stroke">
         <div className="p-5 sm:p-6">
-          <div className="flex justify-between items-center mb-4 pb-3 border-b border-[#E0E2E5]">
-            <h2 className="text-base font-bold text-[#2C2C2C] flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF2E46]"></span>
+          <div className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
+            <h2 className="text-base font-bold text-charcoal flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-brand"></span>
               Share Call Form
             </h2>
             <button
               onClick={handleClose}
-              className="w-7 h-7 rounded-lg bg-[#F0F2F5] hover:bg-[#FFE8EB] hover:text-[#FF2E46] text-[#666666] flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -81,19 +82,19 @@ const ShareModal = ({ isOpen, onClose }) => {
           {!linkGenerated ? (
             <div className="text-center">
               <div className="mb-4">
-                <div className="w-11 h-11 bg-[#FFE8EB] text-[#FF2E46] rounded-lg flex items-center justify-center mx-auto mb-2.5">
+                <div className="w-11 h-11 bg-brand-light text-brand rounded-lg flex items-center justify-center mx-auto mb-2.5">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                   </svg>
                 </div>
-                <h3 className="text-sm font-bold text-[#2C2C2C] mb-1">Generate Public Intake Link</h3>
-                <p className="text-[#666666] text-xs">
+                <h3 className="text-sm font-bold text-charcoal mb-1">Generate Public Intake Link</h3>
+                <p className="text-charcoal-muted text-xs">
                   Create a secure, one-time link that allows customers or staff to submit ticket details directly.
                 </p>
               </div>
 
-              <div className="bg-[#F8F9FA] border border-[#E0E2E5] rounded-lg p-3.5 mb-4 text-left text-xs text-[#666666] space-y-1">
-                <p className="font-bold text-[#2C2C2C]">Security &amp; Policy:</p>
+              <div className="bg-canvas border border-stroke rounded-lg p-3.5 mb-4 text-left text-xs text-charcoal-muted space-y-1">
+                <p className="font-bold text-charcoal">Security &amp; Policy:</p>
                 <p>&bull; Link expires automatically after 24 hours</p>
                 <p>&bull; Can be submitted only once</p>
                 <p>&bull; Directly logs to CallFlow database</p>
@@ -102,7 +103,7 @@ const ShareModal = ({ isOpen, onClose }) => {
               <button
                 onClick={generateShareLink}
                 disabled={isGenerating}
-                className="w-full py-2.5 px-4 rounded-lg font-semibold text-xs text-white bg-[#FF2E46] hover:bg-[#E02038] shadow-xs disabled:opacity-50 transition-colors"
+                className="w-full py-2.5 px-4 rounded-lg font-semibold text-xs text-white bg-brand hover:bg-brand-dark shadow-xs disabled:opacity-50 transition-colors"
               >
                 {isGenerating ? 'Generating Secure Link...' : 'Generate Share Link'}
               </button>
@@ -115,14 +116,14 @@ const ShareModal = ({ isOpen, onClose }) => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <h3 className="text-sm font-bold text-[#2C2C2C] mb-1">Link Generated Successfully</h3>
-                <p className="text-[#666666] text-xs">
+                <h3 className="text-sm font-bold text-charcoal mb-1">Link Generated Successfully</h3>
+                <p className="text-charcoal-muted text-xs">
                   Copy and send this link to the customer.
                 </p>
               </div>
 
               <div className="mb-4">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1.5">
+                <label className="block text-xs font-medium text-charcoal mb-1.5">
                   Shareable Link:
                 </label>
                 <div className="flex gap-2">
@@ -130,11 +131,11 @@ const ShareModal = ({ isOpen, onClose }) => {
                     type="text"
                     value={shareUrl}
                     readOnly
-                    className="flex-1 px-3 py-2 border border-[#E0E2E5] rounded-lg bg-[#F8F9FA] text-xs text-[#2C2C2C] font-mono focus:outline-none"
+                    className="flex-1 px-3 py-2 border border-stroke rounded-lg bg-canvas text-xs text-charcoal font-mono focus:outline-none"
                   />
                   <button
                     onClick={copyToClipboard}
-                    className="px-3.5 py-2 bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
+                    className="px-3.5 py-2 bg-charcoal hover:bg-charcoal-dark text-white rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                   >
                     Copy Link
                   </button>
@@ -147,13 +148,13 @@ const ShareModal = ({ isOpen, onClose }) => {
                     setLinkGenerated(false);
                     setShareUrl('');
                   }}
-                  className="flex-1 py-2 px-3 border border-[#E0E2E5] text-[#2C2C2C] rounded-lg hover:bg-[#F8F9FA] font-semibold text-xs transition-colors"
+                  className="flex-1 py-2 px-3 border border-stroke text-charcoal rounded-lg hover:bg-canvas font-semibold text-xs transition-colors"
                 >
                   Generate Another
                 </button>
                 <button
                   onClick={handleClose}
-                  className="flex-1 py-2 px-3 bg-[#FF2E46] text-white rounded-lg hover:bg-[#E02038] font-semibold text-xs transition-colors shadow-xs"
+                  className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark font-semibold text-xs transition-colors shadow-xs"
                 >
                   Done
                 </button>
@@ -162,7 +163,7 @@ const ShareModal = ({ isOpen, onClose }) => {
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

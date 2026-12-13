@@ -1,6 +1,6 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
@@ -32,16 +32,17 @@ const PublicSalesForm = lazy(() => import('./pages/PublicSalesForm'));
 
 function RouteLoading() {
   return (
-    <div className="flex min-h-[240px] items-center justify-center" role="status" aria-live="polite">
-      <div className="text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-[#FF2E46]" />
-        <p className="mt-3 text-sm text-[#666666]">Loading page...</p>
-      </div>
+    <div className="crm-route-loading" role="status" aria-live="polite">
+      <span className="sr-only">Loading page...</span>
+      <div className="crm-loading-heading" aria-hidden="true" />
+      <div className="crm-loading-stats" aria-hidden="true">{[0, 1, 2, 3].map(key => <div key={key} />)}</div>
+      <div className="crm-loading-panel" aria-hidden="true" />
     </div>
   );
 }
 
 function App() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { pathname } = useLocation();
   const { user, isInitialized, authError, initializeAuth } = useAuthStore();
   const showNavbar = isInitialized && user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share');
@@ -58,12 +59,12 @@ function App() {
   if (!isInitialized && !hasIndependentAuthentication(pathname)) {
     if (authError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#F8F9FA] p-6">
-          <div role="alert" className="max-w-md rounded-xl border border-[#E0E2E5] bg-white p-6 text-center">
-            <h1 className="text-lg font-bold text-[#2C2C2C]">Connection temporarily unavailable</h1>
-            <p className="mt-3 text-sm text-[#666666]">{authError}</p>
+        <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+          <div role="alert" className="crm-panel max-w-md rounded-lg border border-stroke bg-white p-6 text-center">
+            <h1 className="text-lg font-bold text-charcoal">Connection temporarily unavailable</h1>
+            <p className="mt-3 text-sm text-charcoal-muted">{authError}</p>
             <button type="button" onClick={() => initializeAuth()}
-              className="mt-5 rounded-lg bg-[#FF2E46] px-5 py-2 text-sm font-semibold text-white">
+              className="mt-5 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white">
               Retry connection
             </button>
           </div>
@@ -71,19 +72,19 @@ function App() {
       );
     }
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#F8F9FA]">
+      <div className="flex items-center justify-center min-h-screen bg-canvas">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF2E46] mx-auto mb-4"></div>
-          <p className="text-[#666666] font-medium text-sm">Loading CallFlow Portal...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
+          <p className="text-charcoal-muted font-medium text-sm">Loading CallFlow Portal...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#F8F9FA] min-h-screen font-sans text-[#2C2C2C]">
-      {showNavbar && <Navbar />}
-      <main className="p-4 sm:p-6 lg:p-8 max-w-screen-2xl mx-auto">
+    <div className={`crm-app ${showNavbar ? "crm-app--authenticated" : "crm-app--standalone"}`} data-sidebar-collapsed={sidebarCollapsed}>
+      {showNavbar && <Navbar collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed(value => !value)} />}
+      <main id="main-content" className="crm-main" tabIndex={-1}>
         <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -116,7 +117,7 @@ function App() {
         </Routes>
         </Suspense>
       </main>
-      <Toaster position="top-right" />
+      <Toaster position="top-right" toastOptions={{ className: "crm-toast", duration: 4000 }} />
     </div>
   );
 }

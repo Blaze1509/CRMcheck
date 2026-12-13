@@ -1,3 +1,4 @@
+import Dialog from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -450,14 +451,17 @@ const UserManagement = () => {
     return (
       <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
         {showSecretModal && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <div ref={secretModalRef} className="bg-white rounded-xl p-6 sm:p-8 w-full max-w-md shadow-lg border border-[#E0E2E5]">
+          <Dialog onClose={() => {
+                    setShowSecretModal(false);
+                    navigate('/forgot-password');
+                  }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div ref={secretModalRef} className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md shadow-lg border border-stroke">
               <div className="text-center mb-6">
-                <span className="inline-block text-[#FF2E46] text-[11px] font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-1 rounded-md mb-2 border border-[#FF2E46]/20">
+                <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
                   SECURITY GATE
                 </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#2C2C2C]">User Management Access</h2>
-                <p className="text-xs sm:text-sm text-[#666666] mt-1">
+                <h2 className="text-xl sm:text-2xl font-bold text-charcoal">User Management Access</h2>
+                <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
                   Enter your HOST secret password to unlock staff administration
                 </p>
               </div>
@@ -486,13 +490,13 @@ const UserManagement = () => {
               )}
               
               <div className="mb-5">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Secret Password <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-usermanagement-19886" className="block text-xs font-medium text-charcoal mb-1.5">Secret Password <span className="text-brand">*</span></label>
+                <input  id="field-usermanagement-19886"
                   type="password"
                   value={secretPassword}
                   disabled={secretLockoutSeconds > 0}
                   onChange={(e) => setSecretPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="Enter secret password"
                   onKeyPress={(e) => e.key === 'Enter' && verifySecretPassword()}
                   autoFocus
@@ -502,14 +506,14 @@ const UserManagement = () => {
               <div className="flex gap-2.5 mb-4">
                 <button
                   onClick={() => window.history.back()}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={verifySecretPassword}
                   disabled={secretLockoutSeconds > 0}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {secretLockoutSeconds > 0 ? `Locked (${formatSecretTimer(secretLockoutSeconds)})` : 'Verify Access'}
                 </button>
@@ -521,25 +525,28 @@ const UserManagement = () => {
                     setShowSecretModal(false);
                     navigate('/forgot-password');
                   }}
-                  className="text-xs text-[#666666] hover:text-[#FF2E46] underline transition-colors"
+                  className="text-xs text-charcoal-muted hover:text-brand underline transition-colors"
                 >
                   Forgot Secret Password?
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         )}
 
         {showInitialWrongPassword && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl p-6 sm:p-8 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-              <div className="w-10 h-10 rounded-lg bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center mx-auto mb-3 text-lg font-bold">
+          <Dialog onClose={() => {
+                    setShowInitialWrongPassword(false);
+                    window.history.back();
+                  }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md shadow-lg border border-stroke">
+              <div className="w-10 h-10 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3 text-lg font-bold">
                 ✕
               </div>
-              <h2 className="text-lg font-bold text-center text-[#2C2C2C] mb-1.5">
+              <h2 className="text-lg font-bold text-center text-charcoal mb-1.5">
                 {secretLockoutSeconds > 0 ? 'Access Locked' : 'Invalid Secret Password'}
               </h2>
-              <p className="text-xs sm:text-sm text-[#666666] text-center mb-5">{wrongPasswordErrorMessage || 'The secret key you entered is incorrect. Please verify and try again.'}</p>
+              <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">{wrongPasswordErrorMessage || 'The secret key you entered is incorrect. Please verify and try again.'}</p>
               
               {secretLockoutSeconds > 0 && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-center">
@@ -554,22 +561,22 @@ const UserManagement = () => {
                     setShowInitialWrongPassword(false);
                     window.history.back();
                   }}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
-                <button
+                <button aria-label="Close dialog"
                   onClick={() => {
                     setShowInitialWrongPassword(false);
                     setShowSecretModal(true);
                   }}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
                 >
                   {secretLockoutSeconds > 0 ? 'View Countdown' : 'Retry'}
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         )}
 
         <ConfirmDialog
@@ -584,23 +591,23 @@ const UserManagement = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-4 py-2">
+    <div className="crm-page ">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-xl border border-[#E0E2E5] shadow-xs">
+      <div className="crm-page-header crm-panel flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
         <div>
-          <span className="inline-block text-[#FF2E46] text-[11px] font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-1 rounded-md mb-2 border border-[#FF2E46]/20">
+          <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
             TEAM & ACCESS CONTROL
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2C2C2C]">Role Management</h1>
-          <p className="text-[#666666] text-xs sm:text-sm mt-1">Manage team members, roles, credentials, and access permissions</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">Role Management</h1>
+          <p className="text-charcoal-muted text-xs sm:text-sm mt-1">Manage team members, roles, credentials, and access permissions</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           {user?.role === 'HOST' && (
             <button
               onClick={() => setShowExportModal(true)}
-              className="inline-flex items-center justify-center gap-2 bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all flex-1 sm:flex-initial"
+              className="inline-flex items-center justify-center gap-2 bg-charcoal hover:bg-charcoal-dark text-white px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all flex-1 sm:flex-initial"
             >
-              <svg className="w-4 h-4 text-[#FF2E46]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               Export Users
@@ -608,7 +615,7 @@ const UserManagement = () => {
           )}
           <button
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center justify-center gap-2 bg-[#FF2E46] hover:bg-[#FF5A71] text-white px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all flex-1 sm:flex-initial"
+            className="inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all flex-1 sm:flex-initial"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -619,40 +626,40 @@ const UserManagement = () => {
       </div>
 
       {/* Users Table - Desktop */}
-      <div className="hidden md:block bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
+      <div className="crm-panel hidden md:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#E0E2E5]">
-            <thead className="bg-[#2C2C2C]">
+          <table className="crm-table min-w-full divide-y divide-stroke">
+            <thead className="bg-canvas-alt">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Username</th>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Email</th>
-                <th className="hidden lg:table-cell px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Phone</th>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Role</th>
-                <th className="hidden lg:table-cell px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Created At</th>
-                <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Actions</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Username</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Email</th>
+                <th scope="col" className="hidden lg:table-cell px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Phone</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Role</th>
+                <th scope="col" className="hidden lg:table-cell px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Created At</th>
+                <th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-[#F0F2F5]">
+            <tbody className="bg-white divide-y divide-canvas-alt">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#F8F9FA] transition-colors">
-                  <td className="px-4 py-3.5 whitespace-nowrap text-xs sm:text-sm font-bold text-[#2C2C2C]">
+                <tr key={u.id} className="hover:bg-canvas transition-colors">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-xs sm:text-sm font-bold text-charcoal">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-md bg-[#FFE8EB] text-[#FF2E46] font-bold text-xs flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-md bg-brand-light text-brand font-bold text-xs flex items-center justify-center">
                         {u.username.charAt(0).toUpperCase()}
                       </div>
                       {u.username}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-xs text-[#666666]">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">
                     {u.email || 'N/A'}
                   </td>
-                  <td className="hidden lg:table-cell px-4 py-3.5 whitespace-nowrap text-xs text-[#666666]">
+                  <td className="hidden lg:table-cell px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">
                     {u.phone || 'N/A'}
                   </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <span className={`inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-md border ${
-                      u.role === 'HOST' ? 'bg-[#FFE8EB] text-[#FF2E46] border-[#FF2E46]/30' :
-                      u.role === 'ADMIN' ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' :
+                      u.role === 'HOST' ? 'bg-brand-light text-brand border-brand/30' :
+                      u.role === 'ADMIN' ? 'bg-charcoal text-white border-charcoal' :
                       u.role === 'SALES_EXECUTIVE' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                       u.role === 'SALES_ADMIN' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' :
                       u.role === 'ACCOUNTANT' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
@@ -663,14 +670,14 @@ const UserManagement = () => {
                       {u.role.replace(/_/g, ' ')}
                     </span>
                   </td>
-                  <td className="hidden lg:table-cell px-4 py-3.5 whitespace-nowrap text-xs text-[#666666]">
+                  <td className="hidden lg:table-cell px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">
                     {new Date(u.createdAt).toLocaleDateString()}
                   </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-right text-xs">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-right text-xs">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => handleEdit(u)}
-                        className="bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
+                        className="bg-gray-100 hover:bg-gray-200 text-charcoal px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
                       >
                         Edit
                       </button>
@@ -697,17 +704,17 @@ const UserManagement = () => {
       {/* Users Cards - Mobile */}
       <div className="md:hidden space-y-3">
         {users.map((u) => (
-          <div key={u.id} className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] p-4">
+          <div key={u.id} className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-4">
             <div className="flex items-start justify-between mb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-md bg-[#FFE8EB] text-[#FF2E46] font-bold text-xs flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-brand-light text-brand font-bold text-xs flex items-center justify-center">
                   {u.username.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#2C2C2C] text-sm">{u.username}</h3>
+                  <h3 className="font-bold text-charcoal text-sm">{u.username}</h3>
                   <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded-md border mt-0.5 ${
-                    u.role === 'HOST' ? 'bg-[#FFE8EB] text-[#FF2E46] border-[#FF2E46]/30' :
-                    u.role === 'ADMIN' ? 'bg-[#2C2C2C] text-white border-[#2C2C2C]' :
+                    u.role === 'HOST' ? 'bg-brand-light text-brand border-brand/30' :
+                    u.role === 'ADMIN' ? 'bg-charcoal text-white border-charcoal' :
                     'bg-gray-50 text-gray-700 border-gray-200'
                   }`}>
                     {u.role.replace(/_/g, ' ')}
@@ -716,7 +723,7 @@ const UserManagement = () => {
               </div>
             </div>
             
-            <div className="space-y-1 mb-3 text-xs text-[#666666]">
+            <div className="space-y-1 mb-3 text-xs text-charcoal-muted">
               <div>Email: {u.email || 'N/A'}</div>
               <div>Phone: {u.phone || 'N/A'}</div>
               <div>Created: {new Date(u.createdAt).toLocaleDateString()}</div>
@@ -725,7 +732,7 @@ const UserManagement = () => {
             <div className="flex gap-2">
               <button
                 onClick={() => handleEdit(u)}
-                className="flex-1 bg-gray-100 text-[#2C2C2C] py-1.5 rounded-md text-xs font-semibold hover:bg-gray-200 transition-colors"
+                className="flex-1 bg-gray-100 text-charcoal py-1.5 rounded-md text-xs font-semibold hover:bg-gray-200 transition-colors"
               >
                 Edit
               </button>
@@ -747,16 +754,19 @@ const UserManagement = () => {
 
       {/* Add User Modal */}
       {showAddForm && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={addModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-lg shadow-lg border border-[#E0E2E5] max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Add New Staff Member</h2>
+        <Dialog onClose={() => {
+                  setShowAddForm(false);
+                  setIsCreating(false);
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={addModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Add New Staff Member</h2>
               <button
                 onClick={() => {
                   setShowAddForm(false);
                   setIsCreating(false);
                 }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
@@ -764,57 +774,57 @@ const UserManagement = () => {
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Username <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-usermanagement-35327" className="block text-xs font-medium text-charcoal mb-1">Username <span className="text-brand">*</span></label>
+                <input id="field-usermanagement-35327"
                   type="text"
                   value={formData.username}
                   onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Email <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-36038" className="block text-xs font-medium text-charcoal mb-1">Email <span className="text-brand">*</span></label>
+                  <input id="field-usermanagement-36038"
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Phone <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-36687" className="block text-xs font-medium text-charcoal mb-1">Phone <span className="text-brand">*</span></label>
+                  <input id="field-usermanagement-36687"
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Password <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-usermanagement-37353" className="block text-xs font-medium text-charcoal mb-1">Password <span className="text-brand">*</span></label>
+                <input id="field-usermanagement-37353"
                   type="password"
                   value={formData.password}
                   onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Role <span className="text-[#FF2E46]">*</span></label>
-                <select
+                <label htmlFor="field-usermanagement-37990" className="block text-xs font-medium text-charcoal mb-1">Role <span className="text-brand">*</span></label>
+                <select  id="field-usermanagement-37990"
                   value={formData.role}
                   onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 >
                   <option value="ENGINEER">Engineer</option>
@@ -831,11 +841,11 @@ const UserManagement = () => {
 
               {formData.role === 'COMPANY_BASED_ACCESS' && (
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Brand <span className="text-[#FF2E46]">*</span></label>
-                  <select
+                  <label htmlFor="field-usermanagement-39503" className="block text-xs font-medium text-charcoal mb-1">Brand <span className="text-brand">*</span></label>
+                  <select  id="field-usermanagement-39503"
                     value={formData.brandName}
                     onChange={(e) => setFormData(prev => ({ ...prev, brandName: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   >
                     <option value="">— Select brand —</option>
@@ -846,26 +856,26 @@ const UserManagement = () => {
 
               {formData.role === 'HOST' && (
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Secret Password <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-40385" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>
+                  <input  id="field-usermanagement-40385"
                     type="password"
                     value={formData.secretPassword}
                     onChange={(e) => setFormData(prev => ({ ...prev, secretPassword: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     placeholder="Enter secret password for HOST"
                     required={formData.role === 'HOST'}
                   />
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
                     setShowAddForm(false);
                     setIsCreating(false);
                   }}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
@@ -874,8 +884,8 @@ const UserManagement = () => {
                   disabled={isCreating}
                   className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
                     isCreating 
-                      ? 'bg-[#FF5A71] text-white cursor-not-allowed' 
-                      : 'bg-[#FF2E46] text-white hover:bg-[#FF5A71]'
+                      ? 'bg-brand-hover text-white cursor-not-allowed'
+                      : 'bg-brand text-white hover:bg-brand-hover'
                   }`}
                 >
                   {isCreating ? 'Processing...' : 'Create Account'}
@@ -883,21 +893,24 @@ const UserManagement = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Edit User Modal */}
       {showEditForm && editingUser && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={editModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-lg shadow-lg border border-[#E0E2E5] max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Edit Staff Member</h2>
+        <Dialog onClose={() => {
+                  setShowEditForm(false);
+                  setIsEditing(false);
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={editModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Edit Staff Member</h2>
               <button
                 onClick={() => {
                   setShowEditForm(false);
                   setIsEditing(false);
                 }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
@@ -905,56 +918,56 @@ const UserManagement = () => {
 
             <form onSubmit={handleEditSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Username</label>
-                <input
+                <label htmlFor="field-usermanagement-43333" className="block text-xs font-medium text-charcoal mb-1">Username</label>
+                <input id="field-usermanagement-43333"
                   type="text"
                   value={editFormData.username}
                   readOnly
-                  className="w-full px-3.5 py-2 bg-[#F8F9FA] border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#666666] cursor-not-allowed font-semibold"
+                  className="w-full px-3.5 py-2 bg-canvas border border-stroke rounded-lg text-xs sm:text-sm text-charcoal-muted cursor-not-allowed font-semibold"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Email <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-43904" className="block text-xs font-medium text-charcoal mb-1">Email <span className="text-brand">*</span></label>
+                  <input id="field-usermanagement-43904"
                     type="email"
                     value={editFormData.email}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Phone <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-44561" className="block text-xs font-medium text-charcoal mb-1">Phone <span className="text-brand">*</span></label>
+                  <input id="field-usermanagement-44561"
                     type="tel"
                     value={editFormData.phone}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, phone: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">New Password (leave blank to keep current)</label>
-                <input
+                <label htmlFor="field-usermanagement-45231" className="block text-xs font-medium text-charcoal mb-1">New Password (leave blank to keep current)</label>
+                <input  id="field-usermanagement-45231"
                   type="password"
                   value={editFormData.password}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, password: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   placeholder="Enter new password or leave blank"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Role <span className="text-[#FF2E46]">*</span></label>
-                <select
+                <label htmlFor="field-usermanagement-45915" className="block text-xs font-medium text-charcoal mb-1">Role <span className="text-brand">*</span></label>
+                <select  id="field-usermanagement-45915"
                   value={editFormData.role}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, role: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                 >
                   <option value="ENGINEER">Engineer</option>
@@ -971,11 +984,11 @@ const UserManagement = () => {
 
               {editFormData.role === 'COMPANY_BASED_ACCESS' && (
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Brand <span className="text-[#FF2E46]">*</span></label>
-                  <select
+                  <label htmlFor="field-usermanagement-47393" className="block text-xs font-medium text-charcoal mb-1">Brand <span className="text-brand">*</span></label>
+                  <select  id="field-usermanagement-47393"
                     value={editFormData.brandName}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, brandName: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     required
                   >
                     <option value="">— Select brand —</option>
@@ -986,26 +999,26 @@ const UserManagement = () => {
 
               {editFormData.role === 'HOST' && editingUser.role !== 'HOST' && (
                 <div>
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Secret Password <span className="text-[#FF2E46]">*</span></label>
-                  <input
+                  <label htmlFor="field-usermanagement-48318" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>
+                  <input  id="field-usermanagement-48318"
                     type="password"
                     value={editFormData.secretPassword}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, secretPassword: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                     placeholder="Enter secret password for HOST"
                     required
                   />
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
                     setShowEditForm(false);
                     setIsEditing(false);
                   }}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
@@ -1014,8 +1027,8 @@ const UserManagement = () => {
                   disabled={isEditing}
                   className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
                     isEditing 
-                      ? 'bg-[#FF5A71] text-white cursor-not-allowed' 
-                      : 'bg-[#FF2E46] text-white hover:bg-[#FF5A71]'
+                      ? 'bg-brand-hover text-white cursor-not-allowed'
+                      : 'bg-brand text-white hover:bg-brand-hover'
                   }`}
                 >
                   {isEditing ? 'Updating...' : 'Update Details'}
@@ -1023,15 +1036,23 @@ const UserManagement = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Action Secret Password Modal */}
       {showActionSecretModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={actionSecretModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Security Confirmation</h2>
+        <Dialog onClose={() => {
+                  setShowActionSecretModal(false);
+                  setActionSecretPassword('');
+                  setPendingAction(null);
+                  setIsCreating(false);
+                  setIsEditing(false);
+                  setIsDeleting({});
+                  setIsConfirming(false);
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={actionSecretModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Security Confirmation</h2>
               <button
                 onClick={() => {
                   setShowActionSecretModal(false);
@@ -1042,22 +1063,22 @@ const UserManagement = () => {
                   setIsDeleting({});
                   setIsConfirming(false);
                 }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-[#666666] mb-4">
+            <p className="text-xs sm:text-sm text-charcoal-muted mb-4">
               Enter your HOST secret password to execute this user action:
             </p>
             
             <div className="mb-4">
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Secret Password <span className="text-[#FF2E46]">*</span></label>
-              <input
+              <label htmlFor="field-usermanagement-51841" className="block text-xs font-medium text-charcoal mb-1.5">Secret Password <span className="text-brand">*</span></label>
+              <input  id="field-usermanagement-51841"
                 type="password"
                 value={actionSecretPassword}
                 onChange={(e) => setActionSecretPassword(e.target.value)}
-                className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 placeholder="Enter secret password"
                 onKeyPress={(e) => e.key === 'Enter' && verifyActionSecret()}
                 autoFocus
@@ -1075,7 +1096,7 @@ const UserManagement = () => {
                   setIsDeleting({});
                   setIsConfirming(false);
                 }}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
               >
                 Cancel
               </button>
@@ -1084,15 +1105,15 @@ const UserManagement = () => {
                 disabled={isConfirming}
                 className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
                   isConfirming
-                    ? 'bg-[#FF5A71] text-white cursor-not-allowed'
-                    : 'bg-[#FF2E46] text-white hover:bg-[#FF5A71]'
+                    ? 'bg-brand-hover text-white cursor-not-allowed'
+                    : 'bg-brand text-white hover:bg-brand-hover'
                 }`}
               >
                 {isConfirming ? 'Processing...' : 'Confirm Action'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       <ConfirmDialog
@@ -1116,40 +1137,40 @@ const UserManagement = () => {
 
       {/* HOST Limit Alert Modal */}
       {showHostLimitAlert && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={hostLimitModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="w-10 h-10 rounded-lg bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center mx-auto mb-3 text-lg font-bold">
+        <Dialog onClose={() => setShowHostLimitAlert(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={hostLimitModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="w-10 h-10 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3 text-lg font-bold">
               !
             </div>
-            <h2 className="text-base font-bold text-center text-[#2C2C2C] mb-1.5">HOST Limit Reached</h2>
-            <p className="text-xs sm:text-sm text-[#666666] text-center mb-5">{hostLimitMessage}</p>
+            <h2 className="text-base font-bold text-center text-charcoal mb-1.5">HOST Limit Reached</h2>
+            <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">{hostLimitMessage}</p>
             <button
               onClick={() => setShowHostLimitAlert(false)}
-              className="w-full bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all"
+              className="w-full bg-charcoal hover:bg-charcoal-dark text-white py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all"
             >
               Acknowledged
             </button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Success Alert Modal */}
       {showSuccessAlert && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={successModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
+        <Dialog onClose={() => setShowSuccessAlert(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={successModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
             <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
               ✓
             </div>
-            <h2 className="text-base font-bold text-center text-[#2C2C2C] mb-1.5">Action Successful</h2>
-            <p className="text-xs sm:text-sm text-[#666666] text-center mb-5">{successMessage}</p>
+            <h2 className="text-base font-bold text-center text-charcoal mb-1.5">Action Successful</h2>
+            <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">{successMessage}</p>
             <button
               onClick={() => setShowSuccessAlert(false)}
-              className="w-full bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
+              className="w-full bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
             >
               Continue
             </button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showExportModal && (
@@ -1165,13 +1186,19 @@ const UserManagement = () => {
 
       {/* Wrong Password Alert - Action Confirmation */}
       {showWrongPasswordAlert && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="w-10 h-10 rounded-lg bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center mx-auto mb-3 text-lg font-bold">
+        <Dialog onClose={() => {
+                  setShowWrongPasswordAlert(false);
+                  setPendingAction(null);
+                  setIsCreating(false);
+                  setIsEditing(false);
+                  setIsDeleting({});
+                }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="w-10 h-10 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3 text-lg font-bold">
               ✕
             </div>
-            <h2 className="text-base font-bold text-center text-[#2C2C2C] mb-1.5">Invalid Secret Password</h2>
-            <p className="text-xs sm:text-sm text-[#666666] text-center mb-5">The secret key entered does not match your credentials. Please try again.</p>
+            <h2 className="text-base font-bold text-center text-charcoal mb-1.5">Invalid Secret Password</h2>
+            <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">The secret key entered does not match your credentials. Please try again.</p>
             <div className="flex gap-2.5">
               <button
                 onClick={() => {
@@ -1181,7 +1208,7 @@ const UserManagement = () => {
                   setIsEditing(false);
                   setIsDeleting({});
                 }}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
               >
                 Cancel
               </button>
@@ -1190,13 +1217,13 @@ const UserManagement = () => {
                   setShowWrongPasswordAlert(false);
                   setShowActionSecretModal(true);
                 }}
-                className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
+                className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all"
               >
                 Retry
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

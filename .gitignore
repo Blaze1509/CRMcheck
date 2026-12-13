@@ -4,6 +4,9 @@ detail fullexplin.txt
 # Markdown files
 *.md
 !docs/mvc-migration/*.md
+!docs/CRM_REDESIGN_TRACKER.md
+!docs/CRM_REDESIGN_REPORT.md
+__pycache__/
 /.tmp/
 
 # SQL backup files

@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -38,10 +39,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
   };
 
   const getSortIcon = (columnKey) => {
-    if (sortConfig.key !== columnKey) return '↕️';
+    if (sortConfig.key !== columnKey) return '↕';
     if (sortConfig.direction === 'asc') return '↑';
     if (sortConfig.direction === 'desc') return '↓';
-    return '↕️';
+    return '↕';
   };
 
   // Apply sorting to calls
@@ -231,30 +232,30 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden border border-[#E0E2E5]">
+    <div className="crm-panel bg-white rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden border border-stroke">
       <div className="overflow-x-auto">
-        <table className="min-w-full table-auto">
-          <thead className="bg-[#2C2C2C]">
+        <table className="crm-table min-w-full table-auto">
+          <thead className="bg-canvas-alt">
             <tr>
-              <th className="px-2.5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] w-12">#</th>
+              <th scope="col" className="px-2.5 py-2.5 text-left text-xs font-semibold w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
               {showCheckboxes && (
-                <th className="px-1 py-3.5 text-center text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] w-8 min-w-8">
+                <th scope="col" className="px-1 py-2.5 text-center text-xs font-semibold w-8 min-w-8 text-gray-600 border-b border-stroke hover:bg-gray-100">
                   ✓
                 </th>
               )}
-              <th onClick={() => handleSort('customer')} className="px-2.5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto">Customer {getSortIcon('customer')}</th>
-              <th onClick={() => handleSort('phone')} className="px-2.5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto hidden sm:table-cell">Contact {getSortIcon('phone')}</th>
-              <th onClick={() => handleSort('category')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto hidden md:table-cell">Cat {getSortIcon('category')}</th>
-              <th onClick={() => handleSort('problem')} className="px-2.5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto">Problem {getSortIcon('problem')}</th>
-              <th onClick={() => handleSort('status')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto">Status {getSortIcon('status')}</th>
-              <th onClick={() => handleSort('assignment')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto hidden lg:table-cell">Assign {getSortIcon('assignment')}</th>
-              <th onClick={() => handleSort('date')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto hidden lg:table-cell">Date {getSortIcon('date')}</th>
-              <th onClick={() => handleSort('engineerRemark')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] hidden xl:table-cell cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto">Eng Rem {getSortIcon('engineerRemark')}</th>
-              <th onClick={() => handleSort('completionRemark')} className="px-2 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] hidden xl:table-cell cursor-pointer hover:bg-[#1A1A1A] min-w-0 w-auto">Comp Rem {getSortIcon('completionRemark')}</th>
-              <th className="px-2.5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider min-w-0 w-auto">Actions</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "customer" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('customer')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Customer {getSortIcon('customer')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "phone" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('phone')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden sm:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Contact {getSortIcon('phone')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "category" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('category')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden md:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Cat {getSortIcon('category')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "problem" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('problem')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Problem {getSortIcon('problem')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Status {getSortIcon('status')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "assignment" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('assignment')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden lg:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Assign {getSortIcon('assignment')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden lg:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Date {getSortIcon('date')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "engineerRemark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('engineerRemark')} className="px-2 py-2.5 text-left text-xs font-semibold hidden xl:table-cell cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Eng Rem {getSortIcon('engineerRemark')}</th>
+              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "completionRemark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('completionRemark')} className="px-2 py-2.5 text-left text-xs font-semibold hidden xl:table-cell cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Comp Rem {getSortIcon('completionRemark')}</th>
+              <th scope="col" className="px-2.5 py-2.5 text-left text-xs font-semibold min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-[#E0E2E5]">
+          <tbody className="bg-white divide-y divide-stroke">
             {sortedCalls.map((call, index) => {
               const canAssign = ['HOST', 'ADMIN'].includes(user?.role) && call.status !== 'COMPLETED';
               const canEdit = ['HOST', 'ADMIN'].includes(user?.role) && call.status !== 'COMPLETED';
@@ -262,18 +263,18 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
               return (
                 <React.Fragment key={call.id}>
-                  <tr className={`hover:bg-[#FFE8EB]/20 transition-all duration-150 cursor-pointer ${
-                    index % 2 === 0 ? 'bg-[#F8F9FA]' : 'bg-white'
+                  <tr className={`hover:bg-brand-light/20 transition-all duration-150 cursor-pointer ${
+                    index % 2 === 0 ? 'bg-canvas' : 'bg-white'
                   }`} onClick={() => !isActionModalOpen[call.id] && setSelectedCall(call)}>
-                    <td className="px-2 py-3 border-r border-[#E0E2E5]">
-                      <div className="flex items-center justify-center w-5 h-5 bg-[#FF2E46] text-white font-bold rounded-full text-[11px]">
+                    <td className="px-2 py-2.5 border-stroke">
+                      <div className="text-center text-xs text-gray-500 tabular-nums">
                         {index + 1}
                       </div>
                     </td>
                     {showCheckboxes && (
-                      <td className="px-1 py-3 border-r border-gray-200 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-1 py-2.5 border-gray-200 text-center" onClick={(e) => e.stopPropagation()}>
                         {call.status === 'COMPLETED' ? (
-                          <input
+                          <input aria-label="Select record"
                             type="checkbox"
                             checked={selectedCalls.includes(call.id)}
                             onChange={() => onSelectCall(call.id)}
@@ -284,33 +285,33 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                         )}
                       </td>
                     )}
-                    <td className="px-1 py-3 border-r border-gray-200">
+                    <td className="px-1 py-2.5 border-gray-200">
                       <div className="space-y-1">
                         <div className="text-xs font-semibold text-gray-900 truncate" title={call?.customerName}>{call?.customerName}</div>
                         {call?.address && (
-                          <div className="text-xs text-gray-600 bg-gray-100 px-1 py-1 rounded truncate" title={call?.address}>{call?.address?.substring(0, 20)}...</div>
+                          <div className="text-xs text-gray-600 px-1 py-0.5 rounded truncate" title={call?.address}>{call?.address?.substring(0, 20)}...</div>
                         )}
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden sm:table-cell">
+                    <td className="px-1 py-2.5 border-gray-200 hidden sm:table-cell">
                       <div className="space-y-1">
-                        <div className="text-xs font-medium text-gray-900 bg-blue-50 px-1 py-1 rounded truncate" title={call?.phone}>{call?.phone}</div>
+                        <div className="text-xs font-medium text-gray-900 px-1 py-0.5 rounded truncate" title={call?.phone}>{call?.phone}</div>
                         {call?.email && (
-                          <div className="text-xs text-gray-600 bg-green-50 px-1 py-1 rounded truncate" title={call?.email}>{call?.email?.substring(0, 15)}...</div>
+                          <div className="text-xs text-gray-600 px-1 py-0.5 rounded truncate" title={call?.email}>{call?.email?.substring(0, 15)}...</div>
                         )}
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden md:table-cell">
+                    <td className="px-1 py-2.5 border-gray-200 hidden md:table-cell">
                       <span className="inline-block px-1 py-1 text-xs font-semibold rounded bg-indigo-100 text-indigo-800 truncate" title={call.category}>
                         {call.category?.substring(0, 8)}
                       </span>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200">
-                      <div className="text-xs text-gray-900 bg-yellow-50 p-1 rounded border-l-2 border-yellow-400 leading-tight truncate" title={call.problem}>
+                    <td className="px-1 py-2.5 border-gray-200">
+                      <div className="text-xs text-gray-900 p-1 rounded leading-tight truncate" title={call.problem}>
                         {call.problem?.substring(0, 30)}...
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200">
+                    <td className="px-1 py-2.5 border-gray-200">
                       <div className="flex flex-col gap-1">
                         {call.status === 'ASSIGNED' ? (
                           <>
@@ -358,39 +359,39 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                         )}
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden lg:table-cell">
+                    <td className="px-1 py-2.5 border-gray-200 hidden lg:table-cell">
                       <div className="space-y-1">
-                        <div className="bg-gray-100 px-1 py-1 rounded text-xs font-medium text-gray-900 truncate" title={call.createdBy}>{call.createdBy?.substring(0, 8)}</div>
+                        <div className="px-1 py-0.5 rounded text-xs font-medium text-gray-900 truncate" title={call.createdBy}>{call.createdBy?.substring(0, 8)}</div>
                         {call.assignedTo && (
-                          <div className="bg-green-100 px-1 py-1 rounded text-xs font-medium text-green-800 truncate" title={call.assignedTo}>{call.assignedTo?.substring(0, 8)}</div>
+                          <div className="bg-green-100 px-1 py-0.5 rounded text-xs font-medium text-green-800 truncate" title={call.assignedTo}>{call.assignedTo?.substring(0, 8)}</div>
                         )}
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden lg:table-cell">
-                      <div className="bg-gray-100 p-1 rounded">
+                    <td className="px-1 py-2.5 border-gray-200 hidden lg:table-cell">
+                      <div className="p-1 rounded">
                         <div className="text-xs font-medium text-gray-900">{new Date(call.createdAt).toLocaleDateString('en-GB').substring(0, 5)}</div>
                         <div className="text-xs text-gray-600">{new Date(call.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</div>
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden xl:table-cell">
-                      <div className="text-xs text-gray-700 bg-blue-50 p-1 rounded truncate" title={call.engineerRemark || 'No instructions'}>
+                    <td className="px-1 py-2.5 border-gray-200 hidden xl:table-cell">
+                      <div className="text-xs text-gray-700 p-1 rounded truncate" title={call.engineerRemark || 'No instructions'}>
                         {call.engineerRemark ? (call.engineerRemark.length > 15 ? call.engineerRemark.substring(0, 15) + '...' : call.engineerRemark) : '-'}
                       </div>
                     </td>
-                    <td className="px-1 py-3 border-r border-gray-200 hidden xl:table-cell">
-                      <div className="text-xs text-gray-700 bg-green-50 p-1 rounded truncate" title={call.remark || 'No completion remark'}>
+                    <td className="px-1 py-2.5 border-gray-200 hidden xl:table-cell">
+                      <div className="text-xs text-gray-700 p-1 rounded truncate" title={call.remark || 'No completion remark'}>
                         {call.remark ? (call.remark.length > 15 ? call.remark.substring(0, 15) + '...' : call.remark) : '-'}
                       </div>
                     </td>
-                    <td className="px-1 py-3 text-sm font-medium" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex flex-col gap-1">
+                    <td className="px-1 py-2.5 text-sm font-medium" onClick={(e) => e.stopPropagation()}>
+                      <div className="crm-row-actions flex flex-wrap items-center gap-1">
                         {canEdit && (
                           <button
                             onClick={() => {
                               setIsActionModalOpen(prev => ({ ...prev, [call.id]: true }));
                               openEditModal(call);
                             }}
-                            className="bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] border border-gray-200 px-2 py-1 rounded-md text-xs font-semibold text-center transition-colors"
+                            className="bg-gray-100 hover:bg-gray-200 text-charcoal border border-gray-200 px-2 py-1 rounded-md text-xs font-semibold text-center transition-colors"
                           >
                             Edit
                           </button>
@@ -436,7 +437,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!call) return null;
 
         return (
-          <div key={`edit-${callId}`} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'edit')}>
+          <Dialog key={`edit-${callId}`} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'edit')}>
             <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h2 className="text-xl font-bold mb-4">Edit Call Details</h2>
               
@@ -526,28 +527,28 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                   />
                 </div>
 
-                <div className="flex gap-2.5 pt-4 border-t border-[#E0E2E5]">
+                <div className="flex gap-2.5 pt-4 border-t border-stroke">
                   <button
                     type="button"
                     onClick={() => {
                       setShowEdit(prev => ({ ...prev, [callId]: false }));
                       setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
                     }}
-                    className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                    className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isUpdating[callId]}
-                    className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                    className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                   >
                     {isUpdating[callId] ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>
             </div>
-          </div>
+          </Dialog>
         );
       })}
 
@@ -558,10 +559,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!call) return null;
 
         return (
-          <div key={`assign-${callId}`} className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'assign')}>
-            <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-              <div className="flex justify-between items-center pb-3 mb-4 border-b border-[#E0E2E5]">
-                <h2 className="text-base font-bold text-[#2C2C2C]">{call.assignedTo ? 'Reassign Call' : 'Assign Call'}</h2>
+          <Dialog key={`assign-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'assign')}>
+            <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+              <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+                <h2 className="text-base font-bold text-charcoal">{call.assignedTo ? 'Reassign Call' : 'Assign Call'}</h2>
                 <button
                   onClick={() => {
                     setShowAssign(prev => ({ ...prev, [callId]: false }));
@@ -569,21 +570,21 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                     setEngineerRemark(prev => ({ ...prev, [callId]: '' }));
                     setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
                   }}
-                  className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                  className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
                 >
                   ✕
                 </button>
               </div>
-              <p className="text-xs text-[#666666] mb-4">
+              <p className="text-xs text-charcoal-muted mb-4">
                 {call.assignedTo ? `Currently assigned to: ${call.assignedTo}` : 'Select a worker to assign this call to:'}
               </p>
               
               <div className="mb-4">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Select Worker *</label>
-                <select
+                <label className="block text-xs font-medium text-charcoal mb-1">Select Worker *</label>
+                <select aria-label="Select Worker"
                   value={selectedWorker[callId] || ''}
                   onChange={(e) => setSelectedWorker(prev => ({ ...prev, [callId]: e.target.value }))}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46]"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand"
                 >
                   <option value="">Select Worker</option>
                   {users.filter(u => u.role === 'ENGINEER' || u.role === 'ADMIN').map(u => (
@@ -594,18 +595,18 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
               
               {['HOST', 'ADMIN'].includes(user?.role) && (
                 <div className="mb-4">
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Engineer Instructions (optional)</label>
-                  <textarea
+                  <label className="block text-xs font-medium text-charcoal mb-1">Engineer Instructions (optional)</label>
+                  <textarea aria-label="Add any special instructions for the engineer..."
                     value={engineerRemark[callId] || ''}
                     onChange={(e) => setEngineerRemark(prev => ({ ...prev, [callId]: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46]"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand"
                     rows="3"
                     placeholder="Add any special instructions for the engineer..."
                   />
                 </div>
               )}
               
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -614,20 +615,20 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                     setEngineerRemark(prev => ({ ...prev, [callId]: '' }));
                     setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
                   }}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => handleAssign(parseInt(callId))}
                   disabled={isAssigning[callId] || !selectedWorker[callId]}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isAssigning[callId] ? 'Processing...' : (call.assignedTo ? 'Reassign' : 'Assign')}
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         );
       })}
 
@@ -636,10 +637,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!showComplete[callId] || showDCSelection[callId]) return null;
 
         return (
-          <div key={`complete-${callId}`} className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'complete')}>
-            <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-              <div className="flex justify-between items-center pb-3 mb-4 border-b border-[#E0E2E5]">
-                <h2 className="text-base font-bold text-[#2C2C2C]">Complete Call</h2>
+          <Dialog key={`complete-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'complete')}>
+            <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+              <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+                <h2 className="text-base font-bold text-charcoal">Complete Call</h2>
                 <button
                   onClick={() => {
                     setShowComplete(prev => ({ ...prev, [callId]: false }));
@@ -648,7 +649,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                     setCompleteAction(prev => ({ ...prev, [callId]: 'complete' }));
                     setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
                   }}
-                  className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                  className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
                 >
                   ✕
                 </button>
@@ -656,25 +657,25 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
               
               <div className="mb-4">
                 <div className="flex gap-4 mb-4">
-                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-charcoal">
                     <input
                       type="radio"
                       name={`completeAction-${callId}`}
                       value="complete"
                       checked={(completeAction[callId] || 'complete') === 'complete'}
                       onChange={(e) => setCompleteAction(prev => ({ ...prev, [callId]: e.target.value }))}
-                      className="mr-2 accent-[#FF2E46]"
+                      className="mr-2 accent-brand"
                     />
                     Complete
                   </label>
-                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-charcoal">
                     <input
                       type="radio"
                       name={`completeAction-${callId}`}
                       value="visited"
                       checked={(completeAction[callId] || 'complete') === 'visited'}
                       onChange={(e) => setCompleteAction(prev => ({ ...prev, [callId]: e.target.value }))}
-                      className="mr-2 accent-[#FF2E46]"
+                      className="mr-2 accent-brand"
                     />
                     Visited
                   </label>
@@ -682,7 +683,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
               </div>
               
               <div className="mb-4">
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-charcoal mb-1">
                   {(completeAction[callId] || 'complete') === 'complete' ? 'Completion Remark (optional)' : 'Visit Remark *'}
                 </label>
                 <textarea
@@ -694,14 +695,14 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                       setVisitedRemark(prev => ({ ...prev, [callId]: e.target.value }));
                     }
                   }}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46]"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand"
                   rows="3"
                   placeholder={(completeAction[callId] || 'complete') === 'complete' ? 'Add any notes about the completion...' : 'Describe what happened during this visit...'}
                   required={(completeAction[callId] || 'complete') === 'visited'}
                 />
               </div>
               
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -711,20 +712,20 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                     setCompleteAction(prev => ({ ...prev, [callId]: 'complete' }));
                     setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
                   }}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => handleComplete(parseInt(callId))}
                   disabled={isCompleting[callId] || ((completeAction[callId] || 'complete') === 'visited' && !(visitedRemark[callId] || '').trim())}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isCompleting[callId] ? 'Processing...' : ((completeAction[callId] || 'complete') === 'complete' ? 'Next' : 'Mark as Visited')}
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         );
       })}
 
@@ -733,32 +734,32 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!showDCSelection[callId]) return null;
 
         return (
-          <div key={`dc-${callId}`} className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C] mb-2">DC Selection</h2>
-              <p className="text-xs text-[#666666] mb-4">Do you need Delivery Charges for this call?</p>
+          <Dialog key={`dc-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+              <h2 className="text-base font-bold text-charcoal mb-2">DC Selection</h2>
+              <p className="text-xs text-charcoal-muted mb-4">Do you need Delivery Charges for this call?</p>
               
               <div className="mb-4">
                 <div className="flex gap-4 mb-4">
-                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-charcoal">
                     <input
                       type="radio"
                       name={`dcSelection-${callId}`}
                       value="dc"
                       checked={dcRequired[callId] === true || dcRequired[callId] === undefined}
                       onChange={() => setDcRequired(prev => ({ ...prev, [callId]: true }))}
-                      className="mr-2 accent-[#FF2E46]"
+                      className="mr-2 accent-brand"
                     />
                     DC (Delivery Charges)
                   </label>
-                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+                  <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-charcoal">
                     <input
                       type="radio"
                       name={`dcSelection-${callId}`}
                       value="nodc"
                       checked={dcRequired[callId] === false}
                       onChange={() => setDcRequired(prev => ({ ...prev, [callId]: false }))}
-                      className="mr-2 accent-[#FF2E46]"
+                      className="mr-2 accent-brand"
                     />
                     NO DC
                   </label>
@@ -767,18 +768,18 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
               
               {dcRequired[callId] && (
                 <div className="mb-4">
-                  <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">DC Remark (optional)</label>
-                  <textarea
+                  <label className="block text-xs font-medium text-charcoal mb-1">DC Remark (optional)</label>
+                  <textarea aria-label="Add items or notes for delivery charges..."
                     value={dcRemark[callId] || ''}
                     onChange={(e) => setDcRemark(prev => ({ ...prev, [callId]: e.target.value }))}
-                    className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46]"
+                    className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand"
                     rows="3"
                     placeholder="Add items or notes for delivery charges..."
                   />
                 </div>
               )}
               
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -787,26 +788,26 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                     setDcRemark(prev => ({ ...prev, [callId]: '' }));
                   }}
                   disabled={isCompleting[callId]}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Back
                 </button>
                 <button
                   onClick={() => handleComplete(parseInt(callId))}
                   disabled={isCompleting[callId]}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isCompleting[callId] ? 'Processing...' : 'Complete'}
                 </button>
               </div>
             </div>
-          </div>
+          </Dialog>
         );
       })}
 
       {/* Call Detail Modal */}
       {selectedCall && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={() => setSelectedCall(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={detailModalRef} className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-900">Call Details</h2>
@@ -949,7 +950,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
               </div>
             )}
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

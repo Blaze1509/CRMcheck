@@ -141,7 +141,9 @@ async def main():
             print(json.dumps({'test':'on-demand Excel export workbook and desktop/mobile view isolation','passed':True,'rows_exported':100,'desktop_rows':100,'mobile_table_rows':0}))
             for route in ['/orders','/carry-in-service','/settings/brands','/settings/locations','/settings/categories','/dc','/']:
                 if route.startswith('/settings/'):
-                    await page.get_by_role('button',name='Settings',exact=True).first.click()
+                    settings_toggle = page.get_by_role('button',name='Settings',exact=True).first
+                    if await settings_toggle.get_attribute('aria-expanded') != 'true':
+                        await settings_toggle.click()
                 await page.locator('a[href="'+route+'"]').first.click()
                 await page.wait_for_url(base+route)
                 await page.wait_for_timeout(100)

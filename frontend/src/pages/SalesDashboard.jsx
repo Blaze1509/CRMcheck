@@ -265,12 +265,12 @@ const SalesDashboard = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <div className="crm-page ">
       {/* Top Header & Actions */}
-      <div ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 pb-6 border-b border-gray-200">
+      <div ref={headerRef} className="crm-page-header flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 pb-6 border-b border-gray-200">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold text-[#FF2E46] uppercase tracking-wider bg-[#FFE8EB] px-2.5 py-0.5 rounded-md border border-[#FF2E46]/15">
+            <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
               Sales &amp; Dealer Network
             </span>
           </div>
@@ -298,7 +298,7 @@ const SalesDashboard = () => {
 
           <button
             onClick={() => setShowShareModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-[#2C2C2C]/5 hover:bg-[#2C2C2C]/10 text-[#2C2C2C] border border-[#2C2C2C]/20 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-charcoal/5 hover:bg-charcoal/10 text-charcoal border border-charcoal/20 shadow-xs transition-colors"
           >
             <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -308,7 +308,7 @@ const SalesDashboard = () => {
 
           <button
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-[#FF2E46] bg-[#FF2E46]/10 hover:bg-[#FF2E46]/20 border border-[#FF2E46]/25 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-brand bg-brand/10 hover:bg-brand/20 border border-brand/25 shadow-xs transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -320,31 +320,31 @@ const SalesDashboard = () => {
 
       {/* Enterprise Metric Cards */}
       <div ref={statsRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
           <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Entries</p>
           <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={stats.totalEntries} /></p>
           <p className="text-[11px] text-gray-400 mt-0.5">Directory records</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
           <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Visits</p>
           <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={stats.totalVisits} /></p>
           <p className="text-[11px] text-gray-400 mt-0.5">Physical visits logged</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
           <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Calls</p>
           <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={stats.totalCalls} /></p>
           <p className="text-[11px] text-gray-400 mt-0.5">Calls connected</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs border-l-4 border-l-amber-500">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-amber-500">
           <p className="text-xs font-medium uppercase tracking-wider text-amber-700">Filtered Visits</p>
           <p className="text-2xl font-bold text-amber-600 mt-2"><AnimatedCounter value={stats.filteredVisits} /></p>
           <p className="text-[11px] text-amber-600/70 mt-0.5">In active filter</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs border-l-4 border-l-emerald-500">
+        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-emerald-500">
           <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">Filtered Calls</p>
           <p className="text-2xl font-bold text-emerald-600 mt-2"><AnimatedCounter value={stats.filteredCalls} /></p>
           <p className="text-[11px] text-emerald-600/70 mt-0.5">In active filter</p>
@@ -352,7 +352,7 @@ const SalesDashboard = () => {
       </div>
 
       {/* Search & Filters */}
-      <div className="mb-6 bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+      <div className="crm-panel mb-6 bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden">
         {/* Header */}
         <div className="bg-gray-50/75 border-b border-gray-200 px-5 py-3 flex items-center justify-between">
           <h2 className="text-gray-900 font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5">
@@ -384,10 +384,10 @@ const SalesDashboard = () => {
             {/* ── Card 1: Search ── */}
             <div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
               <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Search</p>
-              <select
+              <select aria-label="Firm Name"
                 value={filterField}
                 onChange={(e) => { setFilterField(e.target.value); setSearchQuery(''); setHighlightedIndex(-1); }}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
               >
                 <option value="firmName">Firm Name</option>
                 <option value="anyName">Any Name (All Contacts)</option>
@@ -428,7 +428,7 @@ const SalesDashboard = () => {
                     else if (e.key === 'Tab' && filteredOptions.length === 1) { e.preventDefault(); setSearchQuery(filteredOptions[0]); setShowDropdown(false); setHighlightedIndex(-1); }
                     else if (e.key === 'Escape') { setShowDropdown(false); setHighlightedIndex(-1); }
                   }}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                 />
                 {searchQuery && (
                   <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm font-bold">×</button>
@@ -442,7 +442,7 @@ const SalesDashboard = () => {
                         key={index}
                         onMouseDown={(e) => { e.preventDefault(); setSearchQuery(option); setShowDropdown(false); setHighlightedIndex(-1); }}
                         onMouseEnter={() => setHighlightedIndex(index)}
-                        className={`px-3 py-1.5 cursor-pointer text-xs text-gray-700 border-b border-gray-100 last:border-b-0 ${index === highlightedIndex ? 'bg-[#FFE8EB] text-[#FF2E46] font-medium' : 'hover:bg-gray-50'}`}
+                        className={`px-3 py-1.5 cursor-pointer text-xs text-gray-700 border-b border-gray-100 last:border-b-0 ${index === highlightedIndex ? 'bg-brand-light text-brand font-medium' : 'hover:bg-gray-50'}`}
                       >
                         {option}
                       </div>
@@ -456,10 +456,10 @@ const SalesDashboard = () => {
             <div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
               <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Location</p>
               <div>
-                <select
+                <select aria-label="All Cities"
                   value={cityFilter}
                   onChange={(e) => { setCityFilter(e.target.value); if (e.target.value === 'ALL') setAreaFilter('ALL'); }}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                 >
                   <option value="ALL">All Cities</option>
                   {uniqueCities.map((city, i) => <option key={i} value={city}>{city}</option>)}
@@ -470,7 +470,7 @@ const SalesDashboard = () => {
                   value={areaFilter}
                   onChange={(e) => setAreaFilter(e.target.value)}
                   disabled={cityFilter === 'ALL'}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
                   <option value="ALL">{cityFilter === 'ALL' ? 'Select city first' : 'All Areas'}</option>
                   {uniqueAreas.map((area, i) => <option key={i} value={area}>{area}</option>)}
@@ -482,19 +482,19 @@ const SalesDashboard = () => {
             {(user?.role === 'HOST' || user?.role === 'SALES_ADMIN') ? (
               <div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
                 <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Representative</p>
-                <select
+                <select aria-label="All Sales Executives"
                   value={salesExecutiveFilter}
                   onChange={(e) => setSalesExecutiveFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                 >
                   <option value="ALL">All Sales Executives</option>
                   {salesExecutives.map((ex, i) => <option key={i} value={ex}>{ex}</option>)}
                 </select>
                 <div>
-                  <select
+                  <select aria-label="All Activities"
                     value={entryFilter}
                     onChange={(e) => setEntryFilter(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                   >
                     <option value="ALL">All Activities</option>
                     <option value="CREATED_BY">Created By</option>
@@ -515,7 +515,7 @@ const SalesDashboard = () => {
                   type="date"
                   value={dateRange.startDate}
                   onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                 />
               </div>
               <div>
@@ -523,7 +523,7 @@ const SalesDashboard = () => {
                   type="date"
                   value={dateRange.endDate}
                   onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/15 focus:border-[#FF2E46] bg-white text-gray-800"
+                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
                 />
               </div>
             </div>

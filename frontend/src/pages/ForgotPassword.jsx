@@ -125,15 +125,15 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="crm-auth max-w-2xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <span className="inline-block text-[#FF2E46] text-xs font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-0.5 rounded-md mb-2 border border-[#FF2E46]/20">
+          <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
             HOST SECURITY
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2C2C] tracking-tight">Reset Secret Key</h1>
-          <p className="text-[#666666] text-sm mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">Reset Secret Key</h1>
+          <p className="text-charcoal-muted text-sm mt-1">
             {step === 1 && 'Verify your account email to initiate secret key recovery'}
             {step === 2 && 'Enter the 6-digit OTP code sent to your email'}
             {step === 3 && 'Define your new HOST administrative secret password'}
@@ -141,7 +141,7 @@ const ForgotPassword = () => {
         </div>
         <button
           onClick={() => navigate('/')}
-          className="flex items-center gap-1.5 bg-white border border-[#E0E2E5] hover:bg-[#F0F2F5] text-[#2C2C2C] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+          className="flex items-center gap-1.5 bg-white border border-stroke hover:bg-canvas-alt text-charcoal px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -151,58 +151,58 @@ const ForgotPassword = () => {
       </div>
 
       {/* Progress indicator */}
-      <div className="mb-6 bg-white p-4 rounded-xl border border-[#E0E2E5] shadow-xs">
+      <div className="crm-panel mb-6 bg-white p-4 rounded-lg border border-stroke shadow-xs">
         <div className="flex items-center justify-center space-x-3 sm:space-x-6">
           <div className="flex flex-col items-center">
             <div className={`flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold ${
-              step >= 1 ? 'bg-[#FF2E46] text-white shadow-xs' : 'bg-[#F0F2F5] text-[#666666]'
+              step >= 1 ? 'bg-brand text-white shadow-xs' : 'bg-canvas-alt text-charcoal-muted'
             }`}>
               1
             </div>
-            <span className="text-[11px] font-bold uppercase text-[#666666] mt-1">Email</span>
+            <span className="text-[11px] font-bold uppercase text-charcoal-muted mt-1">Email</span>
           </div>
-          <div className={`h-0.5 w-12 sm:w-20 ${step >= 2 ? 'bg-[#FF2E46]' : 'bg-[#E0E2E5]'}`}></div>
+          <div className={`h-0.5 w-12 sm:w-20 ${step >= 2 ? 'bg-brand' : 'bg-stroke'}`}></div>
           <div className="flex flex-col items-center">
             <div className={`flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold ${
-              step >= 2 ? 'bg-[#FF2E46] text-white shadow-xs' : 'bg-[#F0F2F5] text-[#666666]'
+              step >= 2 ? 'bg-brand text-white shadow-xs' : 'bg-canvas-alt text-charcoal-muted'
             }`}>
               2
             </div>
-            <span className="text-[11px] font-bold uppercase text-[#666666] mt-1">Verify OTP</span>
+            <span className="text-[11px] font-bold uppercase text-charcoal-muted mt-1">Verify OTP</span>
           </div>
-          <div className={`h-0.5 w-12 sm:w-20 ${step >= 3 ? 'bg-[#FF2E46]' : 'bg-[#E0E2E5]'}`}></div>
+          <div className={`h-0.5 w-12 sm:w-20 ${step >= 3 ? 'bg-brand' : 'bg-stroke'}`}></div>
           <div className="flex flex-col items-center">
             <div className={`flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold ${
-              step >= 3 ? 'bg-[#FF2E46] text-white shadow-xs' : 'bg-[#F0F2F5] text-[#666666]'
+              step >= 3 ? 'bg-brand text-white shadow-xs' : 'bg-canvas-alt text-charcoal-muted'
             }`}>
               3
             </div>
-            <span className="text-[11px] font-bold uppercase text-[#666666] mt-1">New Key</span>
+            <span className="text-[11px] font-bold uppercase text-charcoal-muted mt-1">New Key</span>
           </div>
         </div>
       </div>
 
       {/* Main card */}
-      <div className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] p-6 sm:p-7">
+      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-6 sm:p-7">
         {step === 1 && (
           <form className="space-y-4" onSubmit={handleSendOTP}>
             <div>
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Registered Email <span className="text-[#FF2E46]">*</span></label>
-              <input
+              <label htmlFor="field-forgotpassword-7328" className="block text-xs font-medium text-charcoal mb-1.5">Registered Email <span className="text-brand">*</span></label>
+              <input  id="field-forgotpassword-7328"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                className="w-full px-3.5 py-2.5 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 placeholder="name@deep-infotech.com"
                 required
                 autoFocus
               />
-              <p className="text-xs text-[#666666] mt-1">We will send a 6-digit verification code to this address</p>
+              <p className="text-xs text-charcoal-muted mt-1">We will send a 6-digit verification code to this address</p>
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-[#FF2E46] hover:bg-[#E02038] text-white font-semibold rounded-lg shadow-xs focus:outline-none disabled:opacity-50 transition-colors text-xs uppercase tracking-wider"
+              className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs focus:outline-none disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Sending OTP Code...' : 'Send OTP Code'}
             </button>
@@ -212,27 +212,27 @@ const ForgotPassword = () => {
         {step === 2 && (
           <form className="space-y-4" onSubmit={handleVerifyOTP}>
             <div>
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Enter 6-Digit OTP <span className="text-[#FF2E46]">*</span></label>
-              <input
+              <label htmlFor="field-forgotpassword-8623" className="block text-xs font-medium text-charcoal mb-1.5">Enter 6-Digit OTP <span className="text-brand">*</span></label>
+              <input  id="field-forgotpassword-8623"
                 type="text"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-[#E0E2E5] rounded-lg text-center text-xl font-bold tracking-widest text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                className="w-full px-4 py-2.5 bg-white border border-stroke rounded-lg text-center text-xl font-bold tracking-widest text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 placeholder="000000"
                 maxLength={6}
                 required
                 autoFocus
               />
-              <p className="text-xs text-[#666666] mt-2 text-center">
-                OTP sent to <span className="font-bold text-[#2C2C2C]">{email}</span>
+              <p className="text-xs text-charcoal-muted mt-2 text-center">
+                OTP sent to <span className="font-bold text-charcoal">{email}</span>
               </p>
               {timeLeft > 0 && (
-                <p className="text-xs text-[#FF2E46] mt-1 text-center font-semibold">
+                <p className="text-xs text-brand mt-1 text-center font-semibold">
                   Expires in: {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
                 </p>
               )}
               {timeLeft === 0 && (
-                <p className="text-xs text-[#FF2E46] mt-1 text-center font-semibold">
+                <p className="text-xs text-brand mt-1 text-center font-semibold">
                   OTP expired. Please request a new code.
                 </p>
               )}
@@ -240,7 +240,7 @@ const ForgotPassword = () => {
             <button
               type="submit"
               disabled={isLoading || timeLeft === 0}
-              className="w-full py-2.5 px-4 bg-[#FF2E46] hover:bg-[#E02038] text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs uppercase tracking-wider"
+              className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Verifying...' : 'Verify Code'}
             </button>
@@ -249,14 +249,14 @@ const ForgotPassword = () => {
                 type="button"
                 onClick={handleResendOTP}
                 disabled={isLoading}
-                className="text-[#FF2E46] hover:underline font-semibold"
+                className="text-brand hover:underline font-semibold"
               >
                 Resend OTP
               </button>
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="text-[#666666] hover:text-[#2C2C2C] underline"
+                className="text-charcoal-muted hover:text-charcoal underline"
               >
                 Change Email
               </button>
@@ -267,13 +267,13 @@ const ForgotPassword = () => {
         {step === 3 && (
           <form className="space-y-4" onSubmit={handleResetPassword}>
             <div>
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">New Secret Password <span className="text-[#FF2E46]">*</span></label>
+              <label className="block text-xs font-medium text-charcoal mb-1.5">New Secret Password <span className="text-brand">*</span></label>
               <div className="relative">
-                <input
+                <input aria-label="Minimum 6 characters"
                   type={showNewPassword ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 pr-12 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2.5 pr-12 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   placeholder="Minimum 6 characters"
                   required
                   autoFocus
@@ -281,27 +281,27 @@ const ForgotPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-[#666666] hover:text-[#2C2C2C] font-semibold"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-charcoal-muted hover:text-charcoal font-semibold"
                 >
                   {showNewPassword ? "Hide" : "Show"}
                 </button>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Confirm New Secret Password <span className="text-[#FF2E46]">*</span></label>
+              <label className="block text-xs font-medium text-charcoal mb-1.5">Confirm New Secret Password <span className="text-brand">*</span></label>
               <div className="relative">
-                <input
+                <input aria-label="Re-enter new secret password"
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 pr-12 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2.5 pr-12 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   placeholder="Re-enter new secret password"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-[#666666] hover:text-[#2C2C2C] font-semibold"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-charcoal-muted hover:text-charcoal font-semibold"
                 >
                   {showConfirmPassword ? "Hide" : "Show"}
                 </button>
@@ -310,7 +310,7 @@ const ForgotPassword = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-[#FF2E46] hover:bg-[#E02038] text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs uppercase tracking-wider"
+              className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Updating...' : 'Update Secret Key'}
             </button>

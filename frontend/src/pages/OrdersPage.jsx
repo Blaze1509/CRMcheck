@@ -1,3 +1,4 @@
+import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef } from 'react';
@@ -210,10 +211,10 @@ const OrdersPage = () => {
   };
 
   const getSortIcon = (key) => {
-    if (sortConfig.key !== key) return '↕️';
+    if (sortConfig.key !== key) return '↕';
     if (sortConfig.direction === 'asc') return '↑';
     if (sortConfig.direction === 'desc') return '↓';
-    return '↕️';
+    return '↕';
   };
 
   const uniqueCreators = [...new Set(orders.map(o => o.createdBy))].sort();
@@ -261,17 +262,17 @@ const OrdersPage = () => {
   }, [loading, sortedOrders.length, statusFilter]);
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-4 py-2">
+    <div className="crm-page ">
       {/* Header */}
-      <div ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-xl border border-[#E0E2E5] shadow-xs">
+      <div ref={headerRef} className="crm-page-header crm-panel flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FF2E46] bg-[#FFE8EB] px-2.5 py-1 rounded-md mb-2">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-1 rounded-md mb-2">
             Operations &bull; Order Fulfillment
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2C2C2C]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">
             Orders &amp; Dispatch
           </h1>
-          <p className="text-sm text-[#666666] mt-1">
+          <p className="text-sm text-charcoal-muted mt-1">
             Track customer purchase orders, manage billing, and update dispatch logistics.
           </p>
         </div>
@@ -283,10 +284,10 @@ const OrdersPage = () => {
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition-all ${
                 isExporting
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                  : 'bg-white border-[#E0E2E5] text-[#2C2C2C] hover:border-[#FF2E46] hover:text-[#FF2E46] hover:bg-[#FFE8EB]/20 shadow-xs'
+                  : 'bg-white border-stroke text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs'
               }`}
             >
-              <svg className="w-4 h-4 text-[#FF2E46]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               {isExporting ? 'Exporting...' : 'Export Excel'}
@@ -295,9 +296,9 @@ const OrdersPage = () => {
           {!isReadOnly && (
             <button
               onClick={() => setShowShareModal(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white shadow-xs transition-all"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-charcoal hover:bg-charcoal-dark text-white shadow-xs transition-all"
             >
-              <svg className="w-4 h-4 text-[#FF2E46]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
               </svg>
               Share Intake
@@ -306,7 +307,7 @@ const OrdersPage = () => {
           {!isReadOnly && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-white bg-[#FF2E46] hover:bg-[#FF5A71] shadow-xs hover:shadow-sm transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-white bg-brand hover:bg-brand-hover shadow-xs hover:shadow-sm transition-all"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -319,52 +320,52 @@ const OrdersPage = () => {
 
       {/* Stats */}
       <div ref={statsRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-[#2C2C2C]"><AnimatedCounter value={stats.total} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">Total</p>
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
+          <p className="text-2xl font-extrabold text-charcoal"><AnimatedCounter value={stats.total} /></p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Total</p>
         </div>
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-[#FF2E46]"><AnimatedCounter value={stats.pending} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">Pending</p>
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
+          <p className="text-2xl font-extrabold text-brand"><AnimatedCounter value={stats.pending} /></p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Pending</p>
         </div>
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
           <p className="text-2xl font-extrabold text-amber-600"><AnimatedCounter value={stats.onHold} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">On Hold</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">On Hold</p>
         </div>
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-[#2C2C2C]"><AnimatedCounter value={stats.billed} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">Billed</p>
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
+          <p className="text-2xl font-extrabold text-charcoal"><AnimatedCounter value={stats.billed} /></p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Billed</p>
         </div>
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
           <p className="text-2xl font-extrabold text-emerald-600"><AnimatedCounter value={stats.completed} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">Transported</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Transported</p>
         </div>
-        <div className="bg-white border border-[#E0E2E5] rounded-xl p-3.5 text-center shadow-xs">
+        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
           <p className="text-2xl font-extrabold text-red-600"><AnimatedCounter value={stats.cancelled} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#666666] mt-1">Cancelled</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Cancelled</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] p-4 sm:p-5 mb-6 space-y-3.5">
+      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-4 sm:p-5 mb-6 space-y-3.5">
         {/* Search + Created By + Date Range */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-1">
-            <input
+            <input aria-label="Search orders..."
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search orders..."
-              className="w-full px-3.5 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm bg-[#F8F9FA] focus:bg-white focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] text-[#2C2C2C] transition-all"
+              className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm bg-canvas focus:bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
             />
           </div>
 
           {canSeeAll && (
             <div>
-              <select
+              <select aria-label="All Users"
                 value={createdByFilter}
                 onChange={e => setCreatedByFilter(e.target.value)}
-                className="w-full px-3.5 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] bg-white text-[#2C2C2C]"
+                className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
               >
                 <option value="ALL">All Users</option>
                 {uniqueCreators.map(c => <option key={c} value={c}>{c}</option>)}
@@ -377,21 +378,21 @@ const OrdersPage = () => {
               type="date"
               value={dateRange.startDate}
               onChange={e => setDateRange(p => ({ ...p, startDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] bg-white text-[#2C2C2C]"
+              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
             />
-            <span className="text-[#666666] text-xs font-medium">to</span>
+            <span className="text-charcoal-muted text-xs font-medium">to</span>
             <input
               type="date"
               value={dateRange.endDate}
               onChange={e => setDateRange(p => ({ ...p, endDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-[#FF2E46]/20 focus:border-[#FF2E46] bg-white text-[#2C2C2C]"
+              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
             />
           </div>
         </div>
 
         {/* Status buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#F0F2F5]">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#666666] mr-1">Status:</span>
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-canvas-alt">
+          <span className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mr-1">Status:</span>
           {STATUS_BUTTONS.map(({ value, label }) => {
             const active = statusFilter === value;
             return (
@@ -400,8 +401,8 @@ const OrdersPage = () => {
                 onClick={() => setStatusFilter(value)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-[#FF2E46] text-white shadow-xs'
-                    : 'bg-[#F8F9FA] text-[#666666] border border-[#E0E2E5] hover:border-[#FF2E46] hover:text-[#FF2E46]'
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'bg-canvas text-charcoal-muted border border-stroke hover:border-brand hover:text-brand'
                 }`}
               >
                 {label}
@@ -409,7 +410,7 @@ const OrdersPage = () => {
             );
           })}
           {hasFilters && (
-            <button onClick={clearFilters} className="ml-auto text-xs text-[#FF2E46] hover:underline font-bold">
+            <button onClick={clearFilters} className="ml-auto text-xs text-brand hover:underline font-bold">
               Reset Filters
             </button>
           )}
@@ -419,69 +420,69 @@ const OrdersPage = () => {
       {/* Desktop Table */}
       <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block">
         {loading ? (
-          <div className="text-center py-16 bg-white rounded-xl border border-[#E0E2E5]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FF2E46] mx-auto mb-3"></div>
-            <p className="text-[#666666] font-medium text-sm">Loading orders...</p>
+          <div className="crm-panel text-center py-16 bg-white rounded-lg border border-stroke">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
+            <p className="text-charcoal-muted font-medium text-sm">Loading orders...</p>
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-xl border border-[#E0E2E5]">
-            <p className="text-[#666666] font-semibold text-sm">No orders found</p>
+          <div className="crm-panel text-center py-16 bg-white rounded-lg border border-stroke">
+            <p className="text-charcoal-muted font-semibold text-sm">No orders found</p>
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
+          <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#E0E2E5]">
-                <thead className="bg-[#2C2C2C]">
+              <table className="crm-table min-w-full divide-y divide-stroke">
+                <thead className="bg-canvas-alt">
                   <tr>
-                    <th className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider w-10 border-r border-[#3D3D3D]">#</th>
-                    <th onClick={() => handleSort('firm')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold w-10 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "firm" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('firm')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Firm {getSortIcon('firm')}</div>
                     </th>
                     {user?.role === 'HOST' && (
-                      <th className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider whitespace-nowrap border-r border-[#3D3D3D]">Brand</th>
+                      <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Brand</th>
                     )}
-                    <th onClick={() => handleSort('remark')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "remark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('remark')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Order Remark {getSortIcon('remark')}</div>
                     </th>
-                    <th onClick={() => handleSort('calledBy')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "calledBy" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('calledBy')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Called By {getSortIcon('calledBy')}</div>
                     </th>
-                    <th className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider whitespace-nowrap border-r border-[#3D3D3D]">Dispatch From</th>
-                    <th onClick={() => handleSort('status')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Dispatch From</th>
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Status {getSortIcon('status')}</div>
                     </th>
-                    <th onClick={() => handleSort('createdBy')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "createdBy" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('createdBy')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Created By {getSortIcon('createdBy')}</div>
                     </th>
-                    <th onClick={() => handleSort('date')} className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] transition-colors whitespace-nowrap border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
                       <div className="flex items-center gap-1">Created At {getSortIcon('date')}</div>
                     </th>
-                    <th className="px-3.5 py-3 text-left text-xs font-bold text-white uppercase tracking-wider whitespace-nowrap">Actions</th>
+                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
                   </tr>
                 </thead>
-                <tbody ref={tbodyRef} className="bg-white divide-y divide-[#F0F2F5]">
+                <tbody ref={tbodyRef} className="bg-white divide-y divide-canvas-alt">
                   {sortedOrders.map((order, index) => {
                     return (
                     <React.Fragment key={order.id}>
                       <tr
-                      className={`cursor-pointer hover:bg-[#F8F9FA] transition-colors align-top ${order.status === 'CANCELLED' ? 'opacity-70 bg-gray-50/50' : ''}`}
+                      className={`cursor-pointer hover:bg-canvas transition-colors align-top ${order.status === 'CANCELLED' ? 'opacity-70 bg-gray-50/50' : ''}`}
                       onClick={() => openDetail(order)}
                     >
-                        <td className="px-3.5 py-3.5 text-xs font-medium text-gray-500">{index + 1}</td>
-                        <td className="px-3.5 py-3.5">
-                          <p className={`font-semibold text-xs sm:text-sm text-[#2C2C2C] ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
-                          <p className="text-xs text-[#666666] mt-0.5">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
+                        <td className="px-3.5 py-2.5 text-xs font-medium text-gray-500">{index + 1}</td>
+                        <td className="px-3.5 py-2.5">
+                          <p className={`font-semibold text-xs sm:text-sm text-charcoal ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
+                          <p className="text-xs text-charcoal-muted mt-0.5">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
                         </td>
                         {user?.role === 'HOST' && (
-                          <td className="px-3.5 py-3.5 text-xs font-semibold text-[#FF2E46] whitespace-nowrap">
+                          <td className="px-3.5 py-2.5 text-xs font-semibold text-brand whitespace-nowrap">
                             {order.brandName || '—'}
                           </td>
                         )}
-                        <td className="px-3.5 py-3.5 text-xs sm:text-sm text-[#2C2C2C] max-w-[200px]">
+                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal max-w-[200px]">
                           <RemarkSummary remark={order.orderRemark} />
                         </td>
-                        <td className="px-3.5 py-3.5 text-xs sm:text-sm text-[#666666] whitespace-nowrap">{order.calledBy || '—'}</td>
-                        <td className="px-3.5 py-3.5">
+                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal-muted whitespace-nowrap">{order.calledBy || '—'}</td>
+                        <td className="px-3.5 py-2.5">
                           {order.dispatchFrom ? (
                             <div className="flex flex-wrap gap-1">
                               {order.dispatchFrom.split(',').map(loc => (
@@ -492,7 +493,7 @@ const OrdersPage = () => {
                             </div>
                           ) : <span className="text-gray-400 text-xs">—</span>}
                         </td>
-                        <td className="px-3.5 py-3.5">
+                        <td className="px-3.5 py-2.5">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
                             order.status === 'PENDING' ? 'bg-gray-100 text-gray-700 border-gray-200' :
                             order.status === 'ON_HOLD' ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -503,11 +504,11 @@ const OrdersPage = () => {
                             {STATUS_LABEL[order.status] || order.status.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-3.5 py-3.5 text-xs sm:text-sm text-[#666666] whitespace-nowrap">{order.createdBy}</td>
-                        <td className="px-3.5 py-3.5 text-xs text-[#666666] whitespace-nowrap">
+                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal-muted whitespace-nowrap">{order.createdBy}</td>
+                        <td className="px-3.5 py-2.5 text-xs text-charcoal-muted whitespace-nowrap">
                           <div>{formatDate(order.createdAt)}</div>
                         </td>
-                        <td className="px-3.5 py-3.5">
+                        <td className="px-3.5 py-2.5">
                           <ActionButtons
                             order={order}
                             canAction={canAction}
@@ -536,25 +537,25 @@ const OrdersPage = () => {
       {/* Mobile Cards */}
       <ResponsiveView breakpoint={1280}><div className="xl:hidden space-y-3">
         {loading ? (
-          <div className="text-center py-12 bg-white rounded-xl border border-[#E0E2E5]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FF2E46] mx-auto mb-3"></div>
-            <p className="text-[#666666] text-sm">Loading orders...</p>
+          <div className="crm-panel text-center py-12 bg-white rounded-lg border border-stroke">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
+            <p className="text-charcoal-muted text-sm">Loading orders...</p>
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl border border-[#E0E2E5]">
-            <p className="text-[#666666] text-sm font-medium">No orders found</p>
+          <div className="crm-panel text-center py-12 bg-white rounded-lg border border-stroke">
+            <p className="text-charcoal-muted text-sm font-medium">No orders found</p>
           </div>
         ) : (
           filteredOrders.map(order => (
             <div
               key={order.id}
               onClick={() => openDetail(order)}
-              className={`cursor-pointer bg-white rounded-xl border p-4 ${order.status === 'CANCELLED' ? 'opacity-70 border-red-200 bg-red-50/20' : 'border-[#E0E2E5]'} hover:border-[#FF2E46]/40 shadow-xs transition`}
+              className={`cursor-pointer bg-white rounded-lg border p-4 ${order.status === 'CANCELLED' ? 'opacity-70 border-red-200 bg-red-50/20' : 'border-stroke'} hover:border-brand/40 shadow-xs transition`}
             >
               <div className="flex justify-between items-start mb-2">
                 <div>
-                  <p className={`font-bold text-sm text-[#2C2C2C] ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
-                  <p className="text-xs text-[#666666]">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
+                  <p className={`font-bold text-sm text-charcoal ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
+                  <p className="text-xs text-charcoal-muted">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
                 </div>
                 <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
                   order.status === 'PENDING' ? 'bg-gray-100 text-gray-700 border-gray-200' :
@@ -567,9 +568,9 @@ const OrdersPage = () => {
                 </span>
               </div>
 
-              <div className="mb-1.5"><span className="font-semibold text-[#666666] text-xs">Remark: </span><RemarkSummary remark={order.orderRemark} /></div>
-              {order.brandName && user?.role === 'HOST' && <p className="text-xs text-[#FF2E46] font-semibold mb-1">Brand: {order.brandName}</p>}
-              {order.calledBy && <p className="text-xs text-[#666666] mb-1">Called by: {order.calledBy}</p>}
+              <div className="mb-1.5"><span className="font-semibold text-charcoal-muted text-xs">Remark: </span><RemarkSummary remark={order.orderRemark} /></div>
+              {order.brandName && user?.role === 'HOST' && <p className="text-xs text-brand font-semibold mb-1">Brand: {order.brandName}</p>}
+              {order.calledBy && <p className="text-xs text-charcoal-muted mb-1">Called by: {order.calledBy}</p>}
               {order.dispatchFrom && (
                 <div className="flex flex-wrap gap-1 mb-2">
                   {order.dispatchFrom.split(',').map(loc => (
@@ -579,7 +580,7 @@ const OrdersPage = () => {
                   ))}
                 </div>
               )}
-              <p className="text-xs text-[#666666] mb-3">By {order.createdBy} · {formatDate(order.createdAt)}</p>
+              <p className="text-xs text-charcoal-muted mb-3">By {order.createdBy} · {formatDate(order.createdAt)}</p>
 
               <ActionButtons
                 order={order}
@@ -600,19 +601,19 @@ const OrdersPage = () => {
       </div></ResponsiveView>
 
       {confirmCancel && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-lg border border-[#E0E2E5]">
-            <h3 className="text-base font-bold text-[#2C2C2C] mb-1.5">Cancel Order?</h3>
-            <p className="text-xs sm:text-sm text-[#666666] mb-1">Firm: <strong className="text-[#2C2C2C]">{confirmCancel.salesEntry?.firmName}</strong></p>
-            <p className="text-xs text-[#666666] mb-5">The order will be marked as cancelled and remain visible in records.</p>
+        <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="crm-panel bg-white rounded-lg p-6 max-w-sm w-full shadow-lg border border-stroke">
+            <h3 className="text-base font-bold text-charcoal mb-1.5">Cancel Order?</h3>
+            <p className="text-xs sm:text-sm text-charcoal-muted mb-1">Firm: <strong className="text-charcoal">{confirmCancel.salesEntry?.firmName}</strong></p>
+            <p className="text-xs text-charcoal-muted mb-5">The order will be marked as cancelled and remain visible in records.</p>
             <div className="flex gap-2.5">
-              <button onClick={() => setConfirmCancel(null)} disabled={isCancelling} className="flex-1 py-2 bg-gray-100 text-[#2C2C2C] rounded-lg hover:bg-gray-200 text-xs sm:text-sm font-semibold transition-colors">Go Back</button>
-              <button onClick={() => handleCancel(confirmCancel)} disabled={isCancelling} className="flex-1 py-2 bg-[#FF2E46] text-white rounded-lg hover:bg-[#FF5A71] disabled:opacity-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+              <button onClick={() => setConfirmCancel(null)} disabled={isCancelling} className="flex-1 py-2 bg-gray-100 text-charcoal rounded-lg hover:bg-gray-200 text-xs sm:text-sm font-semibold transition-colors">Go Back</button>
+              <button onClick={() => handleCancel(confirmCancel)} disabled={isCancelling} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
                 {isCancelling ? 'Cancelling...' : 'Yes, Cancel'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showAddModal && <AddOrderModal onClose={() => setShowAddModal(false)} />}
@@ -645,9 +646,9 @@ const ActionButtons = ({ order, canAction, canCancel, onHold, onBill, onComplete
   const isBilled = status === 'BILLED';
 
   return (
-    <div className="flex flex-wrap sm:flex-col gap-1.5 min-w-[90px]">
+    <div className="crm-row-actions flex flex-wrap gap-1.5 min-w-[90px]">
       {isHost && (
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
+        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-charcoal rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
           Edit
         </button>
       )}

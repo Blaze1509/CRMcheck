@@ -1,3 +1,4 @@
+import colors from 'tailwindcss/colors';
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -7,34 +8,40 @@ export default {
   theme: {
     extend: {
       colors: {
+        gray: colors.slate,
         brand: {
-          DEFAULT: '#FF2E46',
-          hover: '#FF5A71',
-          light: '#FFE8EB',
-          dark: '#E02038',
-          accent: '#FF2E46',
+          DEFAULT: 'rgb(var(--crm-primary) / <alpha-value>)',
+          hover: 'rgb(var(--crm-primary-hover) / <alpha-value>)',
+          light: 'rgb(var(--crm-primary-soft) / <alpha-value>)',
+          dark: 'rgb(var(--crm-primary-dark) / <alpha-value>)',
+          accent: 'rgb(var(--crm-primary) / <alpha-value>)',
         },
         charcoal: {
-          DEFAULT: '#2C2C2C',
-          dark: '#1A1A1A',
-          light: '#4A4A4A',
-          muted: '#666666',
+          DEFAULT: 'rgb(var(--crm-text) / <alpha-value>)',
+          dark: 'rgb(var(--crm-sidebar) / <alpha-value>)',
+          light: 'rgb(51 65 85 / <alpha-value>)',
+          muted: 'rgb(var(--crm-muted) / <alpha-value>)',
         },
         canvas: {
-          DEFAULT: '#F8F9FA',
-          card: '#FFFFFF',
-          alt: '#F0F2F5',
+          DEFAULT: 'rgb(var(--crm-canvas) / <alpha-value>)',
+          card: 'rgb(var(--crm-surface) / <alpha-value>)',
+          alt: 'rgb(var(--crm-surface-muted) / <alpha-value>)',
         },
-        stroke: '#E0E2E5',
+        stroke: 'rgb(var(--crm-border) / <alpha-value>)',
       },
+      borderColor: { DEFAULT: 'rgb(var(--crm-border) / <alpha-value>)' },
       boxShadow: {
+        xs: 'var(--crm-shadow)',
         'brand-sm': '0 2px 8px rgba(0, 0, 0, 0.06)',
         'brand-md': '0 4px 16px rgba(0, 0, 0, 0.08)',
         'brand-lg': '0 8px 32px rgba(0, 0, 0, 0.1)',
-        'brand-glow': '0 4px 16px rgba(255, 46, 70, 0.25)',
+        'brand-glow': '0 4px 16px rgb(var(--crm-primary) / 0.15)',
       },
+      fontFamily: { sans: ['var(--crm-font)'] },
       borderRadius: {
-        'brand-card': '12px',
+        lg: 'var(--crm-radius)',
+        md: 'var(--crm-radius-sm)',
+        'brand-card': 'var(--crm-radius)',
         'brand-pill': '30px',
       },
       screens: {

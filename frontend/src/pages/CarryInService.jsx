@@ -1,3 +1,4 @@
+import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import useCarryInServiceStore from '../store/carryInServiceStore';
@@ -269,10 +270,10 @@ const CarryInService = () => {
   };
 
   const getSortIcon = (columnKey) => {
-    if (sortConfig.key !== columnKey) return '↕️';
+    if (sortConfig.key !== columnKey) return '↕';
     if (sortConfig.direction === 'asc') return '↑';
     if (sortConfig.direction === 'desc') return '↓';
-    return '↕️';
+    return '↕';
   };
 
   let filteredServices = services.filter(service => {
@@ -464,17 +465,17 @@ const CarryInService = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-6">
+    <div className="crm-page space-y-6">
       {/* Top Header & Action Controls */}
-      <div ref={headerRef} className="bg-white p-5 sm:p-6 rounded-xl border border-[#E0E2E5] shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div ref={headerRef} className="crm-page-header crm-panel bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FF2E46] bg-[#FFE8EB] px-2.5 py-0.5 rounded-md mb-2 border border-[#FF2E46]/20">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
             Workshop &bull; Hardware Service Desk
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2C2C2C]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">
             Carry-In Service
           </h1>
-          <p className="text-xs sm:text-sm text-[#666666] mt-1">
+          <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
             Manage bench repairs, intake diagnostics, parts replacement, and customer deliveries.
           </p>
         </div>
@@ -496,9 +497,9 @@ const CarryInService = () => {
             <button
               onClick={() => setShowExportModal(true)}
               disabled={isExporting}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-white border border-[#E0E2E5] text-[#2C2C2C] hover:border-[#FF2E46] hover:text-[#FF2E46] hover:bg-[#FFE8EB]/20 shadow-xs transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-white border border-stroke text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs transition-all disabled:opacity-50"
             >
-              <svg className="w-4 h-4 text-[#FF2E46]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               {isExporting ? 'Exporting...' : 'Export Excel'}
@@ -507,7 +508,7 @@ const CarryInService = () => {
 
           <button
             onClick={() => setShowShareServiceModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-[#2C2C2C]/5 hover:bg-[#2C2C2C]/10 text-[#2C2C2C] border border-[#2C2C2C]/20 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-charcoal/5 hover:bg-charcoal/10 text-charcoal border border-charcoal/20 shadow-xs transition-colors"
           >
             <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -517,7 +518,7 @@ const CarryInService = () => {
 
           <button
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-[#FF2E46] bg-[#FF2E46]/10 hover:bg-[#FF2E46]/20 border border-[#FF2E46]/25 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-brand bg-brand/10 hover:bg-brand/20 border border-brand/25 shadow-xs transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -529,23 +530,23 @@ const CarryInService = () => {
 
       {/* Enterprise Stats Cards Grid */}
       <div ref={statsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#E0E2E5] shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs">
+          <div className="crm-stat-card flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">All Services</span>
-            <div className="w-7 h-7 rounded-md bg-[#F8F9FA] text-[#2C2C2C] flex items-center justify-center">
+            <div className="crm-stat-card w-7 h-7 rounded-md bg-canvas text-charcoal flex items-center justify-center">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-[#2C2C2C] mt-2"><AnimatedCounter value={counts.ALL} /></p>
+          <p className="text-2xl sm:text-3xl font-bold text-charcoal mt-2"><AnimatedCounter value={counts.ALL} /></p>
           <p className="text-[11px] text-gray-500 mt-0.5">Total registered tickets</p>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#E0E2E5] shadow-xs border-l-4 border-l-amber-500">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-amber-500">
+          <div className="crm-stat-card flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">In Progress / Pending</span>
-            <div className="w-7 h-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="crm-stat-card w-7 h-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -555,10 +556,10 @@ const CarryInService = () => {
           <p className="text-[11px] text-amber-700/70 mt-0.5">Active under bench service</p>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#E0E2E5] shadow-xs border-l-4 border-l-blue-500">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-blue-500">
+          <div className="crm-stat-card flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Ready for Pickup</span>
-            <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="crm-stat-card w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
               </svg>
@@ -568,10 +569,10 @@ const CarryInService = () => {
           <p className="text-[11px] text-blue-700/70 mt-0.5">Completed, awaiting collection</p>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#E0E2E5] shadow-xs border-l-4 border-l-emerald-500">
-          <div className="flex items-center justify-between">
+        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-emerald-500">
+          <div className="crm-stat-card flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Delivered / Closed</span>
-            <div className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="crm-stat-card w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -583,23 +584,23 @@ const CarryInService = () => {
       </div>
 
       {/* Filter & Search Toolbar Card */}
-      <div className="bg-white p-4 sm:p-5 rounded-xl shadow-xs border border-[#E0E2E5] space-y-4">
+      <div className="crm-panel bg-white p-4 sm:p-5 rounded-lg shadow-xs border border-stroke space-y-4">
         {/* Date Filter Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#E0E2E5]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-stroke">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center">
+            <div className="w-6 h-6 rounded-md bg-brand-light text-brand flex items-center justify-center">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#2C2C2C]">Date Filtering</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-charcoal">Date Filtering</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
+            <select aria-label="Select Date Field"
               value={dateFilter.type}
               onChange={(e) => setDateFilter(prev => ({ ...prev, type: e.target.value }))}
-              className="px-3 py-1.5 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-[#FF2E46] focus:border-[#FF2E46] bg-white text-gray-800"
+              className="px-3 py-1.5 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-brand focus:border-brand bg-white text-gray-800"
             >
               <option value="">Select Date Field</option>
               <option value="createdAt">Created Date</option>
@@ -611,7 +612,7 @@ const CarryInService = () => {
               type="date"
               value={dateFilter.start}
               onChange={(e) => setDateFilter(prev => ({ ...prev, start: e.target.value }))}
-              className="px-3 py-1.5 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-[#FF2E46] focus:border-[#FF2E46] bg-white text-gray-800 disabled:bg-gray-50"
+              className="px-3 py-1.5 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-brand focus:border-brand bg-white text-gray-800 disabled:bg-gray-50"
               disabled={!dateFilter.type}
             />
 
@@ -621,14 +622,14 @@ const CarryInService = () => {
               type="date"
               value={dateFilter.end}
               onChange={(e) => setDateFilter(prev => ({ ...prev, end: e.target.value }))}
-              className="px-3 py-1.5 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-[#FF2E46] focus:border-[#FF2E46] bg-white text-gray-800 disabled:bg-gray-50"
+              className="px-3 py-1.5 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-1 focus:ring-brand focus:border-brand bg-white text-gray-800 disabled:bg-gray-50"
               disabled={!dateFilter.type}
             />
 
             <button
               onClick={applyDateFilter}
               disabled={!dateFilter.type || !dateFilter.start || !dateFilter.end}
-              className="px-4 py-1.5 bg-[#FF2E46] hover:bg-[#FF5A71] text-white rounded-lg text-xs sm:text-sm font-semibold transition-all shadow-xs disabled:cursor-not-allowed"
+              className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs sm:text-sm font-semibold transition-all shadow-xs disabled:cursor-not-allowed"
             >
               Apply
             </button>
@@ -636,7 +637,7 @@ const CarryInService = () => {
             {appliedDateFilter.type && (
               <button
                 onClick={clearDateFilter}
-                className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+                className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-charcoal rounded-lg text-xs sm:text-sm font-semibold transition-colors"
               >
                 Clear
               </button>
@@ -652,12 +653,12 @@ const CarryInService = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
-            <input
+            <input aria-label="Search customer, phone, category, description..."
               type="text"
               placeholder="Search customer, phone, category, description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:outline-none focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46] bg-white text-gray-800 placeholder-gray-400"
+              className="w-full pl-9 pr-8 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 placeholder-gray-400"
             />
             {searchQuery && (
               <button
@@ -669,10 +670,10 @@ const CarryInService = () => {
             )}
           </div>
           
-          <select
+          <select aria-label="All Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:outline-none focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46] bg-white text-gray-800 min-w-[130px]"
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
           >
             <option value="ALL_STATUS">All Status</option>
             <option value="PENDING">Pending</option>
@@ -680,10 +681,10 @@ const CarryInService = () => {
             <option value="COMPLETED_AND_COLLECTED">Delivered</option>
           </select>
           
-          <select
+          <select aria-label="All Categories"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:outline-none focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46] bg-white text-gray-800 min-w-[140px]"
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[140px]"
           >
             <option value="ALL_CATEGORIES">All Categories</option>
             {serviceCategories.map(cat => (
@@ -691,13 +692,13 @@ const CarryInService = () => {
             ))}
           </select>
           
-          <select
+          <select aria-label="All Users"
             value={userFilterType}
             onChange={(e) => {
               setUserFilterType(e.target.value);
               setSelectedUser('ALL');
             }}
-            className="px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:outline-none focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46] bg-white text-gray-800 min-w-[130px]"
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
           >
             <option value="ALL_USERS">All Users</option>
             <option value="CREATED_BY">Created By</option>
@@ -706,10 +707,10 @@ const CarryInService = () => {
           </select>
           
           {userFilterType !== 'ALL_USERS' && (
-            <select
+            <select aria-label="All"
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
-              className="px-3 py-2 border border-[#E0E2E5] rounded-lg text-xs sm:text-sm focus:outline-none focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46] bg-white text-gray-800 min-w-[130px]"
+              className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
             >
               <option value="ALL">All</option>
               {uniqueUsers.map((user, index) => (
@@ -728,7 +729,7 @@ const CarryInService = () => {
                 setSelectedUser('ALL');
                 clearDateFilter();
               }}
-              className="px-3.5 py-2 bg-[#F8F9FA] hover:bg-gray-200 text-[#2C2C2C] border border-[#E0E2E5] rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+              className="px-3.5 py-2 bg-canvas hover:bg-gray-200 text-charcoal border border-stroke rounded-lg text-xs sm:text-sm font-semibold transition-colors"
             >
               Reset
             </button>
@@ -737,11 +738,11 @@ const CarryInService = () => {
       </div>
 
       {/* Services - Responsive Layout */}
-      <div className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-[#E0E2E5] bg-[#F8F9FA]">
+      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-stroke bg-canvas">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#2C2C2C] flex items-center gap-2">
-              <svg className="w-4 h-4 text-[#FF2E46]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 className="text-base font-bold text-charcoal flex items-center gap-2">
+              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
               Service Records
@@ -755,12 +756,12 @@ const CarryInService = () => {
 
         {filteredServices.length === 0 ? (
           <div className="px-6 py-12 text-center text-gray-500">
-            <div className="w-12 h-12 rounded-xl bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
               </svg>
             </div>
-            <p className="text-base font-bold text-[#2C2C2C]">No service tickets found</p>
+            <p className="text-base font-bold text-charcoal">No service tickets found</p>
             <p className="text-xs text-gray-400 mt-1">Try adjusting your search query or filters</p>
           </div>
         ) : (
@@ -768,7 +769,7 @@ const CarryInService = () => {
             {/* Mobile/Tablet Card View */}
             <ResponsiveView breakpoint={1024}><div className="lg:hidden">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
-                <div className="mb-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4">
+                <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -790,7 +791,7 @@ const CarryInService = () => {
                   <div key={service.id} className={`p-4 transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}>
                     {user?.role === 'HOST' && service.status === 'COMPLETED_AND_COLLECTED' && (
                       <div className="flex justify-end mb-2">
-                        <input
+                        <input aria-label="Select record"
                           type="checkbox"
                           checked={selectedServices.includes(service.id)}
                           onChange={() => handleSelectService(service.id)}
@@ -807,7 +808,7 @@ const CarryInService = () => {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mb-2">
-                          <div className="w-6 h-6 rounded-md bg-[#FFE8EB] text-[#FF2E46] flex items-center justify-center text-xs">
+                          <div className="w-6 h-6 rounded-md bg-brand-light text-brand flex items-center justify-center text-xs">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
@@ -822,7 +823,7 @@ const CarryInService = () => {
                       </div>
                       <button
                         onClick={() => setSelectedService(service)}
-                        className="text-xs font-bold text-[#FF2E46] hover:underline"
+                        className="text-xs font-bold text-brand hover:underline"
                       >
                         View Details
                       </button>
@@ -861,7 +862,7 @@ const CarryInService = () => {
                       {(['HOST', 'ADMIN'].includes(user?.role)) && service.status === 'PENDING' && (
                         <button
                           onClick={() => openEditModal(service)}
-                          className="bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex-1 sm:flex-none"
+                          className="bg-gray-100 hover:bg-gray-200 text-charcoal border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex-1 sm:flex-none"
                         >
                           Edit
                         </button>
@@ -898,7 +899,7 @@ const CarryInService = () => {
             {/* Desktop Table View */}
             <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block overflow-x-auto">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
-                <div className="mb-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4">
+                <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -915,39 +916,39 @@ const CarryInService = () => {
                   )}
                 </div>
               )}
-              <table className="min-w-full divide-y divide-[#E0E2E5]">
-                <thead className="bg-[#2C2C2C]">
+              <table className="crm-table min-w-full divide-y divide-stroke">
+                <thead className="bg-canvas-alt">
                   <tr>
-                    <th className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider w-16 border-r border-[#3D3D3D]">
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       #
                     </th>
                     {user?.role === 'HOST' && (
-                      <th className="px-1 py-3.5 text-center text-xs font-bold text-white uppercase tracking-wider w-12 border-r border-[#3D3D3D]">
+                      <th scope="col" className="px-1 py-2.5 text-center text-xs font-semibold w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">
                         ✓
                       </th>
                     )}
-                    <th onClick={() => handleSort('customer')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-48 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "customer" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('customer')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-48 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Customer {getSortIcon('customer')}
                     </th>
-                    <th onClick={() => handleSort('phone')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-32 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "phone" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('phone')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Phone {getSortIcon('phone')}
                     </th>
-                    <th onClick={() => handleSort('category')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-28 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "category" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('category')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-28 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Category {getSortIcon('category')}
                     </th>
-                    <th onClick={() => handleSort('description')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-40 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "description" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('description')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-40 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Description {getSortIcon('description')}
                     </th>
-                    <th onClick={() => handleSort('status')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-28 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-28 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Status {getSortIcon('status')}
                     </th>
-                    <th onClick={() => handleSort('date')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-32 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Date & Time {getSortIcon('date')}
                     </th>
-                    <th onClick={() => handleSort('users')} className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider cursor-pointer hover:bg-[#1A1A1A] w-24 border-r border-[#3D3D3D]">
+                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "users" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('users')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-24 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Users {getSortIcon('users')}
                     </th>
-                    <th className="px-3 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider w-32">
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Actions
                     </th>
                   </tr>
@@ -955,13 +956,13 @@ const CarryInService = () => {
                 <tbody ref={tbodyRef} className="bg-white divide-y divide-gray-200">
                   {filteredServices.map((service, index) => (
                     <tr key={service.id} onClick={() => setSelectedService(service)} className={`cursor-pointer transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}>
-                      <td className="px-2 py-3 whitespace-nowrap text-sm text-gray-500 w-16">
+                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-500 w-16">
                         {index + 1}
                       </td>
                       {user?.role === 'HOST' && (
-                        <td className="px-1 py-3 border-r border-gray-200 text-center w-12" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-1 py-2.5 border-gray-200 text-center w-12" onClick={(e) => e.stopPropagation()}>
                           {service.status === 'COMPLETED_AND_COLLECTED' ? (
-                            <input
+                            <input aria-label="Select record"
                               type="checkbox"
                               checked={selectedServices.includes(service.id)}
                               onChange={() => handleSelectService(service.id)}
@@ -972,7 +973,7 @@ const CarryInService = () => {
                           )}
                         </td>
                       )}
-                      <td className="px-2 py-3 w-48">
+                      <td className="px-2 py-2.5 w-48">
                         <div className="flex items-center gap-2">
                           <span className="text-lg">👤</span>
                           <div className="min-w-0">
@@ -981,34 +982,34 @@ const CarryInService = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-2 py-3 whitespace-nowrap text-sm text-gray-900 w-32">
+                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-900 w-32">
                         <div className="flex items-center gap-1">
                           <span className="text-gray-400">📞</span>
                           <span className="truncate">{service.phone}</span>
                         </div>
                       </td>
-                      <td className="px-2 py-3 whitespace-nowrap text-sm text-gray-900 w-28">
+                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-900 w-28">
                         <div className="truncate" title={service.category}>{service.category}</div>
                       </td>
-                      <td className="px-2 py-3 text-sm text-gray-500 w-40">
+                      <td className="px-2 py-2.5 text-sm text-gray-500 w-40">
                         <div className="text-xs text-gray-900 bg-yellow-50 p-1 rounded leading-tight" style={{maxHeight: '60px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical'}} title={service.serviceDescription}>
                           {service.serviceDescription || '-'}
                         </div>
                       </td>
-                      <td className="px-2 py-3 whitespace-nowrap w-28">
+                      <td className="px-2 py-2.5 whitespace-nowrap w-28">
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${getStatusColor(service.status)}`}>
                           {service.status === 'PENDING' ? 'Pending' :
                            service.status === 'COMPLETED_NOT_COLLECTED' ? 'Completed' :
                            'Delivered'}
                         </span>
                       </td>
-                      <td className="px-1 py-3 border-r border-gray-200 w-32">
-                        <div className="bg-[#F8F9FA] p-1.5 rounded-md border border-[#E0E2E5] space-y-0.5">
+                      <td className="px-1 py-2.5 border-gray-200 w-32">
+                        <div className="bg-canvas p-1.5 rounded-md border border-stroke space-y-0.5">
                           <div className="text-xs font-semibold text-gray-900">{new Date(service.createdAt).toLocaleDateString()}</div>
                           <div className="text-[11px] text-gray-600 font-mono">{new Date(service.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})}</div>
                         </div>
                       </td>
-                      <td className="px-2 py-3 text-xs text-gray-500 w-24">
+                      <td className="px-2 py-2.5 text-xs text-gray-500 w-24">
                         <div className="space-y-1">
                           <div className="truncate" title={`Created: ${service.createdBy || 'N/A'}`}>C: {service.createdBy || 'N/A'}</div>
                           {service.checkedBy && <div className="truncate text-purple-600" title={`Checked: ${service.checkedBy}`}>✓: {service.checkedBy}</div>}
@@ -1016,12 +1017,12 @@ const CarryInService = () => {
                           {service.deliveredBy && <div className="truncate" title={`Delivered: ${service.deliveredBy}`}>D: {service.deliveredBy}</div>}
                         </div>
                       </td>
-                    <td className="px-2 py-3 whitespace-nowrap text-sm font-medium w-32" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-2 py-2.5 whitespace-nowrap text-sm font-medium w-32" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-1 flex-wrap items-center">
                           {(['HOST', 'ADMIN'].includes(user?.role)) && service.status === 'PENDING' && (
                             <button
                               onClick={() => openEditModal(service)}
-                              className="bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] border border-gray-200 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
+                              className="bg-gray-100 hover:bg-gray-200 text-charcoal border border-gray-200 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
                             >
                               Edit
                             </button>
@@ -1062,7 +1063,7 @@ const CarryInService = () => {
 
       {/* Add Service Modal */}
       {showAddForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={() => setShowAddForm(false)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={modalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">Add New Service</h2>
@@ -1071,8 +1072,8 @@ const CarryInService = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
-                <input
+                <label htmlFor="field-carryinservice-55106" className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
+                <input id="field-carryinservice-55106"
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => handlePhoneChange(e.target.value)}
@@ -1083,8 +1084,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
-                <input
+                <label htmlFor="field-carryinservice-55692" className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
+                <input id="field-carryinservice-55692"
                   type="text"
                   value={formData.customerName}
                   onChange={(e) => setFormData(prev => ({ ...prev, customerName: e.target.value }))}
@@ -1094,8 +1095,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Email</label>
-                <input
+                <label htmlFor="field-carryinservice-56181" className="block text-xs sm:text-sm font-medium mb-1">Email</label>
+                <input id="field-carryinservice-56181"
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
@@ -1104,8 +1105,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Address *</label>
-                <textarea
+                <label htmlFor="field-carryinservice-56633" className="block text-xs sm:text-sm font-medium mb-1">Address *</label>
+                <textarea id="field-carryinservice-56633"
                   value={formData.address}
                   onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm"
@@ -1115,8 +1116,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Category *</label>
-                <select
+                <label htmlFor="field-carryinservice-57117" className="block text-xs sm:text-sm font-medium mb-1">Category *</label>
+                <select  id="field-carryinservice-57117"
                   value={formData.category}
                   onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm"
@@ -1130,8 +1131,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Service Description</label>
-                <textarea
+                <label htmlFor="field-carryinservice-57822" className="block text-xs sm:text-sm font-medium mb-1">Service Description</label>
+                <textarea  id="field-carryinservice-57822"
                   value={formData.serviceDescription}
                   onChange={(e) => setFormData(prev => ({ ...prev, serviceDescription: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm"
@@ -1140,14 +1141,14 @@ const CarryInService = () => {
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-[#E0E2E5]">
+              <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-stroke">
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:shadow-none ${
                     isSubmitting
                       ? 'bg-gray-400 text-white cursor-not-allowed'
-                      : 'bg-[#FF2E46] text-white hover:bg-[#E02038]'
+                      : 'bg-brand text-white hover:bg-brand-dark'
                   }`}
                 >
                   {isSubmitting ? 'Adding...' : 'Add Service'}
@@ -1156,19 +1157,19 @@ const CarryInService = () => {
                   type="button"
                   onClick={() => setShowAddForm(false)}
                   disabled={isSubmitting}
-                  className="flex-1 bg-white border border-[#E0E2E5] text-[#2C2C2C] py-2.5 px-4 rounded-lg hover:bg-[#F8F9FA] text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
+                  className="flex-1 bg-white border border-stroke text-charcoal py-2.5 px-4 rounded-lg hover:bg-canvas text-xs font-bold transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Edit Service Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={editModalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">Edit Service</h2>
@@ -1188,8 +1189,8 @@ const CarryInService = () => {
               handleEditSave(showEditModal);
             }} className="space-y-4">
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
-                <input
+                <label htmlFor="field-carryinservice-60443" className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
+                <input id="field-carryinservice-60443"
                   type="text"
                   value={editFormData.customerName || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, customerName: e.target.value }))}
@@ -1199,8 +1200,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
-                <input
+                <label htmlFor="field-carryinservice-60957" className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
+                <input id="field-carryinservice-60957"
                   type="tel"
                   value={editFormData.phone || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, phone: e.target.value }))}
@@ -1210,8 +1211,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Email</label>
-                <input
+                <label htmlFor="field-carryinservice-61447" className="block text-xs sm:text-sm font-medium mb-1">Email</label>
+                <input id="field-carryinservice-61447"
                   type="email"
                   value={editFormData.email || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, email: e.target.value }))}
@@ -1220,8 +1221,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Address *</label>
-                <textarea
+                <label htmlFor="field-carryinservice-61915" className="block text-xs sm:text-sm font-medium mb-1">Address *</label>
+                <textarea id="field-carryinservice-61915"
                   value={editFormData.address || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, address: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-orange-500 text-sm"
@@ -1231,8 +1232,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Category *</label>
-                <select
+                <label htmlFor="field-carryinservice-62415" className="block text-xs sm:text-sm font-medium mb-1">Category *</label>
+                <select  id="field-carryinservice-62415"
                   value={editFormData.category || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, category: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-orange-500 text-sm"
@@ -1246,8 +1247,8 @@ const CarryInService = () => {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1">Service Description</label>
-                <textarea
+                <label htmlFor="field-carryinservice-63136" className="block text-xs sm:text-sm font-medium mb-1">Service Description</label>
+                <textarea  id="field-carryinservice-63136"
                   value={editFormData.serviceDescription || ''}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, serviceDescription: e.target.value }))}
                   className="w-full p-2 border rounded focus:ring-2 focus:ring-orange-500 text-sm"
@@ -1256,7 +1257,7 @@ const CarryInService = () => {
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2.5 pt-4 border-t border-[#E0E2E5]">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-4 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -1264,26 +1265,26 @@ const CarryInService = () => {
                     setEditFormData({});
                   }}
                   disabled={isUpdating}
-                  className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
+                  className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                  className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Complete / Check Service Modal */}
       {showCompleteConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={completeConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Service Action</h2>
             
@@ -1315,13 +1316,13 @@ const CarryInService = () => {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">
+              <label htmlFor="field-carryinservice-66973" className="block text-sm font-medium mb-1">
                 {completeAction === 'complete' ? 'Complete Remark (optional)'
                   : completeAction === 'check' ? 'Check Remark *'
                   : completeAction === 'warranty' ? 'Warranty Remark *'
                   : 'Repairing Remark *'}
               </label>
-              <textarea
+              <textarea id="field-carryinservice-66973"
                 value={
                   completeAction === 'complete' ? completeRemark
                   : completeAction === 'check' ? checkRemark
@@ -1350,7 +1351,7 @@ const CarryInService = () => {
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-[#E0E2E5]">
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-stroke">
               <button
                 onClick={() => {
                   setShowCompleteConfirm(null);
@@ -1361,7 +1362,7 @@ const CarryInService = () => {
                   setCompleteAction('complete');
                 }}
                 disabled={isCompleting || isChecking || isWarranty || isRepairing}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1378,7 +1379,7 @@ const CarryInService = () => {
                   : completeAction === 'warranty' ? (isWarranty || !warrantyRemark.trim())
                   : (isRepairing || !repairingRemark.trim())
                 }
-                className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
               >
                 {completeAction === 'complete' ? (isCompleting ? 'Processing...' : 'Yes, Complete')
                   : completeAction === 'check' ? (isChecking ? 'Processing...' : 'Mark as Checked')
@@ -1387,20 +1388,20 @@ const CarryInService = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Deliver Service Confirmation Modal */}
       {showDeliverConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={deliverConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Deliver Service</h2>
             <p className="text-gray-600 mb-4">
               Are you sure you want to mark this service as delivered to the customer?
             </p>
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Deliver Remark (optional)</label>
-              <textarea
+              <label htmlFor="field-carryinservice-71365" className="block text-sm font-medium mb-1">Deliver Remark (optional)</label>
+              <textarea  id="field-carryinservice-71365"
                 value={deliverRemark}
                 onChange={(e) => setDeliverRemark(e.target.value)}
                 className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 text-sm"
@@ -1408,28 +1409,28 @@ const CarryInService = () => {
                 placeholder="Add any notes about the delivery..."
               />
             </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-[#E0E2E5]">
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-stroke">
               <button
                 onClick={() => setShowDeliverConfirm(null)}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDeliverService(showDeliverConfirm)}
                 disabled={isDelivering}
-                className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
+                className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
               >
                 {isDelivering ? 'Processing...' : 'Yes, Deliver'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Service Detail Modal */}
       {selectedService && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={() => setSelectedService(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={detailModalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900">Service Details</h2>
@@ -1585,7 +1586,7 @@ const CarryInService = () => {
               </div>
             )}
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showShareServiceModal && (

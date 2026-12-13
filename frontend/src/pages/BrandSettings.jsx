@@ -1,3 +1,4 @@
+import Dialog from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -97,7 +98,7 @@ const BrandSettings = () => {
   if (user?.role !== 'HOST') {
     return (
       <div className="max-w-5xl mx-auto px-2 sm:px-4 py-4">
-        <div className="bg-[#FFE8EB] border border-[#FF2E46]/30 text-[#FF2E46] px-4 py-3 rounded-xl flex items-center gap-3">
+        <div className="bg-brand-light border border-brand/30 text-brand px-4 py-3 rounded-lg flex items-center gap-3">
           <span className="font-semibold text-xs sm:text-sm">Access denied. Only HOST users can manage brands.</span>
         </div>
       </div>
@@ -105,19 +106,19 @@ const BrandSettings = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-2 sm:px-4 py-2">
+    <div className="crm-page ">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-xl border border-[#E0E2E5] shadow-xs">
+      <div className="crm-page-header crm-panel flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
         <div>
-          <span className="inline-block text-[#FF2E46] text-[11px] font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-1 rounded-md mb-2 border border-[#FF2E46]/20">
+          <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
             COMPANY PARTNERS
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2C2C2C]">Brand Settings</h1>
-          <p className="text-[#666666] text-xs sm:text-sm mt-1">Manage brand partnerships for company-based data segregation</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">Brand Settings</h1>
+          <p className="text-charcoal-muted text-xs sm:text-sm mt-1">Manage brand partnerships for company-based data segregation</p>
         </div>
         <button
           onClick={openAdd}
-          className="inline-flex items-center justify-center gap-2 bg-[#FF2E46] hover:bg-[#FF5A71] text-white px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all w-full sm:w-auto"
+          className="inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all w-full sm:w-auto"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -126,26 +127,26 @@ const BrandSettings = () => {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-xs border border-[#E0E2E5] overflow-hidden">
+      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         {/* Mobile View */}
-        <div className="lg:hidden divide-y divide-[#E0E2E5]">
+        <div className="lg:hidden divide-y divide-stroke">
           {brands.length === 0 ? (
-            <div className="p-8 text-center text-[#666666]">
-              <p className="text-sm font-semibold text-[#2C2C2C]">No brands found</p>
-              <p className="text-xs text-[#666666] mt-1">Add your first brand partnership!</p>
+            <div className="p-8 text-center text-charcoal-muted">
+              <p className="text-sm font-semibold text-charcoal">No brands found</p>
+              <p className="text-xs text-charcoal-muted mt-1">Add your first brand partnership!</p>
             </div>
           ) : (
             brands.map((brand, index) => (
-              <div key={brand.id} className="p-4 hover:bg-[#F8F9FA] transition-colors">
+              <div key={brand.id} className="p-4 hover:bg-canvas transition-colors">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold text-[#FF2E46] bg-[#FFE8EB] px-2 py-0.5 rounded-md">#{index + 1}</span>
-                  <span className="text-sm font-bold text-[#2C2C2C]">{brand.name}</span>
+                  <span className="text-[11px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-md">#{index + 1}</span>
+                  <span className="text-sm font-bold text-charcoal">{brand.name}</span>
                 </div>
-                <div className="text-xs text-[#666666] mb-3">
+                <div className="text-xs text-charcoal-muted mb-3">
                   Created: {new Date(brand.createdAt).toLocaleDateString()}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => openEdit(brand)} className="flex-1 bg-gray-100 text-[#2C2C2C] py-1.5 rounded-md text-xs font-semibold hover:bg-gray-200 transition-colors">Edit</button>
+                  <button onClick={() => openEdit(brand)} className="flex-1 bg-gray-100 text-charcoal py-1.5 rounded-md text-xs font-semibold hover:bg-gray-200 transition-colors">Edit</button>
                   <button onClick={() => setImportingBrand(brand)} className="flex-1 bg-blue-50 text-blue-700 border border-blue-200 py-1.5 rounded-md text-xs font-semibold hover:bg-blue-100 transition-colors">Products</button>
                   <button onClick={() => confirmDelete(brand)} className="flex-1 bg-red-50 text-red-700 border border-red-200 py-1.5 rounded-md text-xs font-semibold hover:bg-red-100 transition-colors">Delete</button>
                 </div>
@@ -156,34 +157,34 @@ const BrandSettings = () => {
 
         {/* Desktop View */}
         <div className="hidden lg:block overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#E0E2E5]">
-            <thead className="bg-[#2C2C2C]">
+          <table className="crm-table min-w-full divide-y divide-stroke">
+            <thead className="bg-canvas-alt">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D] w-16">Sr.No</th>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Brand Name</th>
-                <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#3D3D3D]">Created At</th>
-                <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Actions</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">Sr.No</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Brand Name</th>
+                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Created At</th>
+                <th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-[#F0F2F5]">
+            <tbody className="bg-white divide-y divide-canvas-alt">
               {brands.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="px-6 py-12 text-center text-[#666666]">
-                    <p className="text-sm font-semibold text-[#2C2C2C]">No brands found</p>
-                    <p className="text-xs text-[#666666] mt-1">Add your first brand partnership!</p>
+                  <td colSpan="4" className="px-6 py-12 text-center text-charcoal-muted">
+                    <p className="text-sm font-semibold text-charcoal">No brands found</p>
+                    <p className="text-xs text-charcoal-muted mt-1">Add your first brand partnership!</p>
                   </td>
                 </tr>
               ) : (
                 brands.map((brand, index) => (
-                  <tr key={brand.id} className="hover:bg-[#F8F9FA] transition-colors">
-                    <td className="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-[#666666]">{index + 1}</td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className="text-xs sm:text-sm font-bold text-[#2C2C2C]">{brand.name}</span>
+                  <tr key={brand.id} className="hover:bg-canvas transition-colors">
+                    <td className="px-4 py-2.5 whitespace-nowrap text-xs font-semibold text-charcoal-muted">{index + 1}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <span className="text-xs sm:text-sm font-bold text-charcoal">{brand.name}</span>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-xs text-[#666666]">{new Date(brand.createdAt).toLocaleDateString()}</td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-right text-xs">
+                    <td className="px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">{new Date(brand.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap text-right text-xs">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button onClick={() => openEdit(brand)} className="bg-gray-100 hover:bg-gray-200 text-[#2C2C2C] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors">Edit</button>
+                        <button onClick={() => openEdit(brand)} className="bg-gray-100 hover:bg-gray-200 text-charcoal px-3 py-1.5 rounded-md text-xs font-semibold transition-colors">Edit</button>
                         <button onClick={() => setImportingBrand(brand)} className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors">Products</button>
                         <button onClick={() => confirmDelete(brand)} className="bg-red-50 text-red-700 border border-red-200 px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-red-100 transition-colors">Delete</button>
                       </div>
@@ -205,95 +206,95 @@ const BrandSettings = () => {
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={addModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Add New Brand</h2>
+        <Dialog onClose={() => { setShowAddModal(false); setNewBrandName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={addModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Add New Brand</h2>
               <button
                 onClick={() => { setShowAddModal(false); setNewBrandName(''); }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
             </div>
             <form onSubmit={submitAdd} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Brand Name <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-brandsettings-11706" className="block text-xs font-medium text-charcoal mb-1">Brand Name <span className="text-brand">*</span></label>
+                <input  id="field-brandsettings-11706"
                   type="text"
                   value={newBrandName}
                   onChange={e => setNewBrandName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   placeholder="e.g., Samsung"
                   required
                   autoFocus
                 />
               </div>
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
-                <button type="button" onClick={() => { setShowAddModal(false); setNewBrandName(''); }} className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+                <button type="button" onClick={() => { setShowAddModal(false); setNewBrandName(''); }} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
+                <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Edit Modal */}
       {showEditModal && editingBrand && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={editModalRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Edit Brand</h2>
+        <Dialog onClose={() => { setShowEditModal(false); setEditingBrand(null); setEditBrandName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={editModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Edit Brand</h2>
               <button
                 onClick={() => { setShowEditModal(false); setEditingBrand(null); setEditBrandName(''); }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
             </div>
             <form onSubmit={submitEdit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Brand Name <span className="text-[#FF2E46]">*</span></label>
-                <input
+                <label htmlFor="field-brandsettings-13971" className="block text-xs font-medium text-charcoal mb-1">Brand Name <span className="text-brand">*</span></label>
+                <input id="field-brandsettings-13971"
                   type="text"
                   value={editBrandName}
                   onChange={e => setEditBrandName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                  className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                   required
                   autoFocus
                 />
               </div>
-              <div className="flex gap-2.5 pt-3 border-t border-[#E0E2E5]">
-                <button type="button" onClick={() => { setShowEditModal(false); setEditingBrand(null); setEditBrandName(''); }} className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 bg-[#FF2E46] hover:bg-[#FF5A71] text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
+              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+                <button type="button" onClick={() => { setShowEditModal(false); setEditingBrand(null); setEditBrandName(''); }} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
+                <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Action Secret Modal */}
       {showActionSecret && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={actionRef} className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md shadow-lg border border-[#E0E2E5]">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E0E2E5]">
-              <h2 className="text-base font-bold text-[#2C2C2C]">Security Confirmation</h2>
+        <Dialog onClose={() => { setShowActionSecret(false); setActionPassword(''); setPendingAction(null); setIsConfirming(false); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div ref={actionRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
+              <h2 className="text-base font-bold text-charcoal">Security Confirmation</h2>
               <button
                 onClick={() => { setShowActionSecret(false); setActionPassword(''); setPendingAction(null); setIsConfirming(false); }}
-                className="text-[#666666] hover:text-[#2C2C2C] text-lg font-bold leading-none p-1"
+                className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-[#666666] mb-4">Please enter your HOST secret password to confirm this brand change:</p>
+            <p className="text-xs sm:text-sm text-charcoal-muted mb-4">Please enter your HOST secret password to confirm this brand change:</p>
             <div className="mb-4">
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1">Secret Password <span className="text-[#FF2E46]">*</span></label>
-              <input
+              <label htmlFor="field-brandsettings-16373" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>
+              <input  id="field-brandsettings-16373"
                 type="password"
                 value={actionPassword}
                 onChange={e => setActionPassword(e.target.value)}
                 onKeyPress={e => e.key === 'Enter' && executeAction()}
-                className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-xs sm:text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
                 placeholder="Enter secret password"
                 autoFocus
               />
@@ -301,7 +302,7 @@ const BrandSettings = () => {
             <div className="flex gap-2.5">
               <button
                 onClick={() => { setShowActionSecret(false); setActionPassword(''); setPendingAction(null); setIsConfirming(false); }}
-                className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs sm:text-sm font-semibold transition-colors"
+                className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
               >
                 Cancel
               </button>
@@ -309,14 +310,14 @@ const BrandSettings = () => {
                 onClick={executeAction}
                 disabled={isConfirming}
                 className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
-                  isConfirming ? 'bg-[#FF5A71] text-white cursor-not-allowed' : 'bg-[#FF2E46] text-white hover:bg-[#FF5A71]'
+                  isConfirming ? 'bg-brand-hover text-white cursor-not-allowed' : 'bg-brand text-white hover:bg-brand-hover'
                 }`}
               >
                 {isConfirming ? 'Authorizing...' : 'Confirm Action'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

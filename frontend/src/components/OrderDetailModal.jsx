@@ -1,13 +1,14 @@
+import Dialog from './Dialog';
 import React from 'react';
 import useClickOutside from '../hooks/useClickOutside';
 import OrderRemarkDisplay, { RemarkSummary, parseOrderRemark } from './OrderRemarkDisplay';
 
 const STATUS_BADGE = {
-  PENDING:   'bg-[#FFE8EB] text-[#FF2E46] border border-[#FF2E46]/30',
-  ON_HOLD:   'bg-[#F0F2F5] text-[#2C2C2C] border border-[#E0E2E5]',
-  BILLED:    'bg-[#2C2C2C] text-white',
-  COMPLETED: 'bg-[#2C2C2C] text-white',
-  CANCELLED: 'bg-[#FFE8EB] text-[#FF2E46]',
+  PENDING:   'bg-brand-light text-brand border border-brand/30',
+  ON_HOLD:   'bg-canvas-alt text-charcoal border border-stroke',
+  BILLED:    'bg-charcoal text-white',
+  COMPLETED: 'bg-charcoal text-white',
+  CANCELLED: 'bg-brand-light text-brand',
 };
 
 const STATUS_LABEL = {
@@ -23,8 +24,8 @@ const formatDate = (d) =>
 
 const Row = ({ label, value }) => value ? (
   <div className="flex gap-2 text-xs">
-    <span className="font-bold text-[#666666] min-w-[120px] uppercase tracking-wider">{label}:</span>
-    <span className="text-[#2C2C2C] font-semibold">{value}</span>
+    <span className="font-bold text-charcoal-muted min-w-[120px] uppercase tracking-wider">{label}:</span>
+    <span className="text-charcoal font-semibold">{value}</span>
   </div>
 ) : null;
 
@@ -32,19 +33,19 @@ const OrderDetailModal = ({ order, onClose }) => {
   const modalRef = useClickOutside(onClose);
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-[#E0E2E5]">
-        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-[#E0E2E5]">
+    <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
+        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-stroke">
           <div>
-            <span className="inline-block text-[#FF2E46] text-xs font-bold uppercase tracking-widest bg-[#FFE8EB] px-2.5 py-0.5 rounded-md mb-1 border border-[#FF2E46]/20">
+            <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
               ORDER #{order.id}
             </span>
-            <h3 className="text-lg font-bold text-[#2C2C2C]">{order.salesEntry?.firmName}</h3>
+            <h3 className="text-lg font-bold text-charcoal">{order.salesEntry?.firmName}</h3>
             <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold mt-1.5 ${STATUS_BADGE[order.status]}`}>
               {STATUS_LABEL[order.status] || order.status?.replace('_', ' ')}
             </span>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg bg-[#F0F2F5] hover:bg-[#FFE8EB] hover:text-[#FF2E46] text-[#666666] flex items-center justify-center transition-colors">
+          <button aria-label="Close dialog" onClick={onClose} className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -53,8 +54,8 @@ const OrderDetailModal = ({ order, onClose }) => {
 
         <div className="p-5 sm:p-6 space-y-3.5">
           {/* Firm Info */}
-          <div className="bg-[#F8F9FA] rounded-lg p-3.5 space-y-2 border border-[#E0E2E5]">
-            <p className="text-[11px] font-bold text-[#FF2E46] uppercase tracking-wider mb-1.5">Firm Details</p>
+          <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+            <p className="text-[11px] font-bold text-brand uppercase tracking-wider mb-1.5">Firm Details</p>
             <Row label="Firm" value={order.salesEntry?.firmName} />
             <Row label="Brand" value={order.brandName} />
             <Row label="GST No" value={order.salesEntry?.gstNo} />
@@ -63,12 +64,12 @@ const OrderDetailModal = ({ order, onClose }) => {
           </div>
 
           {/* Order Info */}
-          <div className="bg-[#F8F9FA] rounded-lg p-3.5 space-y-2 border border-[#E0E2E5]">
-            <p className="text-[11px] font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Order Specifications</p>
+          <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+            <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Order Specifications</p>
             {!parseOrderRemark(order.orderRemark) && (
               <div className="flex gap-2 text-xs">
-                <span className="font-bold text-[#666666] min-w-[120px] uppercase tracking-wider">Remark:</span>
-                <span className="text-[#2C2C2C] font-semibold">{order.orderRemark}</span>
+                <span className="font-bold text-charcoal-muted min-w-[120px] uppercase tracking-wider">Remark:</span>
+                <span className="text-charcoal font-semibold">{order.orderRemark}</span>
               </div>
             )}
             <Row label="Caller" value={order.calledBy} />
@@ -79,21 +80,21 @@ const OrderDetailModal = ({ order, onClose }) => {
 
           {/* Order Items (table format remark) */}
           {parseOrderRemark(order.orderRemark) && (
-            <div className="bg-[#F8F9FA] rounded-lg p-3.5 border border-[#E0E2E5]">
-              <p className="text-[11px] font-bold text-[#2C2C2C] uppercase tracking-wider mb-2.5">Order Items</p>
+            <div className="bg-canvas rounded-lg p-3.5 border border-stroke">
+              <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-2.5">Order Items</p>
               <OrderRemarkDisplay remark={order.orderRemark} />
             </div>
           )}
 
           {/* Hold History */}
           {order.holds?.length > 0 && (
-            <div className="bg-[#FFE8EB]/40 rounded-lg p-3.5 border border-[#FF2E46]/20">
-              <p className="text-[11px] font-bold text-[#FF2E46] uppercase tracking-wider mb-1.5">Hold History ({order.holds.length})</p>
+            <div className="bg-brand-light/40 rounded-lg p-3.5 border border-brand/20">
+              <p className="text-[11px] font-bold text-brand uppercase tracking-wider mb-1.5">Hold History ({order.holds.length})</p>
               <div className="space-y-2">
                 {order.holds.map(h => (
-                  <div key={h.id} className="text-xs border-l-2 border-[#FF2E46] pl-2.5">
-                    <p className="text-[#2C2C2C] font-semibold">{h.remark}</p>
-                    <p className="text-[11px] text-[#666666] mt-0.5">{h.heldBy} · {formatDate(h.heldAt)}</p>
+                  <div key={h.id} className="text-xs border-l-2 border-brand pl-2.5">
+                    <p className="text-charcoal font-semibold">{h.remark}</p>
+                    <p className="text-[11px] text-charcoal-muted mt-0.5">{h.heldBy} · {formatDate(h.heldAt)}</p>
                   </div>
                 ))}
               </div>
@@ -102,8 +103,8 @@ const OrderDetailModal = ({ order, onClose }) => {
 
           {/* Billing Info */}
           {order.billingRemark && (
-            <div className="bg-[#F8F9FA] rounded-lg p-3.5 space-y-2 border border-[#E0E2E5]">
-              <p className="text-[11px] font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Billing Information</p>
+            <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+              <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Billing Information</p>
               <Row label="Billing Remark" value={order.billingRemark} />
               <Row label="Billed By" value={order.billedBy} />
               <Row label="Billed At" value={formatDate(order.billedAt)} />
@@ -112,8 +113,8 @@ const OrderDetailModal = ({ order, onClose }) => {
 
           {/* Transport Info */}
           {order.completionRemark && (
-            <div className="bg-[#F8F9FA] rounded-lg p-3.5 space-y-2 border border-[#E0E2E5]">
-              <p className="text-[11px] font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Transport Details</p>
+            <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+              <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Transport Details</p>
               <Row label="Transport Remark" value={order.completionRemark} />
               <Row label="Transported By" value={order.completedBy} />
               <Row label="Transported At" value={formatDate(order.completedAt)} />
@@ -121,13 +122,13 @@ const OrderDetailModal = ({ order, onClose }) => {
           )}
         </div>
 
-        <div className="p-4 border-t border-[#E0E2E5] bg-[#F8F9FA]">
-          <button onClick={onClose} className="w-full py-2 bg-[#2C2C2C] hover:bg-[#1A1A1A] text-white rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors">
+        <div className="p-4 border-t border-stroke bg-canvas">
+          <button onClick={onClose} className="w-full py-2 bg-charcoal hover:bg-charcoal-dark text-white rounded-lg text-xs font-semibold transition-colors">
             Close
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

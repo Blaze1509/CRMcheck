@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React, { useState, useRef, useEffect } from 'react';
 import { loadXLSX } from '../utils/spreadsheetLoader';
 import useBrandStore from '../store/brandStore';
@@ -165,30 +166,30 @@ const BrandProductImportModal = ({ brand, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="bg-white rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-xl border border-[#E0E2E5] overflow-hidden">
+    <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-3xl max-h-[92vh] flex flex-col shadow-xl border border-stroke overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E0E2E5] bg-[#F8F9FA] flex-shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF2E46]"></span>
-              <h2 className="text-base font-bold text-[#2C2C2C]">Product Catalog</h2>
-              <span className="text-xs font-bold text-[#FF2E46] bg-[#FFE8EB] px-2 py-0.5 rounded-md border border-[#FF2E46]/20">{brand.name}</span>
+              <span className="w-2 h-2 rounded-full bg-brand"></span>
+              <h2 className="text-base font-bold text-charcoal">Product Catalog</h2>
+              <span className="text-xs font-bold text-brand bg-brand-light px-2 py-0.5 rounded-md border border-brand/20">{brand.name}</span>
             </div>
-            <p className="text-[11px] text-[#666666] mt-0.5">Manage, edit and import product catalog for this brand</p>
+            <p className="text-[11px] text-charcoal-muted mt-0.5">Manage, edit and import product catalog for this brand</p>
           </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg bg-white text-[#666666] hover:text-[#FF2E46] hover:bg-[#FFE8EB] flex items-center justify-center transition-colors border border-[#E0E2E5]">
+          <button aria-label="Close dialog" onClick={onClose} className="w-7 h-7 rounded-lg bg-white text-charcoal-muted hover:text-brand hover:bg-brand-light flex items-center justify-center transition-colors border border-stroke">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-[#E0E2E5] bg-white flex-shrink-0">
+        <div className="flex border-b border-stroke bg-white flex-shrink-0">
           {[{ key: 'manage', label: 'Manage Catalog' }, { key: 'import', label: 'Import Excel' }].map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
               className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-all ${
-                tab === t.key ? 'border-[#FF2E46] text-[#FF2E46]' : 'border-transparent text-[#666666] hover:text-[#2C2C2C]'
+                tab === t.key ? 'border-brand text-brand' : 'border-transparent text-charcoal-muted hover:text-charcoal'
               }`}>
               {t.label}
             </button>
@@ -198,22 +199,22 @@ const BrandProductImportModal = ({ brand, onClose }) => {
         {/* MANAGE TAB */}
         {tab === 'manage' && (
           <>
-            <div className="flex items-center justify-between px-5 py-2.5 border-b border-[#E0E2E5] bg-[#F8F9FA] flex-shrink-0">
-              <span className="text-xs text-[#666666]">
+            <div className="flex items-center justify-between px-5 py-2.5 border-b border-stroke bg-canvas flex-shrink-0">
+              <span className="text-xs text-charcoal-muted">
                 {loadingRows ? 'Loading...' : `${rows.filter(r => !r._deleted).length} product${rows.filter(r => !r._deleted).length !== 1 ? 's' : ''}`}
                 {isDirty && <span className="ml-2 text-amber-600 font-bold">· Unsaved changes</span>}
               </span>
               <div className="flex items-center gap-2">
                 {isDirty && (
-                  <button onClick={discardChanges} className="text-xs text-[#666666] hover:text-[#2C2C2C] font-semibold px-2.5 py-1.5 rounded-md hover:bg-gray-100 transition-colors">
+                  <button onClick={discardChanges} className="text-xs text-charcoal-muted hover:text-charcoal font-semibold px-2.5 py-1.5 rounded-md hover:bg-gray-100 transition-colors">
                     Discard
                   </button>
                 )}
-                <button onClick={exportExcel} disabled={loadingRows} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#E0E2E5] text-[#2C2C2C] hover:border-[#2C2C2C] transition-colors disabled:opacity-40">
+                <button onClick={exportExcel} disabled={loadingRows} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-stroke text-charcoal hover:border-charcoal transition-colors disabled:opacity-40">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   Export
                 </button>
-                <button onClick={addRow} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#2C2C2C] text-white hover:bg-[#1A1A1A] transition-colors">
+                <button onClick={addRow} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-charcoal text-white hover:bg-charcoal-dark transition-colors">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
                   Add Row
                 </button>
@@ -223,50 +224,50 @@ const BrandProductImportModal = ({ brand, onClose }) => {
             <div className="overflow-y-auto flex-1">
               {loadingRows ? (
                 <div className="flex items-center justify-center py-16 gap-3">
-                  <div className="animate-spin h-5 w-5 border-2 border-[#FF2E46] border-t-transparent rounded-full"></div>
-                  <span className="text-sm text-[#666666]">Loading catalog...</span>
+                  <div className="animate-spin h-5 w-5 border-2 border-brand border-t-transparent rounded-full"></div>
+                  <span className="text-sm text-charcoal-muted">Loading catalog...</span>
                 </div>
               ) : rows.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <p className="text-sm font-semibold text-[#2C2C2C]">No products yet</p>
-                  <p className="text-xs text-[#666666] mt-1">Add rows manually or import from Excel</p>
+                  <p className="text-sm font-semibold text-charcoal">No products yet</p>
+                  <p className="text-xs text-charcoal-muted mt-1">Add rows manually or import from Excel</p>
                 </div>
               ) : (
-                <table className="min-w-full text-xs">
-                  <thead className="bg-[#2C2C2C] sticky top-0 z-10">
+                <table className="crm-table min-w-full text-xs">
+                  <thead className="bg-canvas-alt">
                     <tr>
-                      <th className="px-3 py-2.5 text-left font-bold text-white uppercase tracking-wider text-[10px] w-10 border-r border-[#3D3D3D]">#</th>
-                      <th className="px-3 py-2.5 text-left font-bold text-white uppercase tracking-wider text-[10px] w-40 border-r border-[#3D3D3D]">Code</th>
-                      <th className="px-3 py-2.5 text-left font-bold text-white uppercase tracking-wider text-[10px] border-r border-[#3D3D3D]">Configuration</th>
-                      <th className="px-3 py-2.5 text-center font-bold text-white uppercase tracking-wider text-[10px] w-16">Action</th>
+                      <th scope="col" className="px-3 py-2.5 text-left font-semibold text-[10px] w-10 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
+                      <th scope="col" className="px-3 py-2.5 text-left font-semibold text-[10px] w-40 text-gray-600 border-b border-stroke hover:bg-gray-100">Code</th>
+                      <th scope="col" className="px-3 py-2.5 text-left font-semibold text-[10px] text-gray-600 border-b border-stroke hover:bg-gray-100">Configuration</th>
+                      <th scope="col" className="px-3 py-2.5 text-center font-semibold text-[10px] w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F0F2F5] bg-white">
+                  <tbody className="divide-y divide-canvas-alt bg-white">
                     {rows.map((row, idx) => (
                       <tr key={row._key} className={`transition-colors ${
                         row._deleted ? 'bg-red-50 opacity-60' :
                         row._isNew ? 'bg-emerald-50/40' :
-                        row._dirty ? 'bg-amber-50/40' : 'hover:bg-[#F8F9FA]'
+                        row._dirty ? 'bg-amber-50/40' : 'hover:bg-canvas'
                       }`}>
-                        <td className="px-3 py-2 text-[#999999] font-mono text-[11px]">
+                        <td className="px-3 py-2 text-gray-500 font-mono text-[11px]">
                           {row._deleted ? <span className="text-red-400 font-bold text-[10px]">DEL</span> : row._isNew ? <span className="text-emerald-600 font-bold text-[10px]">NEW</span> : idx + 1}
                         </td>
                         <td className="px-2 py-1.5">
-                          <input
+                          <input aria-label="Product code"
                             value={row.code}
                             onChange={e => updateRow(row._key, 'code', e.target.value)}
                             disabled={row._deleted}
                             placeholder="Product code"
-                            className="w-full px-2.5 py-1.5 border border-transparent rounded-md text-xs font-semibold text-[#2C2C2C] bg-transparent focus:bg-white focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46]/20 transition-all disabled:cursor-not-allowed placeholder-[#BBBBBB]"
+                            className="w-full px-2.5 py-1.5 border border-transparent rounded-md text-xs font-semibold text-charcoal bg-transparent focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand/20 transition-all disabled:cursor-not-allowed placeholder-gray-400"
                           />
                         </td>
                         <td className="px-2 py-1.5">
-                          <input
+                          <input aria-label="Configuration details"
                             value={row.configuration}
                             onChange={e => updateRow(row._key, 'configuration', e.target.value)}
                             disabled={row._deleted}
                             placeholder="Configuration details"
-                            className="w-full px-2.5 py-1.5 border border-transparent rounded-md text-xs text-[#666666] bg-transparent focus:bg-white focus:border-[#FF2E46] focus:ring-1 focus:ring-[#FF2E46]/20 transition-all disabled:cursor-not-allowed placeholder-[#BBBBBB]"
+                            className="w-full px-2.5 py-1.5 border border-transparent rounded-md text-xs text-charcoal-muted bg-transparent focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand/20 transition-all disabled:cursor-not-allowed placeholder-gray-400"
                           />
                         </td>
                         <td className="px-3 py-2 text-center">
@@ -279,7 +280,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
                               Undo
                             </button>
                           ) : (
-                            <button onClick={() => deleteRow(row._key)} className="text-[#999999] hover:text-red-600 p-1 rounded transition-colors" title="Delete">
+                            <button onClick={() => deleteRow(row._key)} className="text-gray-500 hover:text-red-600 p-1 rounded transition-colors" title="Delete">
                               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                             </button>
                           )}
@@ -291,14 +292,14 @@ const BrandProductImportModal = ({ brand, onClose }) => {
               )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[#E0E2E5] bg-[#F8F9FA] flex gap-2.5 flex-shrink-0">
-              <button onClick={onClose} className="flex-1 py-2 px-3 bg-white border border-[#E0E2E5] text-[#2C2C2C] rounded-lg hover:bg-[#F0F2F5] text-xs font-semibold uppercase tracking-wider transition-colors">
+            <div className="px-5 py-3.5 border-t border-stroke bg-canvas flex gap-2.5 flex-shrink-0">
+              <button onClick={onClose} className="flex-1 py-2 px-3 bg-white border border-stroke text-charcoal rounded-lg hover:bg-canvas-alt text-xs font-semibold transition-colors">
                 Close
               </button>
               <button
                 onClick={handleSaveClick}
                 disabled={!isDirty || loadingRows}
-                className="flex-1 py-2 px-3 bg-[#FF2E46] text-white rounded-lg hover:bg-[#E02038] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs"
+                className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition-colors shadow-xs"
               >
                 Save Changes
               </button>
@@ -311,17 +312,17 @@ const BrandProductImportModal = ({ brand, onClose }) => {
           <>
             <div className="p-5 overflow-y-auto flex-1 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-1">Upload Excel / CSV file <span className="text-[#FF2E46]">*</span></label>
-                <p className="text-xs text-[#666666] mb-2.5">File must have header columns: <code className="bg-[#F0F2F5] text-[#2C2C2C] px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">code</code> and <code className="bg-[#F0F2F5] text-[#2C2C2C] px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">configuration</code>.</p>
-                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-[#E0E2E5] rounded-xl p-6 text-center cursor-pointer hover:border-[#FF2E46] hover:bg-[#FFE8EB]/10 transition-all">
-                  <div className="w-10 h-10 bg-[#F0F2F5] rounded-lg flex items-center justify-center mx-auto mb-2">
-                    <svg className="w-5 h-5 text-[#2C2C2C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                <label className="block text-xs font-medium text-charcoal mb-1">Upload Excel / CSV file <span className="text-brand">*</span></label>
+                <p className="text-xs text-charcoal-muted mb-2.5">File must have header columns: <code className="bg-canvas-alt text-charcoal px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">code</code> and <code className="bg-canvas-alt text-charcoal px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">configuration</code>.</p>
+                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-stroke rounded-lg p-6 text-center cursor-pointer hover:border-brand hover:bg-brand-light/10 transition-all">
+                  <div className="w-10 h-10 bg-canvas-alt rounded-lg flex items-center justify-center mx-auto mb-2">
+                    <svg className="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   </div>
-                  <p className="text-xs font-semibold text-[#2C2C2C]">{fileName ? <span className="font-bold text-[#FF2E46]">{fileName}</span> : 'Click or drop .xlsx / .csv file here'}</p>
-                  <p className="text-[11px] text-[#666666] mt-0.5">Spreadsheet will be processed securely</p>
+                  <p className="text-xs font-semibold text-charcoal">{fileName ? <span className="font-bold text-brand">{fileName}</span> : 'Click or drop .xlsx / .csv file here'}</p>
+                  <p className="text-[11px] text-charcoal-muted mt-0.5">Spreadsheet will be processed securely</p>
                   <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" />
                 </div>
-                {parseError && <p className="text-xs text-[#FF2E46] mt-2 bg-[#FFE8EB] border border-[#FF2E46]/30 rounded-lg p-2.5 font-semibold">{parseError}</p>}
+                {parseError && <p className="text-xs text-brand mt-2 bg-brand-light border border-brand/30 rounded-lg p-2.5 font-semibold">{parseError}</p>}
               </div>
 
               {parsedProducts && (
@@ -330,48 +331,48 @@ const BrandProductImportModal = ({ brand, onClose }) => {
                     <p className="text-xs font-semibold text-emerald-800">{parsedProducts.length} products parsed and ready for import</p>
                   </div>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#2C2C2C] mb-2">Import Action for <span className="text-[#FF2E46]">{brand.name}</span></p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-charcoal mb-2">Import Action for <span className="text-brand">{brand.name}</span></p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <button type="button" onClick={() => setMode('replace')} className={`p-3.5 rounded-lg border text-left transition-all ${mode === 'replace' ? 'border-[#FF2E46] bg-[#FFE8EB]/20 shadow-xs' : 'border-[#E0E2E5] hover:border-gray-300 bg-white'}`}>
-                        <p className="font-bold text-xs text-[#2C2C2C]">Full Replace</p>
-                        <p className="text-[11px] text-[#666666] mt-0.5">Overwrites and deletes existing products for this brand with the new list.</p>
+                      <button type="button" onClick={() => setMode('replace')} className={`p-3.5 rounded-lg border text-left transition-all ${mode === 'replace' ? 'border-brand bg-brand-light/20 shadow-xs' : 'border-stroke hover:border-gray-300 bg-white'}`}>
+                        <p className="font-bold text-xs text-charcoal">Full Replace</p>
+                        <p className="text-[11px] text-charcoal-muted mt-0.5">Overwrites and deletes existing products for this brand with the new list.</p>
                       </button>
-                      <button type="button" onClick={() => setMode('merge')} className={`p-3.5 rounded-lg border text-left transition-all ${mode === 'merge' ? 'border-[#2C2C2C] bg-[#F0F2F5] shadow-xs' : 'border-[#E0E2E5] hover:border-gray-300 bg-white'}`}>
-                        <p className="font-bold text-xs text-[#2C2C2C]">Append / Merge</p>
-                        <p className="text-[11px] text-[#666666] mt-0.5">Keeps existing products and adds only unique new codes without duplicates.</p>
+                      <button type="button" onClick={() => setMode('merge')} className={`p-3.5 rounded-lg border text-left transition-all ${mode === 'merge' ? 'border-charcoal bg-canvas-alt shadow-xs' : 'border-stroke hover:border-gray-300 bg-white'}`}>
+                        <p className="font-bold text-xs text-charcoal">Append / Merge</p>
+                        <p className="text-[11px] text-charcoal-muted mt-0.5">Keeps existing products and adds only unique new codes without duplicates.</p>
                       </button>
                     </div>
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold text-[#666666] uppercase tracking-wider mb-1.5">Preview (first 10 items)</p>
-                    <div className="overflow-x-auto border border-[#E0E2E5] rounded-lg">
-                      <table className="min-w-full text-xs">
-                        <thead className="bg-[#2C2C2C] text-white">
+                    <p className="text-[11px] font-bold text-charcoal-muted uppercase tracking-wider mb-1.5">Preview (first 10 items)</p>
+                    <div className="overflow-x-auto border border-stroke rounded-lg">
+                      <table className="crm-table min-w-full text-xs">
+                        <thead className="bg-canvas-alt">
                           <tr>
-                            <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px] w-12 border-r border-[#3D3D3D]">#</th>
-                            <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px] border-r border-[#3D3D3D]">Code</th>
-                            <th className="px-3 py-2 text-left font-bold uppercase tracking-wider text-[10px]">Configuration</th>
+                            <th scope="col" className="px-3 py-2 text-left font-semibold text-[10px] w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
+                            <th scope="col" className="px-3 py-2 text-left font-semibold text-[10px] text-gray-600 border-b border-stroke hover:bg-gray-100">Code</th>
+                            <th scope="col" className="px-3 py-2 text-left font-semibold text-[10px] text-gray-600 border-b border-stroke hover:bg-gray-100">Configuration</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E0E2E5] bg-white">
+                        <tbody className="divide-y divide-stroke bg-white">
                           {parsedProducts.slice(0, 10).map((p, i) => (
-                            <tr key={i} className="hover:bg-[#F8F9FA] transition-colors">
-                              <td className="px-3 py-2 text-[#666666] font-mono">{i + 1}</td>
-                              <td className="px-3 py-2 font-semibold text-[#2C2C2C]">{p.code}</td>
-                              <td className="px-3 py-2 text-[#666666]">{p.configuration}</td>
+                            <tr key={i} className="hover:bg-canvas transition-colors">
+                              <td className="px-3 py-2 text-charcoal-muted font-mono">{i + 1}</td>
+                              <td className="px-3 py-2 font-semibold text-charcoal">{p.code}</td>
+                              <td className="px-3 py-2 text-charcoal-muted">{p.configuration}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      {parsedProducts.length > 10 && <p className="text-xs text-[#666666] text-center py-1.5 bg-[#F8F9FA] font-medium border-t border-[#E0E2E5]">... and {parsedProducts.length - 10} more rows</p>}
+                      {parsedProducts.length > 10 && <p className="text-xs text-charcoal-muted text-center py-1.5 bg-canvas font-medium border-t border-stroke">... and {parsedProducts.length - 10} more rows</p>}
                     </div>
                   </div>
                 </>
               )}
             </div>
-            <div className="px-5 py-3.5 border-t border-[#E0E2E5] bg-[#F8F9FA] flex gap-2.5 flex-shrink-0">
-              <button onClick={onClose} disabled={isImporting} className="flex-1 py-2 px-3 bg-white border border-[#E0E2E5] text-[#2C2C2C] rounded-lg hover:bg-[#F0F2F5] text-xs font-semibold uppercase tracking-wider transition-colors">Cancel</button>
-              <button onClick={handleImport} disabled={!parsedProducts || !mode || isImporting} className="flex-1 py-2 px-3 bg-[#FF2E46] text-white rounded-lg hover:bg-[#E02038] disabled:opacity-50 text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs">
+            <div className="px-5 py-3.5 border-t border-stroke bg-canvas flex gap-2.5 flex-shrink-0">
+              <button onClick={onClose} disabled={isImporting} className="flex-1 py-2 px-3 bg-white border border-stroke text-charcoal rounded-lg hover:bg-canvas-alt text-xs font-semibold transition-colors">Cancel</button>
+              <button onClick={handleImport} disabled={!parsedProducts || !mode || isImporting} className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
                 {isImporting ? 'Importing...' : `Import ${parsedProducts ? parsedProducts.length : ''} Products`}
               </button>
             </div>
@@ -381,40 +382,40 @@ const BrandProductImportModal = ({ brand, onClose }) => {
 
       {/* Secret Password Modal */}
       {showSecretModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-xl p-5 w-full max-w-sm shadow-xl border border-[#E0E2E5]">
+        <Dialog onClose={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
+          <div className="crm-panel bg-white rounded-lg p-5 w-full max-w-sm shadow-xl border border-stroke">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-bold text-[#2C2C2C]">Security Confirmation</h3>
-                <p className="text-[11px] text-[#666666] mt-0.5">HOST secret password required to save changes</p>
+                <h3 className="text-sm font-bold text-charcoal">Security Confirmation</h3>
+                <p className="text-[11px] text-charcoal-muted mt-0.5">HOST secret password required to save changes</p>
               </div>
-              <button onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} className="w-7 h-7 rounded-lg bg-[#F0F2F5] hover:bg-[#FFE8EB] hover:text-[#FF2E46] text-[#666666] flex items-center justify-center transition-colors">
+              <button aria-label="Close dialog" onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
             <div className="mb-1">
-              <label className="block text-xs font-bold text-[#2C2C2C] uppercase tracking-wider mb-1.5">Secret Password <span className="text-[#FF2E46]">*</span></label>
-              <input
+              <label htmlFor="field-brandproductimportmodal-25246" className="block text-xs font-medium text-charcoal mb-1.5">Secret Password <span className="text-brand">*</span></label>
+              <input  id="field-brandproductimportmodal-25246"
                 ref={secretInputRef}
                 type="password"
                 value={secretPassword}
                 onChange={e => { setSecretPassword(e.target.value); setSecretError(''); }}
                 onKeyDown={e => e.key === 'Enter' && handleConfirmSave()}
                 placeholder="Enter your secret password"
-                className="w-full px-3.5 py-2 bg-white border border-[#E0E2E5] rounded-lg text-sm text-[#2C2C2C] focus:outline-none focus:border-[#FF2E46] focus:ring-2 focus:ring-[#FF2E46]/20 transition-all"
+                className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
               />
             </div>
-            {secretError && <p className="text-xs text-[#FF2E46] bg-[#FFE8EB] border border-[#FF2E46]/30 rounded-lg px-3 py-2 mb-3 font-semibold">{secretError}</p>}
+            {secretError && <p className="text-xs text-brand bg-brand-light border border-brand/30 rounded-lg px-3 py-2 mb-3 font-semibold">{secretError}</p>}
             <div className="flex gap-2.5 mt-4">
-              <button onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} disabled={isSaving} className="flex-1 py-2 border border-[#E0E2E5] rounded-lg text-[#2C2C2C] hover:bg-[#F0F2F5] text-xs font-semibold transition-colors">Cancel</button>
-              <button onClick={handleConfirmSave} disabled={!secretPassword.trim() || isSaving} className="flex-1 py-2 bg-[#FF2E46] text-white rounded-lg hover:bg-[#E02038] disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
+              <button onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} disabled={isSaving} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs font-semibold transition-colors">Cancel</button>
+              <button onClick={handleConfirmSave} disabled={!secretPassword.trim() || isSaving} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
                 {isSaving ? 'Saving...' : 'Confirm & Save'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </Dialog>
   );
 };
 

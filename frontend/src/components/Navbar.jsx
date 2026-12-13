@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import NotificationBell from './NotificationBell';
@@ -6,233 +6,114 @@ import NotificationBell from './NotificationBell';
 const SALES_DASHBOARD_ROLES = ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'];
 const ORDERS_ROLES = ['HOST', 'ACCOUNTANT', 'SALES_EXECUTIVE', 'COMPANY_PAYROLL', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS'];
 const HIDE_MAIN_DASHBOARD = ['SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN', 'ACCOUNTANT', 'COMPANY_PAYROLL', 'COMPANY_BASED_ACCESS'];
+const ICONS = {
+  dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  service: 'M4 14v-3a8 8 0 0116 0v3 M4 12H2v6h4v-6z M20 12h2v6h-4v-6z M18 18v2h-6',
+  dc: 'M8 3h8l4 4v14H4V3h4 M14 3v5h6 M8 12h8 M8 16h6',
+  users: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8 M17 4a4 4 0 010 8 M22 21v-2a4 4 0 00-3-3.87',
+  customers: 'M20 21v-2a5 5 0 00-5-5H9a5 5 0 00-5 5v2 M12 10a4 4 0 100-8 4 4 0 000 8',
+  analytics: 'M4 20V10 M10 20V4 M16 20v-8 M22 20H2',
+  settings: 'M12 8a4 4 0 100 8 4 4 0 000-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z',
+  sales: 'M4 20V4h16v16H4z M8 8h8 M8 12h5 M8 16h8',
+  orders: 'M3 7l9-4 9 4v10l-9 4-9-4V7z M3 7l9 4 9-4 M12 11v10 M8 5l9 4',
+  logout: 'M9 4H4v16h5 M13 8l4 4-4 4 M8 12h13',
+  chevron: 'M9 5l7 7-7 7',
+  menu: 'M4 6h16 M4 12h16 M4 18h16',
+  close: 'M6 6l12 12 M6 18L18 6',
+  collapse: 'M9 3H3v18h18V3H9z M9 3v18 M17 8l-4 4 4 4',
+};
 
-const Navbar = () => {
+function Icon({ name, ...props }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={ICONS[name] || ICONS.dc} /></svg>;
+}
+
+export default function Navbar({ collapsed, onToggleCollapsed }) {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [showSettingsDropdown, setShowSettingsDropdown] = useState(false);
+  const { pathname } = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(pathname.startsWith('/settings'));
+  const sidebarRef = useRef(null);
+  const menuRef = useRef(null);
+  const active = (path) => path === '/' ? pathname === '/' : pathname.startsWith(path);
+  const items = [
+    ...(!HIDE_MAIN_DASHBOARD.includes(user?.role) ? [{ to: '/', label: 'Dashboard', icon: 'dashboard' }, { to: '/carry-in-service', label: 'Carry In Service', icon: 'service' }] : []),
+    ...(['HOST', 'ADMIN'].includes(user?.role) ? [{ to: '/dc', label: 'DC', icon: 'dc' }] : []),
+    ...(user?.role === 'HOST' ? [{ to: '/users', label: 'Role Management', icon: 'users' }, { to: '/customers', label: 'Customers', icon: 'customers' }, { to: '/analytics', label: 'Engineer Analytics', icon: 'analytics' }] : []),
+    ...(SALES_DASHBOARD_ROLES.includes(user?.role) ? [{ to: '/sales-dashboard', label: 'Sales Dashboard', icon: 'sales' }] : []),
+    ...(ORDERS_ROLES.includes(user?.role) ? [{ to: '/orders', label: 'Orders', icon: 'orders' }] : []),
+  ];
+  const settings = [{ to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const title = [...items, ...settings, { to: '/profile', label: 'My Profile' }].find(item => item.to === pathname)?.label || 'CallFlow';
 
-  const isActive = (path) => {
-    if (path === '/') return location.pathname === '/' || location.pathname === '';
-    return location.pathname.startsWith(path);
-  };
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const sidebar = sidebarRef.current;
+    sidebar?.querySelector('a, button')?.focus();
+    const onKey = (event) => {
+      if (event.key === 'Escape') { setMobileOpen(false); menuRef.current?.focus(); }
+      if (event.key === 'Tab') {
+        const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled])')].filter(el => el.getClientRects().length);
+        const first = focusable[0], last = focusable.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onResize = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener('change', onResize);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKey); desktop.removeEventListener('change', onResize); };
+  }, [mobileOpen]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  const navLink = (to, label, extraClass = '') => {
-    const active = isActive(to);
-    return (
-      <Link
-        to={to}
-        className={`relative px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium transition-all duration-150 whitespace-nowrap ${extraClass} ${
-          active
-            ? 'text-[#FF2E46] bg-[#FFE8EB]/70 font-semibold'
-            : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100/70'
-        }`}
-      >
-        {label}
-        {active && (
-          <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#FF2E46] rounded-full" />
-        )}
-      </Link>
-    );
-  };
-
-  const mobileLink = (to, label) => (
-    <Link
-      to={to}
-      onClick={() => setShowMobileMenu(false)}
-      className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-        isActive(to)
-          ? 'text-[#FF2E46] bg-[#FFE8EB] font-semibold'
-          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-      }`}
-    >
-      {label}
+  const closeMobile = () => { setMobileOpen(false); menuRef.current?.focus(); };
+  const navLink = ({ to, label, icon }) => (
+    <Link key={to} to={to} onClick={closeMobile} className={`crm-nav-link ${active(to) ? 'is-active' : ''}`} aria-current={active(to) ? 'page' : undefined} title={collapsed ? label : undefined}>
+      <Icon name={icon} /><span className="crm-nav-label">{label}</span>
     </Link>
   );
 
-  return (
-    <header className="sticky top-0 z-50 bg-white shadow-xs border-b border-gray-200">
-      {/* Top Utility Bar */}
-      <div className="bg-[#2C2C2C] text-white text-[11px] sm:text-xs py-1 px-4 sm:px-6">
-        <div className="max-w-screen-2xl mx-auto flex justify-between items-center flex-wrap gap-2">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#FF2E46]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E46]"></span>
-              Since 2003 • 20+ Years of Trust
-            </span>
-            <span className="hidden md:inline text-gray-500">|</span>
-            <span className="hidden md:inline text-gray-300">Unjha • Mehsana • Ahmedabad, Gujarat</span>
-          </div>
-          <div className="flex items-center gap-4 text-gray-300">
-            <span className="hidden sm:inline">Authorized Dell &amp; HP Dealer</span>
-            <span className="text-gray-500">|</span>
-            <span className="text-gray-200 font-medium">CallFlow Enterprise</span>
-          </div>
-        </div>
+  return <>
+    <a className="crm-skip-link" href="#main-content">Skip to content</a>
+    {mobileOpen && <button className="crm-nav-backdrop" onClick={closeMobile} aria-label="Close navigation" tabIndex={-1} />}
+    <aside id="app-navigation" ref={sidebarRef} className={`crm-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Main navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined}>
+      <Link to="/" onClick={closeMobile} className="crm-brand" aria-label="Deep Infotech — CallFlow home">
+        <span className="crm-brand-logo"><img src="/deep.png" alt="Deep Infotech" /></span>
+        <span className="crm-brand-copy"><strong>CallFlow</strong><small>Deep Infotech</small></span>
+      </Link>
+      <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
+      <div className="crm-nav-section crm-nav-label">WORKSPACE</div>
+      <nav className="crm-navigation" aria-label="Workspace">
+        {items.map(navLink)}
+        {user?.role === 'HOST' && <div className="crm-settings-group">
+          <button className={`crm-nav-link ${active('/settings') ? 'is-active' : ''}`} onClick={() => setSettingsOpen(!settingsOpen)} aria-expanded={settingsOpen} aria-controls="settings-navigation" title={collapsed ? 'Settings' : undefined}>
+            <Icon name="settings" /><span className="crm-nav-label">Settings</span><Icon name="chevron" className={`crm-nav-chevron ${settingsOpen ? 'is-expanded' : ''}`} />
+          </button>
+          {settingsOpen && <div id="settings-navigation" className="crm-subnav">{settings.map(item => <Link key={item.to} to={item.to} onClick={closeMobile} className={active(item.to) ? 'is-active' : ''} aria-current={active(item.to) ? 'page' : undefined} title={item.label}>{item.label}</Link>)}</div>}
+        </div>}
+      </nav>
+      <div className="crm-sidebar-bottom">
+        {navLink({ to: '/profile', label: 'My Profile', icon: 'customers' })}
+        <button className="crm-nav-link crm-collapse-toggle" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="collapse" /><span className="crm-nav-label">Collapse sidebar</span></button>
+        <div className="crm-sidebar-note crm-nav-label"><strong>CallFlow Enterprise</strong><span>Since 2003 · 20+ Years of Trust</span><span>Unjha · Mehsana · Ahmedabad, Gujarat</span><span>Authorized Dell &amp; HP Dealer</span></div>
       </div>
-
-      {/* Main Navbar */}
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6">
-        <div className="flex justify-between items-center h-16">
-          {/* Left: Hamburger & Brand */}
-          <div className="flex items-center space-x-3 lg:space-x-6">
-            <button
-              onClick={() => setShowMobileMenu(!showMobileMenu)}
-              className="lg:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
-              aria-label="Toggle menu"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {showMobileMenu ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
-
-            <Link to="/" className="flex items-center gap-2">
-              <img
-                src="/deep.png"
-                alt="Deep Infotech"
-                className="h-8 sm:h-9 w-auto object-contain"
-              />
-            </Link>
-
-            {/* Desktop Navigation links */}
-            <div className="hidden lg:flex items-center space-x-1">
-              {!HIDE_MAIN_DASHBOARD.includes(user?.role) && navLink('/', 'Dashboard')}
-
-              {user?.role !== 'SALES_EXECUTIVE' && user?.role !== 'TALLY_CALLER' && user?.role !== 'SALES_ADMIN' && user?.role !== 'ACCOUNTANT' && user?.role !== 'COMPANY_PAYROLL' && user?.role !== 'COMPANY_BASED_ACCESS' && navLink('/carry-in-service', 'Carry In Service')}
-
-              {(user?.role === 'HOST' || user?.role === 'ADMIN') && navLink('/dc', 'DC')}
-
-              {user?.role === 'HOST' && (
-                <>
-                  {navLink('/users', 'Role Management')}
-                  {navLink('/customers', 'Customers')}
-                  {navLink('/analytics', 'Engineer Analytics')}
-
-                  {/* Settings dropdown */}
-                  <div className="relative">
-                    <button
-                      onClick={() => setShowSettingsDropdown((prev) => !prev)}
-                      className={`relative px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium transition-all duration-150 flex items-center gap-1 ${
-                        isActive('/settings')
-                          ? 'text-[#FF2E46] bg-[#FFE8EB]/70 font-semibold'
-                          : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100/70'
-                      }`}
-                    >
-                      Settings
-                      <svg className={`w-3.5 h-3.5 text-gray-500 transition-transform ${showSettingsDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                    {showSettingsDropdown && (
-                      <div className="absolute top-full left-0 mt-1.5 bg-white border border-gray-200 rounded-lg shadow-lg z-50 min-w-[170px] py-1 animate-fadeIn">
-                        <Link
-                          to="/settings/categories"
-                          onClick={() => setShowSettingsDropdown(false)}
-                          className="block px-4 py-2 text-xs xl:text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-[#FF2E46]"
-                        >
-                          Categories
-                        </Link>
-                        <Link
-                          to="/settings/brands"
-                          onClick={() => setShowSettingsDropdown(false)}
-                          className="block px-4 py-2 text-xs xl:text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-[#FF2E46]"
-                        >
-                          Brands
-                        </Link>
-                        <Link
-                          to="/settings/locations"
-                          onClick={() => setShowSettingsDropdown(false)}
-                          className="block px-4 py-2 text-xs xl:text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-[#FF2E46]"
-                        >
-                          Locations
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {SALES_DASHBOARD_ROLES.includes(user?.role) && navLink('/sales-dashboard', 'Sales Dashboard')}
-              {ORDERS_ROLES.includes(user?.role) && navLink('/orders', 'Orders')}
-            </div>
-          </div>
-
-          {/* Right: Notification, Profile, Logout */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NotificationBell />
-
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-xs font-semibold text-gray-900 leading-none">{user?.username}</span>
-              <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider mt-0.5">{user?.role}</span>
-            </div>
-
-            <Link
-              to="/profile"
-              className={`hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                isActive('/profile')
-                  ? 'border-[#FF2E46]/30 bg-[#FFE8EB] text-[#FF2E46]'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-              }`}
-            >
-              Profile
-            </Link>
-
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-[#FF2E46] hover:bg-[#FF5A71] shadow-xs transition-colors"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              <span>Logout</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation Drawer */}
-        {showMobileMenu && (
-          <div className="lg:hidden border-t border-gray-200 py-3 animate-fadeIn">
-            <div className="flex flex-col space-y-1">
-              {!HIDE_MAIN_DASHBOARD.includes(user?.role) && mobileLink('/', 'Dashboard')}
-
-              {user?.role !== 'SALES_EXECUTIVE' && user?.role !== 'TALLY_CALLER' && user?.role !== 'SALES_ADMIN' && user?.role !== 'ACCOUNTANT' && user?.role !== 'COMPANY_PAYROLL' && user?.role !== 'COMPANY_BASED_ACCESS' && mobileLink('/carry-in-service', 'Carry In Service')}
-
-              {(user?.role === 'HOST' || user?.role === 'ADMIN') && mobileLink('/dc', 'DC')}
-
-              {user?.role === 'HOST' && (
-                <>
-                  {mobileLink('/users', 'Role Management')}
-                  {mobileLink('/customers', 'Customers')}
-                  {mobileLink('/analytics', 'Engineer Analytics')}
-                  <div className="pt-2 pb-1 px-3.5 text-[11px] font-bold uppercase text-gray-500 tracking-wider">
-                    Settings
-                  </div>
-                  {mobileLink('/settings/categories', '• Categories')}
-                  {mobileLink('/settings/brands', '• Brands')}
-                  {mobileLink('/settings/locations', '• Locations')}
-                </>
-              )}
-
-              {SALES_DASHBOARD_ROLES.includes(user?.role) && mobileLink('/sales-dashboard', 'Sales Dashboard')}
-              {ORDERS_ROLES.includes(user?.role) && mobileLink('/orders', 'Orders')}
-              {mobileLink('/profile', 'My Profile')}
-            </div>
-          </div>
-        )}
+    </aside>
+    <header className="crm-topbar">
+      <div className="crm-topbar-left">
+        <button ref={menuRef} className="crm-menu-toggle crm-icon-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="app-navigation"><Icon name="menu" /></button>
+        <span className="crm-breadcrumb">Workspace<Icon name="chevron" /><strong>{title}</strong></span>
+      </div>
+      <div className="crm-topbar-actions">
+        <NotificationBell />
+        <span className="crm-topbar-divider" />
+        <Link to="/profile" className="crm-user-link" aria-label={`Profile: ${user?.username}`}>
+          <span className="crm-avatar">{user?.username?.slice(0, 2).toUpperCase()}</span>
+          <span className="crm-user-copy"><strong>{user?.username}</strong><small>{user?.role?.replaceAll('_', ' ')}</small></span>
+        </Link>
+        <button className="crm-icon-button crm-logout" onClick={() => { logout(); navigate('/login'); }} aria-label="Logout" title="Logout"><Icon name="logout" /></button>
       </div>
     </header>
-  );
-};
-
-export default Navbar;
+  </>;
+}

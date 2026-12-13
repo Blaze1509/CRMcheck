@@ -1,6 +1,57 @@
 import type { Transporter } from 'nodemailer';
 import nodemailer from 'nodemailer';
 
+// Message builders (pure; used by the immediate senders and by the A12 outbox worker).
+export function deletionMail(hostEmails: string[], deletedByName: string, deletedAt: Date, callCount: number) {
+    return {
+                from: process.env.EMAIL_USER || 'your-email@gmail.com',
+                to: hostEmails.join(','),
+                subject: 'CallFlow - Completed Calls Deleted',
+                html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #dc2626;">🗑️ Completed Calls Deletion Notice</h2>
+          <p>A HOST user has deleted completed calls from the system.</p>
+          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <strong>Deleted By:</strong> ${deletedByName}<br>
+            <strong>Date:</strong> ${deletedAt.toLocaleDateString()}<br>
+            <strong>Time:</strong> ${deletedAt.toLocaleTimeString()}<br>
+            <strong>Number of Calls Deleted:</strong> ${callCount}
+          </div>
+          <p style="color: #6b7280; font-size: 12px;">
+            This is an automated notification. The deleted data has been exported to the HOST's device.
+          </p>
+          <hr style="margin: 30px 0;">
+          <p style="color: #6b7280; font-size: 12px;">CallFlow Call Management System</p>
+        </div>
+      `
+            };
+}
+
+export function serviceDeletionMail(hostEmails: string[], deletedByName: string, deletedAt: Date, serviceCount: number) {
+    return {
+                from: process.env.EMAIL_USER || 'your-email@gmail.com',
+                to: hostEmails.join(','),
+                subject: 'CallFlow - Delivered Services Deleted',
+                html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #dc2626;">🗑️ Delivered Services Deletion Notice</h2>
+          <p>A HOST user has deleted delivered services from the system.</p>
+          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <strong>Deleted By:</strong> ${deletedByName}<br>
+            <strong>Date:</strong> ${deletedAt.toLocaleDateString()}<br>
+            <strong>Time:</strong> ${deletedAt.toLocaleTimeString()}<br>
+            <strong>Number of Services Deleted:</strong> ${serviceCount}
+          </div>
+          <p style="color: #6b7280; font-size: 12px;">
+            This is an automated notification. The deleted data has been exported to the HOST's device.
+          </p>
+          <hr style="margin: 30px 0;">
+          <p style="color: #6b7280; font-size: 12px;">CallFlow Call Management System</p>
+        </div>
+      `
+            };
+}
+
 export function createEmailTransport() {
     return nodemailer.createTransport({
         service: 'gmail',
@@ -51,28 +102,7 @@ export function createEmailService(emailTransporter: Transporter) {
         callCount: number
     ): Promise<void> {
         try {
-            const mailOptions = {
-                from: process.env.EMAIL_USER || 'your-email@gmail.com',
-                to: hostEmails.join(','),
-                subject: 'CallFlow - Completed Calls Deleted',
-                html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #dc2626;">🗑️ Completed Calls Deletion Notice</h2>
-          <p>A HOST user has deleted completed calls from the system.</p>
-          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <strong>Deleted By:</strong> ${deletedByName}<br>
-            <strong>Date:</strong> ${deletedAt.toLocaleDateString()}<br>
-            <strong>Time:</strong> ${deletedAt.toLocaleTimeString()}<br>
-            <strong>Number of Calls Deleted:</strong> ${callCount}
-          </div>
-          <p style="color: #6b7280; font-size: 12px;">
-            This is an automated notification. The deleted data has been exported to the HOST's device.
-          </p>
-          <hr style="margin: 30px 0;">
-          <p style="color: #6b7280; font-size: 12px;">CallFlow Call Management System</p>
-        </div>
-      `
-            };
+            const mailOptions = deletionMail(hostEmails, deletedByName, deletedAt, callCount);
 
             await emailTransporter.sendMail(mailOptions);
         } catch (error) {
@@ -87,28 +117,7 @@ export function createEmailService(emailTransporter: Transporter) {
         serviceCount: number
     ): Promise<void> {
         try {
-            const mailOptions = {
-                from: process.env.EMAIL_USER || 'your-email@gmail.com',
-                to: hostEmails.join(','),
-                subject: 'CallFlow - Delivered Services Deleted',
-                html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #dc2626;">🗑️ Delivered Services Deletion Notice</h2>
-          <p>A HOST user has deleted delivered services from the system.</p>
-          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <strong>Deleted By:</strong> ${deletedByName}<br>
-            <strong>Date:</strong> ${deletedAt.toLocaleDateString()}<br>
-            <strong>Time:</strong> ${deletedAt.toLocaleTimeString()}<br>
-            <strong>Number of Services Deleted:</strong> ${serviceCount}
-          </div>
-          <p style="color: #6b7280; font-size: 12px;">
-            This is an automated notification. The deleted data has been exported to the HOST's device.
-          </p>
-          <hr style="margin: 30px 0;">
-          <p style="color: #6b7280; font-size: 12px;">CallFlow Call Management System</p>
-        </div>
-      `
-            };
+            const mailOptions = serviceDeletionMail(hostEmails, deletedByName, deletedAt, serviceCount);
 
             await emailTransporter.sendMail(mailOptions);
         } catch (error) {

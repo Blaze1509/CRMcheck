@@ -1,14 +1,16 @@
 import crypto from 'crypto';
 import type { Request, Response } from "express";
 import jwt from 'jsonwebtoken';
-import { createCallWithCustomer, createServiceWithCustomer } from '../services/interactions.js';
+import { createCallInTransaction, createServiceInTransaction } from '../services/interactions.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
+import { consumeShareLink, isConsumptionConflict, isShareLinkConsumed } from '../services/shareConsumption.js';
+import { serializable } from '../repositories/transaction.js';
 
 
 
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
-export function createShareController(dependencies: Pick<ControllerDependencies, 'prisma' | 'JWT_SECRET' | 'usedShareTokens' | 'emitToAll'>) {
-    const { prisma, JWT_SECRET, usedShareTokens, emitToAll } = dependencies;
+export function createShareController(dependencies: Pick<ControllerDependencies, 'prisma' | 'JWT_SECRET' | 'emitToAll'>) {
+    const { prisma, JWT_SECRET, emitToAll } = dependencies;
     return {
         /** API-077: POST /share/create-link; original index.ts:3071. */
         postShareCreateLink: async (req: Request, res: Response) => {
@@ -106,7 +108,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
 
             try {
                 // Check if token was already used
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -127,6 +129,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
                 }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
+                }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
                 }
@@ -145,7 +150,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
 
             try {
                 // Check if token was already used
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -187,6 +192,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
                 }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
+                }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
                 }
@@ -215,7 +223,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
 
             try {
                 // Check if token was already used
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -251,7 +259,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                         return res.status(500).json({ error: 'No users found in system' });
                     }
 
-                    const entry = await prisma.salesEntry.create({
+                    const entry = await serializable(prisma, async tx => {
+                        await consumeShareLink(tx, linkId, decoded.exp);
+                        return tx.salesEntry.create({
                         data: {
                             firmName,
                             gstNo: gstNo.toUpperCase(),
@@ -272,8 +282,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                             createdById: anyUser.id
                         }
                     });
-
-                    usedShareTokens.add(linkId);
+                    });
                     emitToAll('sales_entry_created', entry);
 
                     return res.status(201).json({
@@ -283,7 +292,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     });
                 }
 
-                const entry = await prisma.salesEntry.create({
+                const entry = await serializable(prisma, async tx => {
+                    await consumeShareLink(tx, linkId, decoded.exp);
+                    return tx.salesEntry.create({
                     data: {
                         firmName,
                         gstNo: gstNo.toUpperCase(),
@@ -304,8 +315,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                         createdById: hostUser.id
                     }
                 });
-
-                usedShareTokens.add(linkId);
+                });
                 emitToAll('sales_entry_created', entry);
 
                 res.status(201).json({
@@ -316,6 +326,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             } catch (err: any) {
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
+                }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
                 }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
@@ -337,7 +350,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             }
 
             try {
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -356,6 +369,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             } catch (err: any) {
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
+                }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
                 }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
@@ -386,7 +402,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
 
             try {
                 // Check if token was already used
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -398,7 +414,10 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                 }
 
                 // Create customer if doesn't exist
-                const call = await createCallWithCustomer(prisma, {
+                // A28: consume the link and create the record in one transaction (exactly one concurrent submission wins).
+                const call = await serializable(prisma, async tx => {
+                    await consumeShareLink(tx, linkId, decoded.exp);
+                    return createCallInTransaction(tx, {
                     customerName,
                     phone,
                     email: email || null,
@@ -408,8 +427,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     status: 'PENDING',
                     createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`,
                 });
-
-                usedShareTokens.add(linkId);
+                });
                 emitToAll('call_created', call);
 
                 res.status(201).json({
@@ -420,6 +438,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             } catch (err: any) {
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
+                }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
                 }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
@@ -451,7 +472,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
 
             try {
                 // Check if token was already used
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -463,7 +484,10 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                 }
 
                 // Create customer if doesn't exist
-                const service = await createServiceWithCustomer(prisma, {
+                // A28: consume the link and create the record in one transaction (exactly one concurrent submission wins).
+                const service = await serializable(prisma, async tx => {
+                    await consumeShareLink(tx, linkId, decoded.exp);
+                    return createServiceInTransaction(tx, {
                     customerName,
                     phone,
                     email: email || null,
@@ -472,8 +496,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     serviceDescription: serviceDescription || null,
                     createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
                 });
-
-                usedShareTokens.add(linkId);
+                });
                 emitToAll('service_created', service);
 
                 res.status(201).json({
@@ -484,6 +507,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             } catch (err: any) {
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
+                }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
                 }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });
@@ -514,7 +540,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             }
 
             try {
-                if (usedShareTokens.has(linkId)) {
+                if (await isShareLinkConsumed(prisma, linkId)) {
                     return res.status(404).json({ error: 'Share link has already been used' });
                 }
 
@@ -524,7 +550,10 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     return res.status(404).json({ error: 'Invalid service share link' });
                 }
 
-                const service = await createServiceWithCustomer(prisma, {
+                // A28: consume the link and create the record in one transaction (exactly one concurrent submission wins).
+                const service = await serializable(prisma, async tx => {
+                    await consumeShareLink(tx, linkId, decoded.exp);
+                    return createServiceInTransaction(tx, {
                     customerName,
                     phone,
                     email: email || null,
@@ -533,8 +562,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     serviceDescription: serviceDescription || null,
                     createdBy: `${decoded.createdBy || 'Unknown'}(Share Link)`
                 });
-
-                usedShareTokens.add(linkId);
+                });
                 emitToAll('service_created', service);
 
                 res.status(201).json({
@@ -545,6 +573,9 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             } catch (err: any) {
                 if (err.name === 'TokenExpiredError') {
                     return res.status(404).json({ error: 'Share link has expired' });
+                }
+                if (isConsumptionConflict(err)) {
+                    return res.status(404).json({ error: 'Share link has already been used' });
                 }
                 if (err.name === 'JsonWebTokenError') {
                     return res.status(404).json({ error: 'Invalid share link' });

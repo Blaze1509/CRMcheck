@@ -11,6 +11,30 @@ export function createSharedRequest() {
   };
 }
 
+// Bursts (several events, focus + visibilitychange, reconnect) collapse into at most one running task plus one
+// trailing rerun. The rerun matters: something may have changed after the running request was answered, and the
+// server value stays authoritative. cancel() drops a pending rerun (unmount / account change).
+export function createCoalescedTask(task) {
+  let running = null;
+  let rerun = false;
+  let cancelled = false;
+  const run = () => {
+    cancelled = false;
+    if (running) { rerun = true; return running; }
+    running = (async () => {
+      try {
+        do {
+          rerun = false;
+          try { await task(); } catch { /* the task reports its own errors; a later trigger retries */ }
+        } while (rerun && !cancelled);
+      } finally { running = null; }
+    })();
+    return running;
+  };
+  run.cancel = () => { cancelled = true; rerun = false; };
+  return run;
+}
+
 export function createReferenceLoader({ session, read, request, commit, onError, cache = true }) {
   const share = createSharedRequest();
   let loadedSession;
@@ -42,4 +66,18 @@ export function createReferenceLoader({ session, read, request, commit, onError,
     loadedSession = undefined;
   };
   return load;
+}
+
+// A05: counts mounted views of a list. Live-event refreshes run only while the list is on screen; otherwise the
+// page loads fresh data when it mounts again, so nothing is fetched in the background for an unseen page.
+export function createViewerGate() {
+  let viewers = 0;
+  return {
+    attach() {
+      viewers++;
+      let detached = false;
+      return () => { if (!detached) { detached = true; viewers--; } };
+    },
+    get active() { return viewers > 0; },
+  };
 }

@@ -2,24 +2,43 @@ import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
+import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+
+// A01: the Dashboard loads bounded pages; filters, sort, counters, users and select-all ids come from the server.
+export const CALL_PAGE_SIZE = 50;
+const callsRequest = createLatestRequest();
+let lastQuery = null;
+// Live events refresh the loaded window once per burst (rows may enter/leave the tab or filter; counters change).
+const viewers = createViewerGate();
+const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useCallStore.getState().refreshCalls() : undefined));
 
 const useCallStore = create((set, get) => ({
   calls: [],
   customers: [],
+  total: 0,
+  scopeTotal: 0,
+  counters: { total: 0, today: 0, pending: 0, completed: 0 },
+  users: [],
+  completedIds: [],
+  loading: false,
+  loadingMore: false,
+  failed: false,
   
   // WebSocket event handlers
-  handleCallCreated: (call) => {
-    set(state => ({
-      calls: [call, ...state.calls.filter(c => c.id !== call.id)]
-    }));
+  // A row is never inserted locally: whether it belongs on the current tab/filter/page is decided by the server.
+  handleCallCreated: () => {
+    scheduleRefresh();
   },
-  
+
   handleCallUpdate: (call) => {
-    set(state => ({
-      calls: state.calls.some(c => c.id === call.id)
-        ? state.calls.map(c => c.id === call.id ? call : c)
-        : [call, ...state.calls]
-    }));
+    set(state => ({ calls: state.calls.map(c => c.id === call.id ? call : c) }));
+    scheduleRefresh();
+  },
+
+  handleCallRemoved: (id) => {
+    set(state => ({ calls: state.calls.filter(call => call.id !== id) }));
+    scheduleRefresh();
   },
   
   handleCallUpdated: (call) => get().handleCallUpdate(call),
@@ -32,7 +51,49 @@ const useCallStore = create((set, get) => ({
     set(state => ({
       calls: state.calls.filter(c => !data.deletedIds?.includes(c.id))
     }));
+    scheduleRefresh();
   },
+
+  // query: { tab, q, status, category, userType, user, dateField, from, to, sort, dir, todayFrom, todayTo }.
+  fetchCallPage: async (query, { append = false, limit = CALL_PAGE_SIZE } = {}) => {
+    const request = callsRequest.begin();
+    lastQuery = query;
+    const offset = append ? get().calls.length : 0;
+    set(append ? { loadingMore: true } : { loading: true });
+    try {
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+      const response = await apiClient.get(`/calls?${params}`, { signal: request.signal });
+      if (!request.isLatest()) return;
+      const { items, total, scopeTotal, counters, users, completedIds } = response.data;
+      set(state => ({
+        calls: append ? [...state.calls, ...items.filter(c => !state.calls.some(existing => existing.id === c.id))] : items,
+        total, scopeTotal, counters, users, completedIds, loading: false, loadingMore: false, failed: false,
+      }));
+    } catch (error) {
+      if (!request.isLatest() || isAbortError(error)) return;
+      toast.error('Failed to fetch calls');
+      set({ loading: false, loadingMore: false, failed: true });
+    }
+  },
+
+  // Pages call this on mount (returns the detach function for unmount).
+  attachView: () => viewers.attach(),
+
+  refreshCalls: () => {
+    if (!lastQuery) return Promise.resolve();
+    const shown = get().calls.length;
+    return get().fetchCallPage(lastQuery, { limit: Math.min(100, Math.max(CALL_PAGE_SIZE, shown)) });
+  },
+
+  // Exports (and the user-report export) keep the complete legacy list; callers apply their own filters.
+  fetchAllCalls: async () => {
+    const response = await apiClient.get('/calls');
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
+  // Profile counters for the signed-in user (server-computed; no full list needed).
+  fetchMyCallCounts: async () => (await apiClient.get('/calls?limit=1')).data.mine,
   
   handleCustomerUpdated: (customer) => {
     set(state => ({
@@ -97,11 +158,12 @@ const useCallStore = create((set, get) => ({
     }
   },
 
-  findCustomerByPhone: async (phone) => {
+  findCustomerByPhone: async (phone, { signal } = {}) => {
     if (!phone) return null;
     try {
       const response = await apiClient.get(`/customers/phone/${phone}`, {
-        headers: { 'X-Silent-404': 'true' }
+        headers: { 'X-Silent-404': 'true' },
+        signal
       });
       return response.data;
     } catch (error) {
@@ -172,6 +234,11 @@ const useCallStore = create((set, get) => ({
   }
 }));
 
-registerSessionReset('callStore', () => useCallStore.setState(useCallStore.getInitialState(), true));
+registerSessionReset('callStore', () => {
+  callsRequest.cancel();
+  scheduleRefresh.cancel();
+  lastQuery = null;
+  useCallStore.setState(useCallStore.getInitialState(), true);
+});
 
 export default useCallStore;

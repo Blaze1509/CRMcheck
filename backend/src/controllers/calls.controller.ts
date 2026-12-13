@@ -2,7 +2,10 @@ import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCallsService } from '../services/calls.service.js';
 import { createCallWithCustomer } from '../services/interactions.js';
+import { listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
+import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
+import { InputError } from '../validators/queryFilters.js';
 
 
 
@@ -14,6 +17,8 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
         /** API-019: GET /calls; original index.ts:1322. */
         getCalls: async (req: Request, res: Response) => {
             try {
+                // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
+                if (req.query.limit !== undefined && req.user) return res.json(await listCalls(prisma, req.user, parseCallListQuery(req.query)));
                 const userRole = req.user?.role;
                 const username = req.user?.username;
 
@@ -32,6 +37,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 const calls = await prisma.call.findMany(findArgs);
                 res.json(calls);
             } catch (err: any) {
+                if (err instanceof InputError) return res.status(400).json({ error: err.message });
                 res.status(500).json({ error: 'Failed to fetch calls', details: String(err) });
             }
         },
@@ -277,6 +283,8 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
             const { status } = req.query as { status?: string };
 
             try {
+                // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
+                if (req.query.limit !== undefined) return res.json(await listDcCalls(prisma, parseDcListQuery(req.query)));
                 const whereClause: any = { dcRequired: true };
 
                 if (status === 'pending') {
@@ -292,6 +300,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
 
                 res.json(dcCalls);
             } catch (err: any) {
+                if (err instanceof InputError) return res.status(400).json({ error: err.message });
                 res.status(500).json({ error: 'Failed to fetch DC calls' });
             }
         },
@@ -491,10 +500,16 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 }
 
                 // Delete calls and create history record in transaction
-                await workflows.deleteCompletedCalls(callsToDelete, user!);
+                // A12: with EMAIL_OUTBOX=1 the notification email is queued in the same transaction as the deletion.
+                const outbox = outboxEnabled();
+                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', id: { not: user!.id } }, select: { username: true, email: true } }) : null;
+                const outboxRows = queuedHosts && queuedHosts.length > 0
+                    ? [enqueueEmail(prisma, 'CALLS_BULK_DELETED', { to: queuedHosts.map(h => h.email), deletedBy: user!.username, deletedAt: new Date().toISOString(), count: callsToDelete.length })]
+                    : [];
+                await workflows.deleteCompletedCalls(callsToDelete, user!, outboxRows);
 
                 // Get all other HOSTs
-                const otherHosts = await prisma.user.findMany({
+                const otherHosts = queuedHosts ?? await prisma.user.findMany({
                     where: {
                         role: 'HOST',
                         id: { not: user!.id }
@@ -523,7 +538,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
 
                     // Send emails
                     const hostEmails = otherHosts.map(h => h.email);
-                    await sendDeletionNotificationEmail(
+                    if (!outbox) await sendDeletionNotificationEmail(
                         hostEmails,
                         user!.username,
                         new Date(),
@@ -534,6 +549,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 res.json({
                     success: true,
                     deletedCount: callsToDelete.length,
+                    ...(outbox ? { notificationEmail: outboxRows.length ? 'queued' : 'none' } : {}),
                     callsData: callsToDelete
                 });
             } catch (err: any) {

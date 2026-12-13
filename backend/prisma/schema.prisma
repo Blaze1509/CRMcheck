@@ -362,3 +362,20 @@ model AuthAttempt {
 
   @@index([lockedUntil])
 }
+
+/// A12: durable outbox for notification emails. Rows are written in the same transaction as the business change and
+/// sent by a background worker (at-least-once; see docs/performance-implementation.md A12).
+model EmailOutbox {
+  id            Int       @id @default(autoincrement())
+  kind          String    @db.VarChar(50)
+  payload       Json
+  status        String    @default("PENDING") @db.VarChar(20)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz(6)
+  lockedUntil   DateTime? @db.Timestamptz(6)
+  lastError     String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  sentAt        DateTime? @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt])
+}

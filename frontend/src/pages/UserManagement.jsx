@@ -57,7 +57,7 @@ const UserManagement = () => {
   });
   
   const { users, fetchUsers, createUser, updateUser, deleteUser, user } = useAuthStore();
-  const { calls } = useCallStore();
+  const fetchAllCalls = useCallStore(state => state.fetchAllCalls);
   const { brands, fetchBrands } = useBrandStore();
   
   useRealtimeRefresh(() => hasAccess ? Promise.all([fetchUsers(), fetchBrands({ force: true })]) : Promise.resolve());
@@ -436,7 +436,7 @@ const UserManagement = () => {
       const data = response.data;
       
       if (data.success && data.hasAccess) {
-        exportUsersToExcel(users, calls);
+        exportUsersToExcel(users, await fetchAllCalls());
         toast.success(`Successfully exported ${users.length} users to Excel`);
         setShowExportModal(false);
       } else {

@@ -57,6 +57,22 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
     fetchDetails();
   }, [entry.id, getEntryDetails]);
 
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlderLogs = async () => {
+    if (!details?.nextLogCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const older = await getEntryDetails(entry.id, { logCursor: details.nextLogCursor });
+      setDetails(current => current && current.id === older.id
+        ? { ...current, logs: [...current.logs, ...older.logs.filter(log => !current.logs.some(existing => existing.id === log.id))], nextLogCursor: older.nextLogCursor }
+        : current);
+    } catch {
+      // getEntryDetails already reported the failure; the button stays available for a retry.
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
       <div ref={modalRef} className="crm-panel bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
@@ -186,6 +202,12 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
                       </div>
                     </div>
                   ))}
+                  {details.nextLogCursor && (
+                    <button type="button" disabled={loadingOlder} onClick={loadOlderLogs}
+                      className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+                      {loadingOlder ? 'Loading…' : 'Load older activity'}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <p className="text-xs text-charcoal-muted text-center py-4 bg-canvas rounded-lg border border-stroke">No activity recorded yet</p>

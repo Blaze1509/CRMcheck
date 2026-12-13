@@ -1,10 +1,14 @@
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import apiClient from '../api/apiClient';
 import useAuthStore from '../store/authStore';
 import CustomerDetailsModal from '../components/CustomerDetailsModal';
 import EditCustomerModal from '../components/EditCustomerModal';
+import { patchDirectoryRow, customerMatchesPage } from '../utils/customerDirectory';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
+import { dateRangeInstants } from '../utils/serviceFilters';
 import ExportModal from '../components/ExportModal';
 import AnimatedCounter from '../components/AnimatedCounter';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
@@ -30,23 +34,61 @@ const CustomerDirectory = () => {
   const tbodyRef = useRef(null);
 
   useEffect(() => {
-    fetchCustomers();
     animatePageHeader(headerRef.current);
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
-  useRealtimeRefresh(() => fetchCustomers());
+  // A01: bounded pages; search, status, date range, sort and the summary cards are computed by the server.
+  const [total, setTotal] = useState(0);
+  const [summary, setSummary] = useState({ customers: 0, outsideCalls: 0, carryInServices: 0, totalInteractions: 0 });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [listFailed, setListFailed] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [pageRequest] = useState(createLatestRequest);
+  useEffect(() => () => pageRequest.cancel(), [pageRequest]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const fetchCustomers = async () => {
+  const fetchCustomers = async ({ append = false, limit = 50 } = {}) => {
+    const request = pageRequest.begin();
+    const activeDays = getActivityDays(activityFilter) || 30;
+    const range = appliedDateRange.type && appliedDateRange.start && appliedDateRange.end ? dateRangeInstants(appliedDateRange) : null;
+    const params = new URLSearchParams({
+      limit: String(limit), offset: String(append ? customers.length : 0),
+      activeSince: new Date(Date.now() - activeDays * 24 * 60 * 60 * 1000).toISOString(),
+      ...(debouncedSearch ? { q: debouncedSearch } : {}),
+      ...(statusFilter !== 'ALL_STATUS' ? { status: statusFilter } : {}),
+      ...(range ? { dateField: appliedDateRange.type, from: range.from.toISOString(), to: range.to.toISOString() } : {}),
+      ...(sortConfig.key && sortConfig.direction ? { sort: sortConfig.key, dir: sortConfig.direction } : {}),
+    });
+    if (append) setLoadingMore(true); else setRefreshing(true);
     try {
-      const response = await apiClient.get('/customers/directory');
-      setCustomers(response.data);
+      const response = await apiClient.get(`/customers/directory?${params}`, { signal: request.signal });
+      if (!request.isLatest()) return;
+      const { items, total: count, summary: cards } = response.data;
+      setCustomers(current => append ? [...current, ...items.filter(c => !current.some(existing => existing.id === c.id))] : items);
+      setTotal(count);
+      setSummary(cards);
+      setListFailed(false);
     } catch (error) {
+      if (!request.isLatest() || isAbortError(error)) return;
       console.error('Failed to fetch customers:', error);
+      setListFailed(true);
     } finally {
-      setLoading(false);
+      if (request.isLatest()) { setLoading(false); setLoadingMore(false); setRefreshing(false); }
     }
   };
+
+  useEffect(() => {
+    fetchCustomers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch exactly when a server-side input changes
+  }, [debouncedSearch, statusFilter, activityFilter, appliedDateRange.type, appliedDateRange.start, appliedDateRange.end, sortConfig.key, sortConfig.direction]);
+
+  // Reload the rows currently shown (at least one page, at most 100) after a reconnect.
+  useRealtimeRefresh(() => fetchCustomers({ limit: Math.min(100, Math.max(50, customers.length)) }));
 
   const handleSort = (key) => {
     let direction = 'asc';
@@ -75,7 +117,11 @@ const CustomerDirectory = () => {
   const handleCloseEditModal = () => {
     setIsEditModalOpen(false);
     setSelectedCustomer(null);
-    fetchCustomers(); // Refresh data
+  };
+
+  // PUT /customers/:id returns the full updated row, so only that row changes; cancelling requests nothing.
+  const handleCustomerSaved = (updated) => {
+    setCustomers(current => current.map(customer => customer.id === updated.id ? patchDirectoryRow(customer, updated) : customer));
   };
 
   const handleExport = async (exportType, password, activityDays) => {
@@ -84,7 +130,10 @@ const CustomerDirectory = () => {
       let filename;
       
       if (exportType === 'filtered') {
-        dataToExport = filteredCustomers;
+        // Complete directory filtered with the page rule (the page itself holds only the loaded pages).
+        const all = (await apiClient.get('/customers/directory')).data;
+        const activeDays = getActivityDays(activityFilter) || 30;
+        dataToExport = all.filter(customer => customerMatchesPage(customer, { searchQuery, statusFilter, appliedDateRange, activeDays }));
         filename = `Customer_Directory_Filtered_${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}`;
       } else {
         const response = await apiClient.get('/customers');
@@ -155,61 +204,17 @@ const CustomerDirectory = () => {
     }
   };
 
-  let filteredCustomers = customers.filter(customer => {
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = 
-        customer.name.toLowerCase().includes(query) ||
-        customer.phone.toLowerCase().includes(query) ||
-        (customer.email && customer.email.toLowerCase().includes(query)) ||
-        (customer.address && customer.address.toLowerCase().includes(query));
-      if (!matchesSearch) return false;
-    }
-
-    // Activity filter only affects status calculation, not visibility
-
-    if (statusFilter !== 'ALL_STATUS') {
-      const status = getCustomerStatus(customer);
-      if (statusFilter === 'ACTIVE' && status !== 'Active') return false;
-      if (statusFilter === 'INACTIVE' && status !== 'Inactive') return false;
-    }
-
-    if (appliedDateRange.type && appliedDateRange.start && appliedDateRange.end) {
-      const dateField = customer[appliedDateRange.type];
-      if (!dateField) return false;
-      const date = new Date(dateField);
-      const start = new Date(appliedDateRange.start);
-      const end = new Date(appliedDateRange.end);
-      end.setHours(23, 59, 59, 999);
-      if (date < start || date > end) return false;
-    }
-
-    return true;
-  });
-
-  if (sortConfig.key && sortConfig.direction) {
-    filteredCustomers.sort((a, b) => {
-      let aVal, bVal;
-      switch (sortConfig.key) {
-        case 'name': aVal = a.name || ''; bVal = b.name || ''; break;
-        case 'phone': aVal = a.phone || ''; bVal = b.phone || ''; break;
-        case 'outsideCalls': aVal = a.outsideCalls || 0; bVal = b.outsideCalls || 0; break;
-        case 'carryInServices': aVal = a.carryInServices || 0; bVal = b.carryInServices || 0; break;
-        case 'totalInteractions': aVal = a.totalInteractions || 0; bVal = b.totalInteractions || 0; break;
-        case 'status': aVal = getCustomerStatus(a); bVal = getCustomerStatus(b); break;
-        case 'createdAt': aVal = a.createdAt || ''; bVal = b.createdAt || ''; break;
-        case 'lastActivityDate': aVal = a.lastActivityDate || ''; bVal = b.lastActivityDate || ''; break;
-        default: return 0;
-      }
-      if (typeof aVal === 'string') {
-        if (sortConfig.direction === 'asc') return aVal.localeCompare(bVal);
-        return bVal.localeCompare(aVal);
-      } else {
-        if (sortConfig.direction === 'asc') return aVal - bVal;
-        return bVal - aVal;
-      }
-    });
-  }
+  // Rows arrive filtered and sorted by the server (one or more loaded pages).
+  const filteredCustomers = customers;
+  const loadMoreButton = customers.length < total && (
+    <div className="flex flex-col items-center gap-1 py-4">
+      <button type="button" onClick={() => fetchCustomers({ append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {customers.length} of {total}</p>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -251,7 +256,7 @@ const CustomerDirectory = () => {
           <div className="crm-stat-card flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mb-1">Total Customers</p>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-charcoal group-hover:text-brand transition-colors"><AnimatedCounter value={customers.length} /></h3>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-charcoal group-hover:text-brand transition-colors"><AnimatedCounter value={summary.customers} /></h3>
             </div>
             <div className="crm-stat-card w-10 h-10 rounded-lg bg-brand-light text-brand flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -265,7 +270,7 @@ const CustomerDirectory = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mb-1">Outside Calls</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-charcoal group-hover:text-brand transition-colors">
-                <AnimatedCounter value={customers.reduce((sum, c) => sum + (c.outsideCalls || 0), 0)} />
+                <AnimatedCounter value={summary.outsideCalls} />
               </h3>
             </div>
             <div className="crm-stat-card w-10 h-10 rounded-lg bg-canvas-alt text-charcoal flex items-center justify-center">
@@ -280,7 +285,7 @@ const CustomerDirectory = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mb-1">Carry-In Services</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-charcoal group-hover:text-brand transition-colors">
-                <AnimatedCounter value={customers.reduce((sum, c) => sum + (c.carryInServices || 0), 0)} />
+                <AnimatedCounter value={summary.carryInServices} />
               </h3>
             </div>
             <div className="crm-stat-card w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -295,7 +300,7 @@ const CustomerDirectory = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mb-1">Total Touchpoints</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600">
-                <AnimatedCounter value={customers.reduce((sum, c) => sum + (c.totalInteractions || 0), 0)} />
+                <AnimatedCounter value={summary.totalInteractions} />
               </h3>
             </div>
             <div className="crm-stat-card w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -426,6 +431,7 @@ const CustomerDirectory = () => {
       </div>
 
       {/* Desktop Table View */}
+      <ListRefreshStatus refreshing={refreshing && customers.length > 0} failed={listFailed} onRetry={() => fetchCustomers()} />
       <ResponsiveView desktop breakpoint={1280}><div className="crm-panel hidden xl:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="overflow-x-auto">
           <table className="crm-table min-w-full divide-y divide-stroke">
@@ -580,6 +586,7 @@ const CustomerDirectory = () => {
             </tbody>
           </table>
         </div>
+        {loadMoreButton}
       </div></ResponsiveView>
 
       {/* Mobile/Tablet Card View */}
@@ -689,6 +696,7 @@ const CustomerDirectory = () => {
             </div>
           ))
         )}
+        {loadMoreButton}
       </div></ResponsiveView>
 
       {/* Customer Details Modal */}
@@ -703,6 +711,7 @@ const CustomerDirectory = () => {
         customer={selectedCustomer}
         isOpen={isEditModalOpen}
         onClose={handleCloseEditModal}
+        onSaved={handleCustomerSaved}
       />
 
       {/* Export Modal */}
@@ -711,8 +720,8 @@ const CustomerDirectory = () => {
         onClose={() => setIsExportModalOpen(false)}
         onExport={handleExport}
         title="Export Customer Directory"
-        filteredCount={filteredCustomers.length}
-        totalCount={customers.length}
+        filteredCount={total}
+        totalCount={summary.customers}
       />
     </div>
   );

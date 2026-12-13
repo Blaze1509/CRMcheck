@@ -30,7 +30,7 @@ export function createApplication(options: ApplicationOptions) {
     const otpCache = new Map<string, OtpState>();
     const usedShareTokens = new Set<string>();
     const emailTransporter = options.emailTransporter ?? createEmailTransport();
-    const jobs = createBackgroundJobs(options.prisma, otpCache, usedShareTokens);
+    const jobs = createBackgroundJobs(options.prisma, otpCache, usedShareTokens, emailTransporter);
     const dependencies: RouteDependencies = {
         prisma: options.prisma,
         JWT_SECRET: options.jwtSecret,

@@ -1,6 +1,9 @@
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import useCallStore from '../store/callStore';
+import { callMatchesPage, todayInstants } from '../utils/callFilters';
+import { dateRangeInstants } from '../utils/serviceFilters';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -40,19 +43,20 @@ const Dashboard = () => {
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
   
-  const { calls, fetchCalls, bulkDeleteCalls } = useCallStore();
+  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
   
-  useRealtimeRefresh(() => Promise.all([fetchCalls(), fetchCategories({ force: true }), ...(['HOST', 'ADMIN'].includes(user?.role) ? [fetchUsers()] : [])]));
+  // A05: live events refresh this list only while the page is mounted.
+  useEffect(() => useCallStore.getState().attachView(), []);
+  useRealtimeRefresh(() => Promise.all([refreshCalls(), fetchCategories({ force: true }), ...(['HOST', 'ADMIN'].includes(user?.role) ? [fetchUsers()] : [])]));
 
   useEffect(() => {
-    fetchCalls();
     fetchCategories();
     if ((user?.role === 'HOST' || user?.role === 'ADMIN')) {
       fetchUsers();
     }
-  }, [user?.role, fetchCalls, fetchCategories, fetchUsers]);
+  }, [user?.role, fetchCategories, fetchUsers]);
 
   const getFilterOptions = () => {
     if (user?.role === 'HOST') {
@@ -66,63 +70,40 @@ const Dashboard = () => {
     }
   };
 
-  const filteredCalls = calls.filter(call => {
-    const isEngineerRole = user?.role === 'ENGINEER';
-    
-    let tabMatch = true;
-    if (filter === 'ALL') tabMatch = true;
-    else if (filter === 'MY_CALLS') tabMatch = call.createdBy === user?.username;
-    else if (filter === 'MY_TASKS') tabMatch = call.assignedTo === user?.username;
-    else if (filter === 'MY_CREATED') tabMatch = call.createdBy === user?.username;
-    else if (filter === 'ASSIGNED_TO_ME') tabMatch = call.assignedTo === user?.username;
-    else if (filter === 'ASSIGNED_AND_PENDING') tabMatch = call.assignedTo && call.status !== 'COMPLETED';
-    else if (filter === 'PENDING') {
-      tabMatch = isEngineerRole ? (call.assignedTo === user?.username && call.status !== 'COMPLETED') : (!call.assignedTo && call.status !== 'COMPLETED');
-    }
-    else if (filter === 'COMPLETED') {
-      tabMatch = isEngineerRole ? (call.assignedTo === user?.username && call.status === 'COMPLETED') : (call.status === 'COMPLETED');
-    }
-    if (!tabMatch) return false;
-    
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = 
-        (call.customerName || '').toLowerCase().includes(query) ||
-        (call.phone || '').toLowerCase().includes(query) ||
-        (call.category || '').toLowerCase().includes(query) ||
-        (call.problem || '').toLowerCase().includes(query);
-      if (!matchesSearch) return false;
-    }
-    
-    if (statusFilter !== 'ALL_STATUS') {
-      if (statusFilter === 'PENDING' && call.status !== 'PENDING') return false;
-      if (statusFilter === 'ASSIGNED' && call.status !== 'ASSIGNED') return false;
-      if (statusFilter === 'VISITED' && call.status !== 'VISITED') return false;
-      if (statusFilter === 'COMPLETED' && call.status !== 'COMPLETED') return false;
-    }
-    
-    if (categoryFilter !== 'ALL_CATEGORIES' && call.category !== categoryFilter) return false;
-    
-    if (userFilterType !== 'ALL_USERS' && selectedUser !== 'ALL') {
-      if (userFilterType === 'CREATED_BY' && call.createdBy !== selectedUser) return false;
-      if (userFilterType === 'ASSIGNED_BY' && call.assignedBy !== selectedUser) return false;
-      if (userFilterType === 'COMPLETED_BY' && call.completedBy !== selectedUser) return false;
-    }
-    
-    if (appliedDateFilter.type && appliedDateFilter.start && appliedDateFilter.end) {
-      const callDate = call[appliedDateFilter.type];
-      if (!callDate) return false;
-      const date = new Date(callDate);
-      const start = new Date(appliedDateFilter.start);
-      const end = new Date(appliedDateFilter.end);
-      end.setHours(23, 59, 59, 999);
-      if (date < start || date > end) return false;
-    }
-    
-    return true;
-  });
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const range = dateRangeInstants(appliedDateFilter);
+  const pageQuery = {
+    tab: filter, q: debouncedSearch,
+    status: statusFilter !== 'ALL_STATUS' ? statusFilter : '', category: categoryFilter !== 'ALL_CATEGORIES' ? categoryFilter : '',
+    ...(userFilterType !== 'ALL_USERS' && selectedUser !== 'ALL' ? { userType: userFilterType, user: selectedUser } : {}),
+    ...(range ? { dateField: appliedDateFilter.type, from: range.from.toISOString(), to: range.to.toISOString() } : {}),
+    ...(sortConfig.key && sortConfig.direction ? { sort: sortConfig.key, dir: sortConfig.direction } : {}),
+    ...todayInstants(),
+  };
+  useEffect(() => {
+    fetchCallPage(pageQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
+  }, [filter, debouncedSearch, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter.type, appliedDateFilter.start, appliedDateFilter.end, sortConfig.key, sortConfig.direction]);
 
-  const completedCalls = filteredCalls.filter(c => c.status === 'COMPLETED');
+  // Rows arrive filtered and sorted by the server (one or more loaded pages).
+  const filteredCalls = calls;
+  const loadMoreButton = calls.length < total && (
+    <div className="flex flex-col items-center gap-1 py-4">
+      <button type="button" onClick={() => fetchCallPage(pageQuery, { append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {calls.length} of {total}</p>
+    </div>
+  );
+
+  // "Select all" covers every COMPLETED call in the filtered set, including rows not loaded yet (as before).
+  const completedCalls = completedIds.map(id => ({ id }));
   const isAllSelected = completedCalls.length > 0 && selectedCalls.length === completedCalls.length;
 
   const handleSelectAll = () => {
@@ -154,64 +135,11 @@ const Dashboard = () => {
 
   const uniqueCategories = categories.map(c => c.name);
   
-  const getUniqueUsers = () => {
-    const allUsers = new Set();
-    calls.forEach(call => {
-      if (call.createdBy && call.createdBy !== 'Share Link') allUsers.add(call.createdBy);
-      if (call.assignedBy && call.assignedBy !== 'Share Link') allUsers.add(call.assignedBy);
-      if (call.completedBy && call.completedBy !== 'Share Link') allUsers.add(call.completedBy);
-    });
-    return Array.from(allUsers).sort();
-  };
-  
-  const uniqueUsers = getUniqueUsers();
-
-  const getTotalCalls = () => {
-    if (user?.role === 'ENGINEER') {
-      return calls.filter(call => call.assignedTo === user?.username).length;
-    }
-    return calls.length;
-  };
-
-  const getTodaysCalls = () => {
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    
-    if (user?.role === 'ENGINEER') {
-      return calls.filter(call => {
-        const isAssignedToMe = call.assignedTo === user?.username;
-        const callDate = new Date(call.createdAt);
-        return isAssignedToMe && callDate >= startOfDay && callDate < endOfDay;
-      }).length;
-    }
-    
-    return calls.filter(call => {
-      const callDate = new Date(call.createdAt);
-      return callDate >= startOfDay && callDate < endOfDay;
-    }).length;
-  };
-
-  const getPendingCalls = () => {
-    if (user?.role === 'ENGINEER') {
-      return calls.filter(call => {
-        const isAssignedToMe = call.assignedTo === user?.username;
-        const isPending = call.status === 'PENDING' || call.status === 'ASSIGNED' || call.status === 'VISITED';
-        return isAssignedToMe && isPending;
-      }).length;
-    }
-    return calls.filter(c => c.status === 'PENDING' || c.status === 'ASSIGNED' || c.status === 'VISITED').length;
-  };
-
-  const getCompletedCalls = () => {
-    if (user?.role === 'ENGINEER') {
-      return calls.filter(call => {
-        const isAssignedToMe = call.assignedTo === user?.username;
-        return isAssignedToMe && call.status === 'COMPLETED';
-      }).length;
-    }
-    return calls.filter(c => c.status === 'COMPLETED').length;
-  };
+  const uniqueUsers = callUsers;
+  const getTotalCalls = () => counters.total;
+  const getTodaysCalls = () => counters.today;
+  const getPendingCalls = () => counters.pending;
+  const getCompletedCalls = () => counters.completed;
 
   const handleExport = async (exportType, password) => {
     if (isExporting) return;
@@ -229,7 +157,10 @@ const Dashboard = () => {
       const data = await response.json();
       
       if (response.ok && data.success && data.hasAccess) {
-        const dataToExport = exportType === 'filtered' ? filteredCalls : calls;
+        const allCalls = await fetchAllCalls();
+        const dataToExport = exportType === 'filtered'
+          ? allCalls.filter(call => callMatchesPage(call, { user, filter, searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
+          : allCalls;
         
         if (dataToExport.length === 0) {
           toast.error('No data to export');
@@ -365,7 +296,7 @@ const Dashboard = () => {
             Filter Records
           </h2>
           <span className="text-xs text-gray-500">
-            Total records: <strong className="text-gray-900 font-semibold">{filteredCalls.length}</strong>
+            Total records: <strong className="text-gray-900 font-semibold">{total}</strong>
           </span>
         </div>
         
@@ -546,6 +477,10 @@ const Dashboard = () => {
       </div>
 
       {/* Desktop Table View */}
+      <ListRefreshStatus refreshing={callsLoading && calls.length > 0} failed={listFailed} onRetry={() => fetchCallPage(pageQuery)} />
+      {callsLoading && calls.length === 0 && (
+        <div className="text-center py-12 text-sm text-gray-500">Loading calls...</div>
+      )}
       <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
@@ -578,12 +513,17 @@ const Dashboard = () => {
             <p className="text-xs text-gray-500">Try adjusting your search criteria or filter parameters.</p>
           </div>
         ) : (
-          <CallTable 
-            calls={filteredCalls} 
+          <>
+          <CallTable
+            calls={filteredCalls}
             selectedCalls={selectedCalls}
             onSelectCall={handleSelectCall}
             showCheckboxes={user?.role === 'HOST'}
+            sortConfig={sortConfig}
+            onSort={setSortConfig}
           />
+          {loadMoreButton}
+          </>
         )}
       </div></ResponsiveView>
 
@@ -627,6 +567,7 @@ const Dashboard = () => {
             ))
           )}
         </div>
+        {loadMoreButton}
       </div></ResponsiveView>
 
       {showAddForm && <AddCallForm onClose={() => setShowAddForm(false)} />}
@@ -641,8 +582,8 @@ const Dashboard = () => {
           isOpen={showExportModal}
           onClose={() => setShowExportModal(false)}
           onExport={handleExport}
-          totalCount={calls.length}
-          filteredCount={filteredCalls.length}
+          totalCount={scopeTotal}
+          filteredCount={total}
           title="Export Calls to Excel"
         />
       )}

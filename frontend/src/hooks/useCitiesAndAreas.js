@@ -1,40 +1,51 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../api/apiClient';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
 
 const useCitiesAndAreas = () => {
   const [cities, setCities] = useState([]);
   const [areas, setAreas] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Rapid city changes: only the areas of the most recently selected city may be committed.
+  const [citiesRequest] = useState(createLatestRequest);
+  const [areasRequest] = useState(createLatestRequest);
+  useEffect(() => () => { citiesRequest.cancel(); areasRequest.cancel(); }, [citiesRequest, areasRequest]);
 
   // Fetch cities
   const fetchCities = async () => {
+    const request = citiesRequest.begin();
     try {
       setLoading(true);
-      const response = await apiClient.get('/cities');
+      const response = await apiClient.get('/cities', { signal: request.signal });
+      if (!request.isLatest()) return;
       setCities(response.data);
       setError(null);
     } catch (err) {
+      if (!request.isLatest() || isAbortError(err)) return;
       setError('Failed to fetch cities');
       console.error('Error fetching cities:', err);
     } finally {
-      setLoading(false);
+      if (request.isLatest()) setLoading(false);
     }
   };
 
   // Fetch areas by city
   const fetchAreas = async (cityId = null) => {
+    const request = areasRequest.begin();
     try {
       setLoading(true);
       const url = cityId ? `/areas?cityId=${cityId}` : '/areas';
-      const response = await apiClient.get(url);
+      const response = await apiClient.get(url, { signal: request.signal });
+      if (!request.isLatest()) return;
       setAreas(response.data);
       setError(null);
     } catch (err) {
+      if (!request.isLatest() || isAbortError(err)) return;
       setError('Failed to fetch areas');
       console.error('Error fetching areas:', err);
     } finally {
-      setLoading(false);
+      if (request.isLatest()) setLoading(false);
     }
   };
 
@@ -122,6 +133,7 @@ const useCitiesAndAreas = () => {
 
   useEffect(() => {
     fetchCities();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount, as before; the request guard is stable
   }, []);
 
   return {

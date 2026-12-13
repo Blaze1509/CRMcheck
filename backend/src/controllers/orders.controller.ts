@@ -5,6 +5,7 @@ import { HttpError } from '../errors/HttpError.js';
 import { orderScope } from '../policies/authorization.js';
 import { verifyHostCredential } from '../services/auth/accountVerification.js';
 import { createOrdersService } from '../services/orders.service.js';
+import { listOrders, parseOrderListQuery } from '../services/orderList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { InputError, parseDateRange } from '../validators/queryFilters.js';
 
@@ -20,6 +21,9 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
             }
             const { status, startDate, endDate } = req.query as { status?: string; startDate?: string; endDate?: string };
             try {
+                // A01: `limit` opts into the bounded page (filters, search, sort, stats and creators computed server-side).
+                // Without it the legacy full array below is unchanged (exports and older clients).
+                if (req.query.limit !== undefined) return res.json(await listOrders(prisma, req.user, parseOrderListQuery(req.query)));
                 const where: Prisma.OrderWhereInput = { ...orderScope(req.user), createdAt: parseDateRange(startDate, endDate) };
                 if (status && status !== 'ALL') {
                     if (!['PENDING', 'ON_HOLD', 'BILLED', 'COMPLETED', 'CANCELLED'].includes(status)) throw new InputError('Invalid order status');
@@ -68,10 +72,17 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
             if (!orderBrandName || !orderBrandName.trim()) {
                 return res.status(400).json({ error: 'brandName is required' });
             }
+            // Independent reads overlap. Precedence is unchanged: an invalid brand (400) wins over a missing entry
+            // (404); a brand-query failure propagates as before; an entry-query failure still reaches the catch
+            // below. The entry outcome is captured immediately so it can never become an unhandled rejection.
+            const entryLookup = prisma.salesEntry.findUnique({ where: { id: Number(salesEntryId) } })
+                .then(entry => ({ entry }), (error: unknown) => ({ error }));
             const brandExists = await prisma.brand.findFirst({ where: { name: orderBrandName.trim(), isActive: true } });
             if (!brandExists) return res.status(400).json({ error: 'Invalid or inactive brand' });
             try {
-                const entry = await prisma.salesEntry.findUnique({ where: { id: Number(salesEntryId) } });
+                const lookup = await entryLookup;
+                if ('error' in lookup) throw lookup.error;
+                const entry = lookup.entry;
                 if (!entry) return res.status(404).json({ error: 'Sales entry not found' });
 
                 const order = await prisma.order.create({

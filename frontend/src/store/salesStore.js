@@ -2,39 +2,84 @@ import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
+import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+
+export const SALES_PAGE_SIZE = 50;
+const entriesRequest = createLatestRequest();
+let lastQuery = null;
+const viewers = createViewerGate();
+const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useSalesStore.getState().refreshEntries() : undefined));
 
 const useSalesStore = create((set, get) => ({
   entries: [],
    salesLogs: [],
   loading: false,
+  loadingMore: false,
+  failed: false,
+  total: 0,
+  scopeTotal: 0,
+  stats: { totalEntries: 0, totalVisits: 0, totalCalls: 0, filteredVisits: 0, filteredCalls: 0 },
+  cities: [],
+  areas: [],
+  creators: [],
+  options: [],
+  optionsField: null,
 
-  handleSalesEntryCreated: (entry) => {
-    set(state => ({
-      entries: [entry, ...state.entries.filter(e => e.id !== entry.id)]
-    }));
+  // A01/A04: one bounded page with server-side activity summaries (no full entry or log download).
+  // query: { field, q, city, area, entryFilter, exec, from, to }.
+  fetchEntryPage: async (query, { append = false, limit = SALES_PAGE_SIZE } = {}) => {
+    const request = entriesRequest.begin();
+    lastQuery = query;
+    const offset = append ? get().entries.length : 0;
+    set(append ? { loadingMore: true } : { loading: true });
+    try {
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+      if (!append && get().optionsField !== query.field) params.append('withOptions', '1');
+      const response = await apiClient.get(`/sales-entries?${params}`, { signal: request.signal });
+      if (!request.isLatest()) return;
+      const { items, total, scopeTotal, stats, cities, areas, creators, options } = response.data;
+      const optionsUpdate = options ? { options, optionsField: query.field } : {};
+      set(state => ({
+        entries: append ? [...state.entries, ...items.filter(e => !state.entries.some(existing => existing.id === e.id))] : items,
+        total, scopeTotal, stats, cities, areas, creators, ...optionsUpdate, loading: false, loadingMore: false, failed: false,
+      }));
+    } catch (error) {
+      if (!request.isLatest() || isAbortError(error)) return;
+      toast.error('Failed to fetch sales entries');
+      set({ loading: false, loadingMore: false, failed: true });
+    }
+  },
+
+  // Pages call this on mount (returns the detach function for unmount).
+  attachView: () => viewers.attach(),
+
+  refreshEntries: () => {
+    if (!lastQuery) return Promise.resolve();
+    const shown = get().entries.length;
+    return get().fetchEntryPage(lastQuery, { limit: Math.min(100, Math.max(SALES_PAGE_SIZE, shown)) });
+  },
+
+  // Exports: complete legacy lists, returned without replacing the loaded page.
+  fetchAllEntries: async () => (await apiClient.get('/sales-entries')).data,
+  fetchAllSalesLogs: async () => (await apiClient.get('/sales-logs')).data,
+
+  // Whether a new entry belongs on the current filters/page is decided by the server.
+  handleSalesEntryCreated: () => {
+    scheduleRefresh();
   },
 
   handleSalesEntryUpdated: (entry) => {
     set(state => ({
       entries: state.entries.map(e => e.id === entry.id ? { ...e, ...entry } : e)
     }));
+    scheduleRefresh();
   },
 
-  handleSalesLogCreated: (data) => {
-    set(state => ({
-      salesLogs: [{ ...data.log, salesEntryId: data.salesEntryId }, ...state.salesLogs],
-      entries: state.entries.map(entry => {
-        if (entry.id === data.salesEntryId) {
-          const isVisit = data.log.logType === 'VISIT';
-          return {
-            ...entry,
-            visitCount: (entry.visitCount || 0) + (isVisit ? 1 : 0),
-            callCount: (entry.callCount || 0) + (isVisit ? 0 : 1)
-          };
-        }
-        return entry;
-      })
-    }));
+  // Visit/call counts and salesperson/date activity are recomputed by the server once per burst.
+  handleSalesLogCreated: () => {
+    scheduleRefresh();
   },
 
   fetchEntries: async (dateRange = null) => {
@@ -114,9 +159,11 @@ const useSalesStore = create((set, get) => ({
     }
   },
 
-  getEntryDetails: async (entryId) => {
+  // A09: the details modal loads its activity history in pages (logCursor = last log id shown).
+  getEntryDetails: async (entryId, { logLimit = 50, logCursor } = {}) => {
     try {
-      const response = await apiClient.get(`/sales-entries/${entryId}`);
+      const params = new URLSearchParams({ logLimit: String(logLimit), ...(logCursor ? { logCursor: String(logCursor) } : {}) });
+      const response = await apiClient.get(`/sales-entries/${entryId}?${params}`);
       return response.data;
     } catch (error) {
       toast.error('Failed to fetch entry details');
@@ -125,6 +172,11 @@ const useSalesStore = create((set, get) => ({
   }
 }));
 
-registerSessionReset('salesStore', () => useSalesStore.setState(useSalesStore.getInitialState(), true));
+registerSessionReset('salesStore', () => {
+  entriesRequest.cancel();
+  scheduleRefresh.cancel();
+  lastQuery = null;
+  useSalesStore.setState(useSalesStore.getInitialState(), true);
+});
 
 export default useSalesStore;

@@ -69,3 +69,34 @@ test('an invalidation during the only in-flight load reloads instead of leaving 
   assert.deepEqual(await pending,['after-event']);assert.deepEqual(data,['after-event']);assert.equal(requests,2);
   await load();assert.equal(requests,2,'reloaded result is cached');
 });
+test('a burst of 20 triggers runs one request plus one trailing refresh, and the trailing one is authoritative', async () => {
+  const { createCoalescedTask } = await import('../src/utils/sharedRequests.js');
+  let requests=0,server=0,shown;const gates=[];
+  const run=createCoalescedTask(async()=>{requests++;const g=deferred();gates.push(g);await g.promise;shown=server;});
+  const first=run();server=5;
+  for(let i=0;i<19;i++)run();
+  assert.equal(requests,1);
+  gates[0].resolve();await Promise.resolve();await Promise.resolve();
+  assert.equal(requests,2,'one trailing refresh for the whole burst');
+  gates[1].resolve();await first;
+  assert.equal(shown,5,'the value after the burst is the latest server value');
+});
+test('cancel drops the trailing refresh; failures do not stop later triggers', async () => {
+  const { createCoalescedTask } = await import('../src/utils/sharedRequests.js');
+  let requests=0;const gate=deferred();
+  const run=createCoalescedTask(async()=>{requests++;if(requests===1){await gate.promise;throw new Error('offline');}});
+  const pending=run();run();run.cancel();gate.resolve();await pending;
+  assert.equal(requests,1,'no rerun after cancel');
+  await run();assert.equal(requests,2,'a later trigger still runs after a failure');
+});
+test('A05: viewer gate is active only while a view is attached; double detach is harmless', async () => {
+  const { createViewerGate, createCoalescedTask } = await import('../src/utils/sharedRequests.js');
+  const gate = createViewerGate(); let refreshes = 0;
+  const refresh = createCoalescedTask(async () => { if (gate.active) refreshes++; });
+  await refresh(); assert.equal(refreshes, 0, 'no background refresh without a mounted view');
+  const detachA = gate.attach(); const detachB = gate.attach();
+  await refresh(); assert.equal(refreshes, 1);
+  detachA(); detachA(); assert.equal(gate.active, true, 'second view still attached');
+  detachB(); assert.equal(gate.active, false);
+  await refresh(); assert.equal(refreshes, 1);
+});

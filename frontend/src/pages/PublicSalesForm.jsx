@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useClickOutside from '../hooks/useClickOutside';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
 
 const PublicSalesForm = () => {
   const { linkId } = useParams();
@@ -50,6 +51,7 @@ const PublicSalesForm = () => {
       setSelectedCity(null);
       setFormData(prev => ({ ...prev, city: '' }));
       setShowCityDropdown(false);
+      areasRequest.cancel();
       setAreas([]);
     } else {
       setShowOtherCity(false);
@@ -60,6 +62,7 @@ const PublicSalesForm = () => {
       if (city) {
         loadAreas(city);
       } else {
+        areasRequest.cancel();
         setAreas([]);
       }
       setFormData(prev => ({ ...prev, area: '' }));
@@ -101,6 +104,9 @@ const PublicSalesForm = () => {
     validateLink();
   }, [linkId]);
 
+  const [areasRequest] = useState(createLatestRequest);
+  useEffect(() => () => areasRequest.cancel(), [areasRequest]);
+
   const loadCities = async (token) => {
     setLoadingData(true);
     try {
@@ -122,25 +128,30 @@ const PublicSalesForm = () => {
 
   const loadAreas = async (city) => {
     if (!city) {
+      areasRequest.cancel();
       setAreas([]);
       return;
     }
 
+    // Rapid city changes: only the most recently selected city's areas may be shown.
+    const request = areasRequest.begin();
     setLoadingData(true);
     try {
       const areasResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/public/areas?cityId=${city.id}&token=${publicToken}`, {
-        credentials: 'include'
+        credentials: 'include',
+        signal: request.signal
       });
 
       if (areasResponse.ok) {
         const areasData = await areasResponse.json();
-        setAreas(areasData || []);
+        if (request.isLatest()) setAreas(areasData || []);
       }
     } catch (error) {
+      if (!request.isLatest() || isAbortError(error)) return;
       console.error('Failed to load areas:', error);
       toast.error('Failed to load area data');
     } finally {
-      setLoadingData(false);
+      if (request.isLatest()) setLoadingData(false);
     }
   };
 
@@ -556,6 +567,7 @@ const PublicSalesForm = () => {
                               onClick={() => {
                                 setSelectedCity(null);
                                 setFormData(prev => ({ ...prev, city: '' }));
+                                areasRequest.cancel();
                                 setAreas([]);
                                 setFormData(prev => ({ ...prev, area: '' }));
                               }}

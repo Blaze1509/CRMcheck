@@ -2,30 +2,82 @@ import { getSessionEpoch, registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
+import { createLatestRequest, isAbortError } from '../utils/latestRequest';
+import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+
+// A01: the Carry-in page loads bounded pages; filters, sort, counters, users and select-all ids come from the server.
+export const SERVICE_PAGE_SIZE = 50;
+const EMPTY_COUNTS = { ALL: 0, PENDING: 0, COMPLETED_NOT_COLLECTED: 0, COMPLETED_AND_COLLECTED: 0 };
+const servicesRequest = createLatestRequest();
+let lastQuery = null;
+// Live events refresh the loaded window once per burst (rows may enter/leave the filter; counters change).
+const viewers = createViewerGate();
+const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useCarryInServiceStore.getState().refreshServices() : undefined));
 
 const useCarryInServiceStore = create((set, get) => ({
   services: [],
+  total: 0,
+  counts: EMPTY_COUNTS,
+  users: [],
+  deliveredIds: [],
   loaded: false,
   loading: false,
+  loadingMore: false,
+  failed: false,
 
   // WebSocket event handlers
-  handleServiceCreated: (service) => {
-    set(state => ({
-      services: [service, ...state.services.filter(s => s.id !== service.id)]
-    }));
+  handleServiceCreated: () => {
+    scheduleRefresh();
   },
   
   handleServiceUpdated: (service) => {
     set(state => ({
       services: state.services.map(s => s.id === service.id ? service : s)
     }));
+    scheduleRefresh();
   },
 
   handleServicesBulkDeleted: (data) => {
     set(state => ({
       services: state.services.filter(s => !data.serviceIds?.includes(s.id))
     }));
+    scheduleRefresh();
   },
+
+  // query: { q, status, category, userType, user, dateField, from, to, sort, dir }; append loads the next page.
+  fetchServicePage: async (query, { append = false, limit = SERVICE_PAGE_SIZE } = {}) => {
+    const request = servicesRequest.begin();
+    lastQuery = query;
+    const offset = append ? get().services.length : 0;
+    set(append ? { loadingMore: true } : { loading: true });
+    try {
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+      const response = await apiClient.get(`/carry-in-services?${params}`, { signal: request.signal });
+      if (!request.isLatest()) return;
+      const { items, total, counts, users, deliveredIds } = response.data;
+      set(state => ({
+        services: append ? [...state.services, ...items.filter(s => !state.services.some(existing => existing.id === s.id))] : items,
+        total, counts, users, deliveredIds, loaded: true, loading: false, loadingMore: false, failed: false,
+      }));
+    } catch (error) {
+      if (!request.isLatest() || isAbortError(error)) return;
+      toast.error('Failed to fetch services');
+      set({ loading: false, loadingMore: false, failed: true });
+    }
+  },
+
+  // Pages call this on mount (returns the detach function for unmount).
+  attachView: () => viewers.attach(),
+
+  refreshServices: () => {
+    if (!lastQuery) return Promise.resolve();
+    const shown = get().services.length;
+    return get().fetchServicePage(lastQuery, { limit: Math.min(100, Math.max(SERVICE_PAGE_SIZE, shown)) });
+  },
+
+  // Exports keep the complete legacy list; the page applies its own filter to it.
+  fetchAllServices: async () => (await apiClient.get('/carry-in-services')).data,
 
   fetchServices: async () => {
     const epoch = getSessionEpoch();
@@ -119,9 +171,9 @@ const useCarryInServiceStore = create((set, get) => ({
     }
   },
 
-  findCustomerByPhone: async (phone) => {
+  findCustomerByPhone: async (phone, { signal } = {}) => {
     try {
-      const response = await apiClient.get(`/carry-in-customers/phone/${phone}`);
+      const response = await apiClient.get(`/carry-in-customers/phone/${phone}`, { signal });
       return response.data;
     } catch (error) {
       return null;
@@ -144,6 +196,11 @@ const useCarryInServiceStore = create((set, get) => ({
   }
 }));
 
-registerSessionReset('carryInServiceStore', () => useCarryInServiceStore.setState(useCarryInServiceStore.getInitialState(), true));
+registerSessionReset('carryInServiceStore', () => {
+  servicesRequest.cancel();
+  scheduleRefresh.cancel();
+  lastQuery = null;
+  useCarryInServiceStore.setState(useCarryInServiceStore.getInitialState(), true);
+});
 
 export default useCarryInServiceStore;

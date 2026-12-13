@@ -1,0 +1,166 @@
+[
+  {
+    "id": "API-099",
+    "fingerprint": "dea5ed798ae8cb0b3d348952ec85e1aa6a57b6579be3ec3ee137fc3804de17de",
+    "recommendation": "A31",
+    "change": "DELETE /brands/:id: removed the unused assignedUsers lookup (its result was never read); responses, error precedence, user brandName clearing, socket revocation and brand_deleted event unchanged."
+  },
+  {
+    "id": "API-108",
+    "fingerprint": "d74e14da7712e4ca7dab4a849c10ccffa385e698718ab519b6c50af620a147e5",
+    "recommendation": "A31",
+    "change": "POST /orders: the independent brand check and sales-entry lookup overlap instead of running sequentially. Precedence unchanged (invalid brand 400 before missing entry 404); brand-query failure propagates as before; entry-query failure still reaches the existing catch (500); the entry outcome is captured immediately so it cannot become an unhandled rejection."
+  },
+  {
+    "id": "API-107",
+    "fingerprint": "236da3c399ef0d99d904ce31017cd86232d22689ed480d7478b430d0cb255353",
+    "recommendation": "A01",
+    "change": "GET /orders: when the query carries limit, returns a bounded page {items,total,offset,limit,stats,creators} from services/orderList.ts (scope, personal-role creator rule, status/createdBy/date filters, exact page search incl. parsed remark items and holds, sort with id tiebreak). Without limit the legacy full-array response is byte-for-byte the same code path. Behaviour verified by tests/orderList.test.ts and tests/orderList.database.test.ts."
+  },
+  {
+    "id": "API-065",
+    "fingerprint": "32495d60b5a87f4173f82470dc0aa55178c6fb8f2fb352ec6185615eb68a880d",
+    "recommendation": "A01",
+    "change": "GET /carry-in-services: with limit returns {items,total,offset,limit,counts,users,deliveredIds} from services/serviceList.ts (page filters, sort, all-service status counters, user dropdown, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/serviceList.database.test.ts."
+  },
+  {
+    "id": "API-019",
+    "fingerprint": "65898a8e7dba3e82f5b628fc824e63c4af1dd3409242c7523dd73c37184ff9ae",
+    "recommendation": "A01",
+    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts."
+  },
+  {
+    "id": "API-025",
+    "fingerprint": "7257e040bf352ce2bd13b85d68709144235910fb3a5debb7df9b29e05c391266",
+    "recommendation": "A01",
+    "change": "GET /calls/dc: with limit returns {items,total,offset,limit,counts} from services/callList.ts#listDcCalls (DCPage tab on dcStatus, search on name/phone/email, counters over all DC calls, legacy completedAt-desc order + id tiebreak); invalid paging input -> 400. Without limit (incl. ?status=) the legacy response is unchanged. Verified by tests/callList.database.test.ts."
+  },
+  {
+    "id": "API-089",
+    "fingerprint": "da1bc364a295eff1336204bf00c1178ba5fee24b22818698e2b732b849ccd229",
+    "recommendation": "A01/A04",
+    "change": "GET /sales-entries: with limit returns {items (legacy row shape + activity counts),total,stats,cities,areas,creators,options} from services/salesList.ts (field search modes, city/area, CREATED_BY/ALL entry filters, VISITED_BY/CALLED_BY and per-entry counts from logs as utils/salesActivity.js, stat cards, autocomplete); invalid input -> 400 via existing InputError handling. Without limit the legacy raw-SQL array is unchanged. Verified by tests/salesList.database.test.ts against the frontend activity index."
+  },
+  {
+    "id": "API-091",
+    "fingerprint": "fc21eacc5848f951942973204da92e686c192d17d4baa0cc06f18eded46fe407",
+    "recommendation": "A09",
+    "change": "GET /sales-entries/:id: with logLimit returns the entry with a bounded log page (loggedAt desc, id desc) and nextLogCursor; logCursor continues to older history; invalid input -> 400, missing entry -> 404. Without logLimit the full-history response is unchanged. Verified by tests/salesList.database.test.ts."
+  },
+  {
+    "id": "API-034",
+    "fingerprint": "f065ac9f5b6b871b5c1dca35f8739b79915c9ec2a3ca00929353a401941d12a9",
+    "recommendation": "A01",
+    "change": "GET /customers/directory: with limit returns {items,total,offset,limit,summary} from services/customerList.ts (search, active/inactive via client activeSince, date range, sorts incl. two-segment status sort in legacy order, cards over all customers); invalid input -> 400. Without limit the legacy full array is unchanged. Verified by tests/customerList.database.test.ts."
+  },
+  {
+    "id": "API-080",
+    "fingerprint": "c3890a6d6df60003f4cb8bec0705e9bce6673765e772bc15e49a4ddb1455dd68",
+    "recommendation": "A28",
+    "change": "get /share/:linkId: the already-used check reads the durable consumption record (PublicAccessToken share:<sha256>) instead of the per-process Set; same position and response.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-081",
+    "fingerprint": "5d0fdb5b6d40dad3dcb74bd1cadd7832250db520d8100ec44087d37b75dfb4f6",
+    "recommendation": "A28",
+    "change": "get /share/sales/:linkId: the already-used check reads the durable consumption record (PublicAccessToken share:<sha256>) instead of the per-process Set; same position and response.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-082",
+    "fingerprint": "3b56159beb4f2d018b9dc876e6e0d72f2662abffb70504d1eb46adb38bf8ba7e",
+    "recommendation": "A28",
+    "change": "post /share/sales/:linkId/submit: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-083",
+    "fingerprint": "9480fe290a01ad3321c6680fae5e0857e8eac97c7398c318c450a3d038c50877",
+    "recommendation": "A28",
+    "change": "get /share-service/:linkId: the already-used check reads the durable consumption record (PublicAccessToken share:<sha256>) instead of the per-process Set; same position and response.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-084",
+    "fingerprint": "f75b008f56e7d9f8cba9fa7009df0ab51310ee929ce424191ba124445d4b0893",
+    "recommendation": "A28",
+    "change": "post /share/:linkId/submit: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-085",
+    "fingerprint": "da8a56a3065ae74840c2ffaa47beec45991f0c12feee85f9043b7b5cb047e11e",
+    "recommendation": "A28",
+    "change": "post /share/:linkId/submit-service: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-086",
+    "fingerprint": "55d02c5a2fabc9a8036bf2b56fa2f8711bc12e8c7c3c6e5b564189fbf2540c0e",
+    "recommendation": "A28",
+    "change": "post /share-service/:linkId/submit: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts.",
+    "addedQueries": [
+      [
+        "publicAccessToken",
+        "count"
+      ]
+    ]
+  },
+  {
+    "id": "API-039",
+    "fingerprint": "eaf0595ac7d0e47d92a04d08642cddf87842860088c9e30ef8774446a9b9069a",
+    "recommendation": "A12",
+    "serviceCall": "workflows.deleteCompletedCalls(callsToDelete, user!, outboxRows)",
+    "change": "POST /calls/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts."
+  },
+  {
+    "id": "API-073",
+    "fingerprint": "a369d530481f3a56d2cc4b2d1d22c4f103f49d9846c9c2d2de078d4994997e02",
+    "recommendation": "A12",
+    "serviceCall": "workflows.deleteDeliveredServices(servicesToDelete, user!, outboxRows)",
+    "change": "POST /carry-in-services/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts."
+  },
+  {
+    "workflow": "deleteCompletedCalls",
+    "fingerprint": "8a0246ae6a3e4f0628a6943280f3bf75c79b8469cce8338476bba1fc730c3c01",
+    "recommendation": "A12",
+    "change": "Array transaction accepts optional extra operations (the outbox row) appended after the original delete and audit operations; with none it is the original transaction."
+  },
+  {
+    "workflow": "deleteDeliveredServices",
+    "fingerprint": "be8a8816dea592d701fd539a881df535e770d8227e9deac800cd4956d324f689",
+    "recommendation": "A12",
+    "change": "Array transaction accepts optional extra operations (the outbox row) appended after the original delete and audit operations; with none it is the original transaction."
+  }
+]

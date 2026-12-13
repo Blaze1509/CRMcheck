@@ -2,10 +2,11 @@ import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import useOrderStore from '../store/orderStore';
 import useAuthStore from '../store/authStore';
 import AddOrderModal from '../components/AddOrderModal';
-import { RemarkSummary, parseOrderRemark } from '../components/OrderRemarkDisplay';
+import { RemarkSummary } from '../components/OrderRemarkDisplay';
 import OrderHoldModal from '../components/OrderHoldModal';
 import OrderBillModal from '../components/OrderBillModal';
 import OrderCompleteModal from '../components/OrderCompleteModal';
@@ -16,6 +17,7 @@ import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
 import AnimatedCounter from '../components/AnimatedCounter';
 import { exportOrdersToExcel } from '../utils/excelExport';
+import { orderMatchesPage } from '../utils/orderFilters';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
 import toast from 'react-hot-toast';
 
@@ -72,9 +74,22 @@ const OrdersPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
 
-  const { orders, loading, fetchOrders, cancelOrder } = useOrderStore();
+  const { orders, total, scopeTotal, stats, creators, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder } = useOrderStore();
   const { user, users, fetchUsers } = useAuthStore();
-  useRealtimeRefresh(() => fetchOrders(dateRange));
+  // A05: live events refresh this list only while the page is mounted.
+  useEffect(() => useOrderStore.getState().attachView(), []);
+  useRealtimeRefresh(() => refreshOrders());
+  // Typing settles before the server search runs; every other filter applies immediately.
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const pageQuery = {
+    status: statusFilter, createdBy: createdByFilter, q: debouncedSearch,
+    ...(sortConfig.key && sortConfig.direction ? { sort: sortConfig.key, dir: sortConfig.direction } : {}),
+    startDate: dateRange.startDate, endDate: dateRange.endDate,
+  };
 
   const headerRef = useRef(null);
   const statsRef = useRef(null);
@@ -104,7 +119,10 @@ const OrdersPage = () => {
       });
       const data = await response.json();
       if (response.ok && data.success && data.hasAccess) {
-        const dataToExport = exportType === 'filtered' ? filteredOrders : orders;
+        const allOrders = await fetchAllOrders(dateRange);
+        const dataToExport = exportType === 'filtered'
+          ? allOrders.filter(o => orderMatchesPage(o, { user, statusFilter, createdByFilter, searchQuery }))
+          : allOrders;
         if (dataToExport.length === 0) {
           toast.error('No data to export');
           return;
@@ -127,12 +145,9 @@ const OrdersPage = () => {
   }, []);
 
   useEffect(() => {
-    // Always fetch all orders; client-side filtering handles status
-    const filters = {};
-    if (dateRange.startDate) filters.startDate = dateRange.startDate;
-    if (dateRange.endDate) filters.endDate = dateRange.endDate;
-    fetchOrders(filters);
-  }, [dateRange.startDate, dateRange.endDate]);
+    fetchOrderPage(pageQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
+  }, [statusFilter, createdByFilter, debouncedSearch, sortConfig.key, sortConfig.direction, dateRange.startDate, dateRange.endDate]);
 
   const openModal = (type, order) => {
     setSelectedOrder(order);
@@ -169,37 +184,8 @@ const OrdersPage = () => {
     setConfirmCancel(null);
   };
 
-  const filteredOrders = orders.filter(o => {
-    if (PERSONAL_ORDER_ROLES.includes(user?.role) && o.createdBy !== user?.username) return false;
-    if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
-    if (createdByFilter !== 'ALL' && o.createdBy !== createdByFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const inHolds = o.holds?.some(h => h.remark?.toLowerCase().includes(q) || h.heldBy?.toLowerCase().includes(q));
-      const match =
-        o.salesEntry?.firmName?.toLowerCase().includes(q) ||
-        o.salesEntry?.city?.toLowerCase().includes(q) ||
-        o.salesEntry?.area?.toLowerCase().includes(q) ||
-        o.salesEntry?.gstNo?.toLowerCase().includes(q) ||
-        o.salesEntry?.contactPerson1Name?.toLowerCase().includes(q) ||
-        o.salesEntry?.contactPerson1Number?.includes(q) ||
-        (() => {
-          const parsed = parseOrderRemark(o.orderRemark);
-          if (parsed) return parsed.items.some(i => i.code.toLowerCase().includes(q) || i.configuration.toLowerCase().includes(q));
-          return o.orderRemark?.toLowerCase().includes(q);
-        })() ||
-        o.calledBy?.toLowerCase().includes(q) ||
-        o.createdBy?.toLowerCase().includes(q) ||
-        o.status?.toLowerCase().includes(q) ||
-        o.billingRemark?.toLowerCase().includes(q) ||
-        o.billedBy?.toLowerCase().includes(q) ||
-        o.completionRemark?.toLowerCase().includes(q) ||
-        o.completedBy?.toLowerCase().includes(q) ||
-        inHolds;
-      if (!match) return false;
-    }
-    return true;
-  });
+  // Rows arrive filtered and sorted by the server (one or more loaded pages).
+  const filteredOrders = orders;
 
   const handleSort = (key) => {
     let direction = 'asc';
@@ -217,16 +203,7 @@ const OrdersPage = () => {
     return '↕';
   };
 
-  const uniqueCreators = [...new Set(orders.map(o => o.createdBy))].sort();
-
-  const stats = {
-    total: filteredOrders.length,
-    pending: filteredOrders.filter(o => o.status === 'PENDING').length,
-    onHold: filteredOrders.filter(o => o.status === 'ON_HOLD').length,
-    billed: filteredOrders.filter(o => o.status === 'BILLED').length,
-    completed: filteredOrders.filter(o => o.status === 'COMPLETED').length,
-    cancelled: filteredOrders.filter(o => o.status === 'CANCELLED').length,
-  };
+  const uniqueCreators = creators;
 
   const clearFilters = () => {
     setStatusFilter('ALL');
@@ -237,23 +214,17 @@ const OrdersPage = () => {
 
   const hasFilters = statusFilter !== 'ALL' || createdByFilter !== 'ALL' || dateRange.startDate || dateRange.endDate || searchQuery.trim();
 
-  let sortedOrders = [...filteredOrders];
-  if (sortConfig.key && sortConfig.direction) {
-    sortedOrders.sort((a, b) => {
-      let aVal, bVal;
-      switch (sortConfig.key) {
-        case 'firm': aVal = a.salesEntry?.firmName || ''; bVal = b.salesEntry?.firmName || ''; break;
-        case 'remark': aVal = a.orderRemark || ''; bVal = b.orderRemark || ''; break;
-        case 'calledBy': aVal = a.calledBy || ''; bVal = b.calledBy || ''; break;
-        case 'status': aVal = a.status || ''; bVal = b.status || ''; break;
-        case 'createdBy': aVal = a.createdBy || ''; bVal = b.createdBy || ''; break;
-        case 'date': aVal = new Date(a.createdAt); bVal = new Date(b.createdAt); break;
-        default: return 0;
-      }
-      if (aVal instanceof Date) return sortConfig.direction === 'asc' ? aVal - bVal : bVal - aVal;
-      return sortConfig.direction === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-    });
-  }
+  const sortedOrders = orders;
+  const hasMore = orders.length < total;
+  const loadMoreButton = hasMore && (
+    <div className="flex flex-col items-center gap-1 py-4">
+      <button type="button" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {orders.length} of {total}</p>
+    </div>
+  );
 
   useEffect(() => {
     if (!loading && sortedOrders.length > 0 && tbodyRef.current) {
@@ -418,8 +389,9 @@ const OrdersPage = () => {
       </div>
 
       {/* Desktop Table */}
+      <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
       <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block">
-        {loading ? (
+        {loading && orders.length === 0 ? (
           <div className="crm-panel text-center py-16 bg-white rounded-lg border border-stroke">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
             <p className="text-charcoal-muted font-medium text-sm">Loading orders...</p>
@@ -530,13 +502,14 @@ const OrdersPage = () => {
                 </tbody>
               </table>
             </div>
+            {loadMoreButton}
           </div>
         )}
       </div></ResponsiveView>
 
       {/* Mobile Cards */}
       <ResponsiveView breakpoint={1280}><div className="xl:hidden space-y-3">
-        {loading ? (
+        {loading && orders.length === 0 ? (
           <div className="crm-panel text-center py-12 bg-white rounded-lg border border-stroke">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
             <p className="text-charcoal-muted text-sm">Loading orders...</p>
@@ -596,7 +569,7 @@ const OrdersPage = () => {
                 isReadOnly={isReadOnly}
               />
             </div>
-          ))
+          )).concat(loadMoreButton ? [<div key="load-more">{loadMoreButton}</div>] : [])
         )}
       </div></ResponsiveView>
 
@@ -623,8 +596,8 @@ const OrdersPage = () => {
           isOpen={showExportModal}
           onClose={() => setShowExportModal(false)}
           onExport={handleExport}
-          totalCount={orders.length}
-          filteredCount={filteredOrders.length}
+          totalCount={scopeTotal}
+          filteredCount={total}
           title="Export Orders to Excel"
         />
       )}

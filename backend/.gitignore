@@ -1,5 +1,19 @@
-node_modules
-# Keep environment variables out of version control
-.env
+# Dependencies
+node_modules/
 
-/src/generated/prisma
+# Environment
+.env
+.env.local
+
+# TypeScript build output
+dist/
+tsconfig.tsbuildinfo
+
+# Prisma generated client
+src/generated/
+
+# Loose SQL dumps (not migrations)
+migration.sql
+
+# Snippet/scratch files
+*.snippet.txt

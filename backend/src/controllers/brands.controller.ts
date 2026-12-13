@@ -79,8 +79,6 @@ export function createBrandsController(dependencies: Pick<ControllerDependencies
                 }
                 const brand = await prisma.brand.findUnique({ where: { id: brandId } });
                 if (!brand) return res.status(404).json({ error: 'Brand not found' });
-                // Check if any users are assigned this brand
-                const assignedUsers = await prisma.user.findMany({ where: { brandName: brand.name, role: 'COMPANY_BASED_ACCESS' }, select: { username: true } });
                 const updated = await prisma.brand.update({ where: { id: brandId }, data: { isActive: false } });
 
                 // Clear brandName from COMPANY_BASED_ACCESS users

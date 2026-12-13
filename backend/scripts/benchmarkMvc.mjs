@@ -17,7 +17,7 @@ const digest = value => crypto.createHash('sha256').update(typeof value === 'str
 const percentile = (values, p) => [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(values.length * p) - 1)];
 const availablePort = () => new Promise((resolve, reject) => { const server = net.createServer(); server.once('error', reject); server.listen(0, '127.0.0.1', () => { const port = server.address().port; server.close(() => resolve(port)); }); });
 
-export async function benchmarkMvc({ backend, root, runDirectory, databaseUrl, env, runId, reverse = false }) {
+export async function benchmarkMvc({ backend, root, runDirectory, databaseUrl, env, runId, reverse = false, distDirectory = path.join(backend, 'dist') }) {
     const startedAt = new Date().toISOString();
     const reportDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } }, log: [] });
@@ -56,7 +56,7 @@ export async function benchmarkMvc({ backend, root, runDirectory, databaseUrl, e
             let resolved;
             if (specifier === '@prisma/client') resolved = clientModule;
             else if (specifier === 'nodemailer') resolved = mailModule;
-            else if (specifier.startsWith('.')) resolved = pathToFileURL(path.resolve(backend, 'dist', specifier)).href;
+            else if (specifier.startsWith('.')) resolved = pathToFileURL(path.resolve(distDirectory, specifier)).href;
             else if (!['crypto', 'http'].includes(specifier)) resolved = pathToFileURL(require.resolve(specifier)).href;
             if (resolved) edits.push({ start: statement.moduleSpecifier.getStart(sf), end: statement.moduleSpecifier.end, replacement: JSON.stringify(resolved) });
         }
@@ -65,7 +65,7 @@ export async function benchmarkMvc({ backend, root, runDirectory, databaseUrl, e
         const oldEntry = path.join(runDirectory, 'before.mjs');
         fs.writeFileSync(oldEntry, ts.transpileModule(original, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext } }).outputText + monitoring);
         const newEntry = path.join(runDirectory, 'after.mjs');
-        fs.writeFileSync(newEntry, `import { createApplication } from ${JSON.stringify(pathToFileURL(path.join(backend, 'dist/app.js')).href)};\nimport { PrismaClient } from ${JSON.stringify(clientModule)};\nconst prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } }, log: ['error','warn'], errorFormat: 'pretty' });\nconst runtime = createApplication({ prisma, jwtSecret: process.env.JWT_SECRET, emailTransporter: { sendMail: async () => ({}) } });\nruntime.jobs.start(); await prisma.$connect(); await prisma.user.count(); await runtime.jobs.cleanupOldNotifications(); await runtime.jobs.startKeepAlive();\nruntime.httpServer.listen(Number(process.env.PORT));\nprocess.on('SIGTERM', async () => { runtime.jobs.stop(); await prisma.$disconnect(); process.exit(0); });\n` + monitoring);
+        fs.writeFileSync(newEntry, `import { createApplication } from ${JSON.stringify(pathToFileURL(path.join(distDirectory, 'app.js')).href)};\nimport { PrismaClient } from ${JSON.stringify(clientModule)};\nconst prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } }, log: ['error','warn'], errorFormat: 'pretty' });\nconst runtime = createApplication({ prisma, jwtSecret: process.env.JWT_SECRET, emailTransporter: { sendMail: async () => ({}) } });\nruntime.jobs.start(); await prisma.$connect(); await prisma.user.count(); await runtime.jobs.cleanupOldNotifications(); await runtime.jobs.startKeepAlive();\nruntime.httpServer.listen(Number(process.env.PORT));\nprocess.on('SIGTERM', async () => { runtime.jobs.stop(); await prisma.$disconnect(); process.exit(0); });\n` + monitoring);
         const token = jwt.sign({ id: host.id, username: host.username, role: host.role, credentialStamp: crypto.createHmac('sha256', secret).update(host.password).digest('hex') }, secret, { expiresIn: '30m' });
         const endpoints = ['/auth/me', '/calls', `/customers/${customers[0].id}/history?limit=10`, '/notifications', '/sales-entries', '/analytics/engineers', '/orders', '/brands/Fixture%20Brand/products'];
         const variants = {};

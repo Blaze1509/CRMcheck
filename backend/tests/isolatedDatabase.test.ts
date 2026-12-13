@@ -13,6 +13,11 @@ import { customerHistory } from '../src/services/customerHistory.js';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+// The isolated harness compiles into an ignored per-run directory (MVC_DIST_DIR) so tracked backend/dist stays untouched.
+const compiled = (file: string) => (process.env.MVC_DIST_DIR ? pathToFileURL(path.join(process.env.MVC_DIST_DIR, file)) : new URL(`../dist/${file}`, import.meta.url)).href;
 
 test('disposable PostgreSQL preserves transactions, concurrency, guards, history and report fixtures', { skip: process.env.RUN_MVC_DB_TESTS !== '1' }, async t => {
     const raw = process.env.MVC_TEST_DATABASE_URL;
@@ -22,6 +27,9 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
     assert.ok(url.pathname.startsWith('/mvc_migration_'));
     assert.ok(process.env.MVC_TEST_RUN_ID);
     const prisma = new PrismaClient({ datasources: { db: { url: raw } }, log: [] });
+    // Disconnect after every subtest has finished. On Node 24 t.test() returns undefined (subtests are awaited by
+    // the runner, not by `await t.test()`), so a finally block here would disconnect while subtests still run.
+    t.after(() => prisma.$disconnect());
     try {
         const marker = await prisma.$queryRaw<Array<{ fixture: string | null }>>`SELECT current_setting('mvc.fixture_id', true) AS fixture`;
         assert.equal(marker[0]?.fixture, process.env.MVC_TEST_RUN_ID, 'Refuse writes outside the owned disposable cluster');
@@ -108,7 +116,7 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
                 const listen = Server.prototype.listen;
                 Server.prototype.listen = function (...args) { if (typeof args[0] === 'number' && typeof args[1] !== 'string') args.splice(1, 0, '127.0.0.1'); return listen.apply(this, args); };
                 process.on('message', command => { if (command === 'stop') process.emit('SIGTERM'); });
-                await import(${JSON.stringify(new URL('../dist/index.js', import.meta.url).href)});`;
+                await import(${JSON.stringify(compiled('index.js'))});`;
             const child = spawn(process.execPath, ['--input-type=module', '-e', source], {
                 cwd: new URL('../', import.meta.url), windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
                 env: { ...process.env, DATABASE_URL: raw, PORT: String(port), JWT_SECRET: 'isolated-startup-only-signing-key-32-chars', NODE_ENV: 'test', KEEP_ALIVE_INTERVAL: '0', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-only', SPECIAL_ADMIN_USERNAME: 'fixture-admin', SPECIAL_ADMIN_PASSWORD: 'fixture-only', SPECIAL_ADMIN_SECRET: 'fixture-only', SPECIAL_ADMIN_EMAIL: 'fixture@example.invalid' },
@@ -138,7 +146,7 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
             const source = `import assert from 'node:assert/strict';
                 const events = ['SIGINT','SIGTERM','uncaughtException','unhandledRejection'];
                 const initial = events.map(event => process.listenerCount(event));
-                const { startServer } = await import(${JSON.stringify(new URL('../dist/server.js', import.meta.url).href)});
+                const { startServer } = await import(${JSON.stringify(compiled('server.js'))});
                 await assert.rejects(startServer(), /KEEP_ALIVE_INTERVAL/);
                 assert.deepEqual(events.map(event => process.listenerCount(event)), initial);
                 console.log('Failed startup resources released');`;
@@ -154,5 +162,5 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
                 assert.ok(output.includes('Failed startup resources released'), output);
             } finally { if (child.exitCode === null) child.kill(); }
         });
-    } finally { await prisma.$disconnect(); }
+    } finally { /* prisma.$disconnect() runs in t.after */ }
 });

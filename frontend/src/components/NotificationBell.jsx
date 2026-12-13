@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../api/apiClient';
+import { createCoalescedTask } from '../utils/sharedRequests';
 import useAuthStore from '../store/authStore';
 import { animateBellRing, animateModalSpring } from '../utils/animations';
 
@@ -21,7 +22,8 @@ const NotificationBell = () => {
   }, []);
   useEffect(() => { dropdownOpen.current = showDropdown; }, [showDropdown]);
 
-  const fetchUnreadCount = async () => {
+  // Event, focus, visibility and reconnect bursts share one request plus at most one trailing refresh.
+  const [fetchUnreadCount] = useState(() => createCoalescedTask(async () => {
     const requestId = ++unreadRequest.current;
     try {
       const response = await apiClient.get('/notifications/unread-count');
@@ -29,7 +31,7 @@ const NotificationBell = () => {
     } catch (error) {
       console.error('Failed to fetch unread count:', error);
     }
-  };
+  }));
 
   useEffect(() => {
     if (unreadCount > 0 && bellRef.current) {
@@ -143,12 +145,13 @@ const NotificationBell = () => {
     const interval = setInterval(reconcile, 5 * 60 * 1000);
     return () => {
       invalidateRequests();
+      fetchUnreadCount.cancel();
       window.removeEventListener('notification_update', handleNotificationUpdate);
       window.removeEventListener('focus', reconcile);
       document.removeEventListener('visibilitychange', reconcile);
       clearInterval(interval);
     };
-  }, [user?.id, user?.username, invalidateRequests]);
+  }, [user?.id, user?.username, invalidateRequests, fetchUnreadCount]);
 
   useEffect(() => {
     if (showDropdown) {

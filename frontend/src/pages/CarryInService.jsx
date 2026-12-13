@@ -1,6 +1,7 @@
 import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import useCarryInServiceStore from '../store/carryInServiceStore';
 import useServiceCategoryStore from '../store/serviceCategoryStore';
 import useAuthStore from '../store/authStore';
@@ -13,6 +14,8 @@ import AnimatedCounter from '../components/AnimatedCounter';
 import { exportCarryInServicesToExcel, exportDeletedServicesToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
 import toast from 'react-hot-toast';
+import { createLatestRequest } from '../utils/latestRequest';
+import { serviceMatchesPage, dateRangeInstants } from '../utils/serviceFilters';
 
 const CarryInService = () => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -58,7 +61,7 @@ const CarryInService = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const { services, loaded: servicesLoaded, fetchServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
+  const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
   const { user, token } = useAuthStore();
   
@@ -71,7 +74,9 @@ const CarryInService = () => {
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
-  useRealtimeRefresh(() => Promise.all([fetchServices(), fetchServiceCategories()]));
+  // A05: live events refresh this list only while the page is mounted.
+  useEffect(() => useCarryInServiceStore.getState().attachView(), []);
+  useRealtimeRefresh(() => Promise.all([refreshServices(), fetchServiceCategories()]));
 
   const modalRef = useClickOutside(() => {
     if (showAddForm) {
@@ -102,10 +107,23 @@ const CarryInService = () => {
   });
   const detailModalRef = useClickOutside(() => setSelectedService(null));
 
-  // Separate effects: categories arriving must not re-run the services fetch while it is still in flight.
+  // A01: one bounded page per filter/sort change (search debounced); categories load separately.
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
-    if (!servicesLoaded) fetchServices();
-  }, [servicesLoaded, fetchServices]);
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const range = dateRangeInstants(appliedDateFilter);
+  const pageQuery = {
+    q: debouncedSearch, status: statusFilter !== 'ALL_STATUS' ? statusFilter : '', category: categoryFilter !== 'ALL_CATEGORIES' ? categoryFilter : '',
+    ...(userFilterType !== 'ALL_USERS' && selectedUser !== 'ALL' ? { userType: userFilterType, user: selectedUser } : {}),
+    ...(range ? { dateField: appliedDateFilter.type, from: range.from.toISOString(), to: range.to.toISOString() } : {}),
+    ...(sortConfig.key && sortConfig.direction ? { sort: sortConfig.key, dir: sortConfig.direction } : {}),
+  };
+  useEffect(() => {
+    fetchServicePage(pageQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
+  }, [debouncedSearch, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter.type, appliedDateFilter.start, appliedDateFilter.end, sortConfig.key, sortConfig.direction]);
 
   useEffect(() => {
     if (serviceCategories.length === 0) fetchServiceCategories();
@@ -120,11 +138,17 @@ const CarryInService = () => {
     setAppliedDateFilter({ type: '', start: '', end: '' });
   };
 
+  const [phoneLookup] = useState(createLatestRequest);
+  useEffect(() => () => phoneLookup.cancel(), [phoneLookup]);
+
   const handlePhoneChange = async (phone) => {
     setFormData(prev => ({ ...prev, phone }));
-    
+
     if (phone.length >= 10) {
-      const existingCustomer = await findCustomerByPhone(phone);
+      const lookup = phoneLookup.begin();
+      const existingCustomer = await findCustomerByPhone(phone, { signal: lookup.signal });
+      // Only the lookup for the phone currently typed may fill the customer fields.
+      if (!lookup.isLatest()) return;
       if (existingCustomer) {
         setFormData(prev => ({
           ...prev,
@@ -137,6 +161,7 @@ const CarryInService = () => {
         setCustomerFound(false);
       }
     } else {
+      phoneLookup.cancel();
       setCustomerFound(false);
     }
   };
@@ -276,66 +301,17 @@ const CarryInService = () => {
     return '↕';
   };
 
-  let filteredServices = services.filter(service => {
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = 
-        (service.customerName || '').toLowerCase().includes(query) ||
-        (service.phone || '').toLowerCase().includes(query) ||
-        (service.category || '').toLowerCase().includes(query) ||
-        (service.serviceDescription || '').toLowerCase().includes(query);
-      if (!matchesSearch) return false;
-    }
-    
-    // Status dropdown filter
-    if (statusFilter !== 'ALL_STATUS') {
-      if (statusFilter === 'PENDING' && service.status !== 'PENDING') return false;
-      if (statusFilter === 'COMPLETED_NOT_COLLECTED' && service.status !== 'COMPLETED_NOT_COLLECTED') return false;
-      if (statusFilter === 'COMPLETED_AND_COLLECTED' && service.status !== 'COMPLETED_AND_COLLECTED') return false;
-    }
-    
-    // Category dropdown filter
-    if (categoryFilter !== 'ALL_CATEGORIES' && service.category !== categoryFilter) return false;
-    
-    // User-based filter
-    if (userFilterType !== 'ALL_USERS' && selectedUser !== 'ALL') {
-      if (userFilterType === 'CREATED_BY' && service.createdBy !== selectedUser) return false;
-      if (userFilterType === 'COMPLETED_BY' && service.completedBy !== selectedUser) return false;
-      if (userFilterType === 'DELIVERED_BY' && service.deliveredBy !== selectedUser) return false;
-    }
-    
-    // Date range filter
-    if (appliedDateFilter.type && appliedDateFilter.start && appliedDateFilter.end) {
-      const serviceDate = service[appliedDateFilter.type];
-      if (!serviceDate) return false;
-      const date = new Date(serviceDate);
-      const start = new Date(appliedDateFilter.start);
-      const end = new Date(appliedDateFilter.end);
-      end.setHours(23, 59, 59, 999);
-      if (date < start || date > end) return false;
-    }
-    
-    return true;
-  });
-
-  // Apply sorting
-  if (sortConfig.key && sortConfig.direction) {
-    filteredServices.sort((a, b) => {
-      let aVal, bVal;
-      switch (sortConfig.key) {
-        case 'customer': aVal = a.customerName || ''; bVal = b.customerName || ''; break;
-        case 'phone': aVal = a.phone || ''; bVal = b.phone || ''; break;
-        case 'category': aVal = a.category || ''; bVal = b.category || ''; break;
-        case 'description': aVal = a.serviceDescription || ''; bVal = b.serviceDescription || ''; break;
-        case 'status': aVal = a.status || ''; bVal = b.status || ''; break;
-        case 'users': aVal = a.createdBy || ''; bVal = b.createdBy || ''; break;
-        default: return 0;
-      }
-      if (sortConfig.direction === 'asc') return aVal.localeCompare(bVal);
-      return bVal.localeCompare(aVal);
-    });
-  }
+  // Rows arrive filtered and sorted by the server (one or more loaded pages).
+  const filteredServices = services;
+  const loadMoreButton = services.length < total && (
+    <div className="flex flex-col items-center gap-1 py-4">
+      <button type="button" onClick={() => fetchServicePage(pageQuery, { append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {services.length} of {total}</p>
+    </div>
+  );
 
   useEffect(() => {
     if (tbodyRef.current && filteredServices.length > 0) {
@@ -367,37 +343,12 @@ const CarryInService = () => {
     return '';
   };
 
-  const getFilterCounts = () => {
-    return {
-      ALL: services.length,
-      PENDING: services.filter(s => s.status === 'PENDING').length,
-      COMPLETED_NOT_COLLECTED: services.filter(s => s.status === 'COMPLETED_NOT_COLLECTED').length,
-      COMPLETED_AND_COLLECTED: services.filter(s => s.status === 'COMPLETED_AND_COLLECTED').length
-    };
-  };
+  // Counters over all services and the user dropdown come from the server with each page.
+  const counts = serverCounts;
+  const uniqueUsers = serverUsers;
 
-  const counts = getFilterCounts();
-
-  // Get unique users for filtering
-  const getUniqueUsers = () => {
-    const allUsers = new Set();
-    services.forEach(service => {
-      if (service.createdBy && service.createdBy !== 'Share Link') {
-        allUsers.add(service.createdBy);
-      }
-      if (service.completedBy && service.completedBy !== 'Share Link') {
-        allUsers.add(service.completedBy);
-      }
-      if (service.deliveredBy && service.deliveredBy !== 'Share Link') {
-        allUsers.add(service.deliveredBy);
-      }
-    });
-    return Array.from(allUsers).sort();
-  };
-  
-  const uniqueUsers = getUniqueUsers();
-
-  const deliveredServices = filteredServices.filter(s => s.status === 'COMPLETED_AND_COLLECTED');
+  // "Select all" covers every delivered service in the filtered set, including rows not loaded yet (as before).
+  const deliveredServices = deliveredIds.map(id => ({ id }));
   const isAllSelected = deliveredServices.length > 0 && selectedServices.length === deliveredServices.length;
 
   const handleSelectAll = () => {
@@ -443,7 +394,10 @@ const CarryInService = () => {
       const data = await response.json();
       
       if (response.ok && data.success && data.hasAccess) {
-        const dataToExport = exportType === 'filtered' ? filteredServices : services;
+        const allServices = await fetchAllServices();
+        const dataToExport = exportType === 'filtered'
+          ? allServices.filter(service => serviceMatchesPage(service, { searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
+          : allServices;
         
         if (dataToExport.length === 0) {
           toast.error('No data to export');
@@ -754,7 +708,10 @@ const CarryInService = () => {
           </div>
         </div>
 
-        {filteredServices.length === 0 ? (
+        <ListRefreshStatus refreshing={loading && filteredServices.length > 0} failed={listFailed} onRetry={() => fetchServicePage(pageQuery)} />
+        {loading && filteredServices.length === 0 ? (
+          <div className="px-6 py-12 text-center text-gray-500">Loading services...</div>
+        ) : filteredServices.length === 0 ? (
           <div className="px-6 py-12 text-center text-gray-500">
             <div className="w-12 h-12 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1057,6 +1014,7 @@ const CarryInService = () => {
                 </tbody>
               </table>
             </div></ResponsiveView>
+            {loadMoreButton}
           </>
         )}
       </div>
@@ -1600,8 +1558,8 @@ const CarryInService = () => {
           isOpen={showExportModal}
           onClose={() => setShowExportModal(false)}
           onExport={handleExport}
-          totalCount={services.length}
-          filteredCount={filteredServices.length}
+          totalCount={counts.ALL}
+          filteredCount={total}
           title="Export Carry-In Services to Excel"
         />
       )}

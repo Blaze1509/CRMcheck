@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { entryWithLogPage, listSalesEntries, parseLogPageQuery, parseSalesListQuery } from '../services/salesList.js';
 import { salesEntriesQuery } from '../repositories/reportQueries.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { InputError, parseDateRange } from '../validators/queryFilters.js';
@@ -48,6 +49,9 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
         /** API-089: GET /sales-entries; original index.ts:3640. */
         getSalesEntries: async (req: Request, res: Response) => {
             try {
+                // A01/A04: `limit` opts into the bounded page with server-side activity summaries; without it the
+                // legacy full array below is unchanged (exports, older clients).
+                if (req.query.limit !== undefined) return res.json(await listSalesEntries(prisma, parseSalesListQuery(req.query)));
                 const range = parseDateRange(req.query.startDate, req.query.endDate);
                 const entries = await prisma.$queryRaw(salesEntriesQuery(range));
                 res.json(entries);
@@ -105,6 +109,11 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
         getSalesEntriesId: async (req: Request, res: Response) => {
             const entryId = parseInt(req.params.id || '');
             try {
+                // A09: `logLimit` opts into a bounded, cursor-paged log history; without it the full history is unchanged.
+                if (req.query.logLimit !== undefined) {
+                    const paged = await entryWithLogPage(prisma, entryId, parseLogPageQuery(req.query));
+                    return paged ? res.json(paged) : res.status(404).json({ error: 'Entry not found' });
+                }
                 const entry = await prisma.salesEntry.findUnique({
                     where: { id: entryId },
                     include: {
@@ -116,6 +125,7 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
                 if (!entry) return res.status(404).json({ error: 'Entry not found' });
                 res.json(entry);
             } catch (err: any) {
+                if (err instanceof InputError) return res.status(400).json({ error: err.message });
                 res.status(500).json({ error: String(err) });
             }
         },

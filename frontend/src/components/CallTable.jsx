@@ -5,7 +5,7 @@ import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
 import useClickOutside from '../hooks/useClickOutside';
 
-const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = false }) => {
+const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = false, sortConfig: controlledSort, onSort }) => {
   const [showAssign, setShowAssign] = useState({});
   const [showEdit, setShowEdit] = useState({});
   const [showComplete, setShowComplete] = useState({});
@@ -23,7 +23,9 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
   const [isCompleting, setIsCompleting] = useState({});
   const [formData, setFormData] = useState({});
   const [selectedCall, setSelectedCall] = useState(null);
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
+  const [localSort, setLocalSort] = useState({ key: null, direction: null });
+  const sortConfig = onSort ? controlledSort : localSort;
+  const setSortConfig = onSort || setLocalSort;
   
   const { updateCall, assignCall, completeCall, visitCall } = useCallStore();
   const { user, users, token } = useAuthStore();
@@ -47,7 +49,8 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
   // Apply sorting to calls
   let sortedCalls = [...calls];
-  if (sortConfig.key && sortConfig.direction) {
+  // Server-sorted when controlled; otherwise sorts the rows it was given, as before.
+  if (!onSort && sortConfig.key && sortConfig.direction) {
     sortedCalls.sort((a, b) => {
       let aVal, bVal;
       switch (sortConfig.key) {

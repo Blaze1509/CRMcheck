@@ -1,23 +1,9 @@
-# Text files
-detail fullexplin.txt
-
-# Markdown files
-*.md
-!docs/mvc-migration/*.md
-!docs/CRM_REDESIGN_TRACKER.md
-!docs/CRM_REDESIGN_REPORT.md
-__pycache__/
-/.tmp/
-
-# SQL backup files
-*.sql
-backup*.sql
-
-# Batch files
-*.bat
-
-# PowerShell scripts
-*.ps1
+# Temp / generated artifacts
+.tmp/
+docs/performance-audit/
+docs/mvc-migration/*.json
+docs/mvc-migration/*.txt
+docs/mvc-migration/*.cjs
 
 # Environment files
 .env
@@ -37,3 +23,8 @@ build/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Misc
+*.bat
+*.ps1
+detail fullexplain.txt

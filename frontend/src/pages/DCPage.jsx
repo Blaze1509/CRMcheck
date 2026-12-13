@@ -1,6 +1,7 @@
 import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import useDCStore from '../store/dcStore';
 import useAuthStore from '../store/authStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -19,35 +20,41 @@ const DCPage = () => {
   const statsRef = useRef(null);
   const tbodyRef = useRef(null);
 
-  const { dcCalls, fetchDCCalls, completeDC } = useDCStore();
+  const { dcCalls, total, counts, loading, loadingMore, failed: listFailed, fetchDCPage, refreshDCCalls, completeDC } = useDCStore();
   const { user } = useAuthStore();
   
-  useRealtimeRefresh(() => fetchDCCalls());
+  // A05: live events refresh this list only while the page is mounted.
+  useEffect(() => useDCStore.getState().attachView(), []);
+  useRealtimeRefresh(() => refreshDCCalls());
 
+  // A01: one bounded page per tab/search change (search debounced).
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
-    fetchDCCalls();
-  }, [fetchDCCalls]);
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const pageQuery = { tab: filter, q: debouncedSearch };
+  useEffect(() => {
+    fetchDCPage(pageQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
+  }, [filter, debouncedSearch]);
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
-  const filteredCalls = dcCalls.filter(call => {
-    if (filter === 'PENDING' && call.dcStatus !== 'PENDING') return false;
-    if (filter === 'COMPLETED' && call.dcStatus !== 'COMPLETED') return false;
-    
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      return (
-        call.customerName?.toLowerCase().includes(query) ||
-        call.phone?.toLowerCase().includes(query) ||
-        call.email?.toLowerCase().includes(query)
-      );
-    }
-    
-    return true;
-  });
+  // Rows arrive filtered by the server (one or more loaded pages).
+  const filteredCalls = dcCalls;
+  const loadMoreButton = dcCalls.length < total && (
+    <div className="flex flex-col items-center gap-1 py-4">
+      <button type="button" onClick={() => fetchDCPage(pageQuery, { append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {dcCalls.length} of {total}</p>
+    </div>
+  );
 
   useEffect(() => {
     if (tbodyRef.current && filteredCalls.length > 0) {
@@ -55,11 +62,7 @@ const DCPage = () => {
     }
   }, [filteredCalls.length, filter]);
 
-  const counts = {
-    ALL: dcCalls.length,
-    PENDING: dcCalls.filter(c => c.dcStatus === 'PENDING').length,
-    COMPLETED: dcCalls.filter(c => c.dcStatus === 'COMPLETED').length,
-  };
+  // Counters over every DC call come from the server with each page.
 
   const handleCompleteDC = async (callId) => {
     if (isCompleting) return;
@@ -184,6 +187,7 @@ const DCPage = () => {
       </div>
 
       {/* Desktop Table View */}
+      <ListRefreshStatus refreshing={loading && dcCalls.length > 0} failed={listFailed} onRetry={() => fetchDCPage(pageQuery)} />
       <ResponsiveView desktop breakpoint={1024}><div className="crm-panel hidden lg:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         {filteredCalls.length === 0 ? (
           <div className="px-6 py-12 text-center text-charcoal-muted">
@@ -236,6 +240,7 @@ const DCPage = () => {
                 ))}
               </tbody>
             </table>
+            {loadMoreButton}
           </div>
         )}
       </div></ResponsiveView>
@@ -285,6 +290,7 @@ const DCPage = () => {
                 )}
               </div>
             ))}
+            {loadMoreButton}
           </div>
         )}
       </div></ResponsiveView>

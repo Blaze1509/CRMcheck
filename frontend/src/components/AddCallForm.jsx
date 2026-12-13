@@ -6,6 +6,8 @@ import useCategoryStore from '../store/categoryStore';
 import useClickOutside from '../hooks/useClickOutside';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
+import { applyCallIncrement } from '../utils/callUpdates';
+import { createLatestRequest } from '../utils/latestRequest';
 
 const AddCallForm = ({ onClose }) => {
   const [formData, setFormData] = useState({
@@ -43,11 +45,17 @@ const AddCallForm = ({ onClose }) => {
     }
   }, [categories.length, fetchCategories]);
 
+  const [phoneLookup] = useState(createLatestRequest);
+  useEffect(() => () => phoneLookup.cancel(), [phoneLookup]);
+
   const handlePhoneChange = async (phone) => {
     setFormData(prev => ({ ...prev, phone }));
 
     if (phone.length >= 10) {
-      const existingCustomer = await findCustomerByPhone(phone);
+      const lookup = phoneLookup.begin();
+      const existingCustomer = await findCustomerByPhone(phone, { signal: lookup.signal });
+      // Only the lookup for the phone currently typed may fill (or clear) the customer fields.
+      if (!lookup.isLatest()) return;
       if (existingCustomer) {
         setFormData(prev => ({
           ...prev,
@@ -66,6 +74,7 @@ const AddCallForm = ({ onClose }) => {
         setCustomerFound(false);
       }
     } else {
+      phoneLookup.cancel();
       setFormData(prev => ({
         ...prev,
         customerName: '',
@@ -123,18 +132,16 @@ const AddCallForm = ({ onClose }) => {
 
   const handleUpdateExisting = async () => {
     try {
-      await apiClient.put(`/calls/${duplicateCall.id}/increment`);
+      const response = await apiClient.put(`/calls/${duplicateCall.id}/increment`);
+      // The response is authoritative for this change; no fixed wait or full call-list reload is needed.
+      useCallStore.setState(state => ({ calls: applyCallIncrement(state.calls, response.data) }));
       const isVisited = duplicateCall.status === 'VISITED';
-      const message = isVisited 
+      const message = isVisited
         ? 'Existing visited call updated - marked as called again'
         : 'Existing call updated - marked as called again';
       toast.success(message);
       setShowDuplicateModal(false);
       onClose();
-      setTimeout(() => {
-        const { fetchCalls } = useCallStore.getState();
-        fetchCalls();
-      }, 500);
     } catch (error) {
       toast.error('Failed to update existing call');
     }

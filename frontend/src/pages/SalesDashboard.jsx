@@ -1,6 +1,7 @@
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import ListRefreshStatus from '../components/ListRefreshStatus';
 import useSalesStore from '../store/salesStore';
 import useAuthStore from '../store/authStore';
 import AddSalesEntryForm from '../components/AddSalesEntryForm';
@@ -16,10 +17,12 @@ import AnimatedCounter from '../components/AnimatedCounter';
 import { exportSalesEntriesToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import toast from 'react-hot-toast';
-import { buildSalesActivityIndex } from '../utils/salesActivity';
+import { filterSalesEntries, salesDateInstants } from '../utils/salesFilters';
 
 const SalesDashboard = () => {
-  useRealtimeRefresh(() => Promise.all([useSalesStore.getState().fetchEntries(), useSalesStore.getState().fetchSalesLogs()]));
+  // A05: live events refresh this list only while the page is mounted.
+  useEffect(() => useSalesStore.getState().attachView(), []);
+  useRealtimeRefresh(() => useSalesStore.getState().refreshEntries());
   const [showAddForm, setShowAddForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [showVisitModal, setShowVisitModal] = useState(false);
@@ -53,38 +56,21 @@ const SalesDashboard = () => {
   }, []);
 
   const { user, users, fetchUsers } = useAuthStore();
-  const { entries, fetchEntries, fetchSalesLogs, salesLogs, loading } = useSalesStore();
+  const { entries, total, scopeTotal, stats, cities, areas, creators, options, loading, loadingMore, failed: listFailed, fetchEntryPage, fetchAllEntries, fetchAllSalesLogs } = useSalesStore();
   const salesUsernames = useMemo(() => users
     .filter(u => ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(u.role))
     .map(u => u.username).sort(), [users]);
 
   useEffect(() => {
-    fetchEntries();
-    fetchSalesLogs();
-
     if (user?.role === 'HOST' || user?.role === 'SALES_ADMIN') {
       fetchUsers();
-
     }
-  }, [fetchEntries, fetchSalesLogs, fetchUsers, user?.role]);
+  }, [fetchUsers, user?.role]);
 
   // Remove the separate date range refetch - all filtering is now client-side
 
-  // For multi-field modes, no dropdown suggestions (too many combinations)
-  // For single-field modes, show unique values filtered by query
-  const MULTI_FIELD_MODES = ['anyName', 'anyNumber'];
-
-  const getUniqueOptions = () => {
-    if (MULTI_FIELD_MODES.includes(filterField)) return [];
-    const options = new Set();
-    entries.forEach(entry => {
-      const value = entry[filterField];
-      if (value) options.add(value);
-    });
-    return Array.from(options).sort();
-  };
-
-  const uniqueOptions = getUniqueOptions();
+  // Autocomplete values for the chosen field come from the server (all entries, not just loaded rows).
+  const uniqueOptions = options;
   const filteredOptions = uniqueOptions.filter(option => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -96,109 +82,36 @@ const SalesDashboard = () => {
     return v.startsWith(q);
   });
 
-  // Core match function used by both filteredEntries and stats
-  const matchesSearch = (entry) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    if (filterField === 'anyName') {
-      const names = [
-        entry.contactPerson1Name,
-        entry.contactPerson2Name,
-        entry.accountContactName
-      ].filter(Boolean).map(n => n.toLowerCase());
-      return names.some(n => n.includes(q));
-    }
-    if (filterField === 'anyNumber') {
-      const numbers = [
-        entry.contactPerson1Number,
-        entry.contactPerson2Number,
-        entry.accountContactNumber
-      ].filter(Boolean).map(n => n.toLowerCase());
-      return numbers.some(n => n.startsWith(q));
-    }
-    const value = entry[filterField];
-    if (!value) return false;
-    const v = value.toLowerCase();
-    // name-like fields: contains; others (numbers, gst, city, createdBy): startsWith
-    if (['firmName', 'contactPerson1Name', 'contactPerson2Name', 'accountContactName', 'city', 'createdBy'].includes(filterField)) {
-      return v.includes(q);
-    }
-    return v.startsWith(q);
+  // A01/A04: rows, stat cards and salesperson/date activity counts come from the server.
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const { from: rangeFrom, to: rangeTo } = salesDateInstants(dateRange);
+  const pageQuery = {
+    field: filterField, q: debouncedSearch, city: cityFilter, area: areaFilter, entryFilter, exec: salesExecutiveFilter,
+    from: rangeFrom ? rangeFrom.toISOString() : '', to: rangeTo ? rangeTo.toISOString() : '',
   };
+  useEffect(() => {
+    fetchEntryPage(pageQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
+  }, [filterField, debouncedSearch, cityFilter, areaFilter, entryFilter, salesExecutiveFilter, dateRange.startDate, dateRange.endDate]);
 
-  const isInDateRange = (dateString) => {
-    if (!dateString) return false;
-    if (!dateRange.startDate && !dateRange.endDate) return true;
-    const d = new Date(dateString);
-    if (dateRange.startDate) {
-      const start = new Date(dateRange.startDate);
-      start.setHours(0, 0, 0, 0);
-      if (d < start) return false;
-    }
-    if (dateRange.endDate) {
-      const end = new Date(dateRange.endDate);
-      end.setHours(23, 59, 59, 999);
-      if (d > end) return false;
-    }
-    return true;
-  };
-
-  const isDateFilterActive = dateRange.startDate || dateRange.endDate;
-
-  const activityByEntry = useMemo(() => buildSalesActivityIndex(salesLogs, {
-    entryFilter, salesExecutiveFilter, startDate: dateRange.startDate, endDate: dateRange.endDate,
-  }), [salesLogs, entryFilter, salesExecutiveFilter, dateRange.startDate, dateRange.endDate]);
-
-  const filteredEntries = entries.filter(entry => {
-    const targetUser = salesExecutiveFilter !== 'ALL' ? salesExecutiveFilter : null;
-
-    if (entryFilter === 'CREATED_BY') {
-      if (targetUser && entry.createdBy !== targetUser) return false;
-      if (isDateFilterActive && !isInDateRange(entry.createdAt)) return false;
-    }
-    if (entryFilter === 'VISITED_BY' && !activityByEntry.get(entry.id)?.visitMatches) return false;
-    if (entryFilter === 'CALLED_BY' && !activityByEntry.get(entry.id)?.callMatches) return false;
-    if (entryFilter === 'ALL') {
-      if (salesExecutiveFilter !== 'ALL' && entry.createdBy !== salesExecutiveFilter) return false;
-      if (isDateFilterActive && !isInDateRange(entry.createdAt)) return false;
-    }
-
-    // Search filter
-    if (!matchesSearch(entry)) return false;
-    // City filter
-    if (cityFilter !== 'ALL' && entry.city !== cityFilter) return false;
-    // Area filter
-    if (areaFilter !== 'ALL' && entry.area !== areaFilter) return false;
-
-    return true;
-  });
-
-  const uniqueCities = [...new Set(entries.map(e => e.city))].sort();
-  
-  // Get unique areas based on selected city
-  const uniqueAreas = [...new Set(
-    entries
-      .filter(e => cityFilter === 'ALL' || e.city === cityFilter)
-      .map(e => e.area)
-      .filter(Boolean)
-  )].sort();
-  
-  const salesExecutives = [...new Set([
-    ...salesUsernames,
-    ...entries.map(e => e.createdBy).filter(Boolean)
-  ])].sort();
-
-  // Per-entry filtered log count (respects salesExecutive + date)
-  const getFilteredLogCount = (entryId, logType) =>
-    activityByEntry.get(entryId)?.[logType === 'VISIT' ? 'visitCount' : 'callCount'] || 0;
-
-  const stats = {
-    totalEntries: filteredEntries.length,
-    totalVisits: filteredEntries.reduce((sum, e) => sum + (e.visitCount || 0), 0),
-    totalCalls:  filteredEntries.reduce((sum, e) => sum + (e.callCount  || 0), 0),
-    filteredVisits: filteredEntries.reduce((sum, e) => sum + getFilteredLogCount(e.id, 'VISIT'), 0),
-    filteredCalls:  filteredEntries.reduce((sum, e) => sum + getFilteredLogCount(e.id, 'CALL'),  0),
-  };
+  const filteredEntries = entries;
+  const activityByEntry = useMemo(() => new Map(entries.map(e => [e.id, e.activity || { visitCount: 0, callCount: 0 }])), [entries]);
+  const uniqueCities = cities;
+  const uniqueAreas = areas;
+  const salesExecutives = [...new Set([...salesUsernames, ...creators])].sort();
+  const loadMoreButton = entries.length < total && (
+    <div className="flex flex-col items-center gap-1 py-4 col-span-full">
+      <button type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        {loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+      <p className="text-[11px] text-[#666666]">Showing {entries.length} of {total}</p>
+    </div>
+  );
 
   const handleVisitClick = (entry) => {
     setSelectedEntry(entry);
@@ -236,7 +149,11 @@ const SalesDashboard = () => {
       const data = await response.json();
       
       if (response.ok && data.success && data.hasAccess) {
-        const dataToExport = exportType === 'filtered' ? filteredEntries : entries;
+        // Complete lists for the export (the page itself only holds the loaded pages).
+        const [allEntries, allLogs] = await Promise.all([fetchAllEntries(), fetchAllSalesLogs()]);
+        const dataToExport = exportType === 'filtered'
+          ? filterSalesEntries(allEntries, allLogs, { filterField, searchQuery, cityFilter, areaFilter, entryFilter, salesExecutiveFilter, dateRange })
+          : allEntries;
         
         if (dataToExport.length === 0) {
           toast.error('No data to export');
@@ -534,8 +451,9 @@ const SalesDashboard = () => {
 
 
       {/* Desktop Table View */}
+      <ListRefreshStatus refreshing={loading && entries.length > 0} failed={listFailed} onRetry={() => fetchEntryPage(pageQuery)} />
       <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
-        {loading ? (
+        {loading && entries.length === 0 ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
             <p className="text-gray-600">Loading entries...</p>
@@ -551,19 +469,19 @@ const SalesDashboard = () => {
             onCallClick={handleCallClick}
             onDetailsClick={handleDetailsClick}
             onEditClick={handleEditClick}
-            salesLogs={salesLogs}
             activityByEntry={activityByEntry}
             salesExecutiveFilter={salesExecutiveFilter}
             dateRange={dateRange}
             entryFilter={entryFilter}
           />
         )}
+        {loadMoreButton}
       </div></ResponsiveView>
 
       {/* Mobile Card View */}
       <ResponsiveView breakpoint={1024}><div className="lg:hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {loading ? (
+          {loading && entries.length === 0 ? (
             <div className="col-span-full text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
               <p className="text-gray-600">Loading entries...</p>
@@ -584,6 +502,7 @@ const SalesDashboard = () => {
               />
             ))
           )}
+          {loadMoreButton}
         </div>
       </div></ResponsiveView>
 
@@ -635,8 +554,8 @@ const SalesDashboard = () => {
           isOpen={showExportModal}
           onClose={() => setShowExportModal(false)}
           onExport={handleExport}
-          totalCount={entries.length}
-          filteredCount={filteredEntries.length}
+          totalCount={scopeTotal}
+          filteredCount={total}
           title="Export Sales Entries to Excel"
         />
       )}

@@ -2,7 +2,7 @@ import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 
-const EditCustomerModal = ({ customer, isOpen, onClose }) => {
+const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -29,7 +29,8 @@ const EditCustomerModal = ({ customer, isOpen, onClose }) => {
 
     setIsSubmitting(true);
     try {
-      await updateCustomer(customer.id, formData);
+      const updated = await updateCustomer(customer.id, formData);
+      onSaved?.(updated);
       onClose();
     } catch (error) {
       // Error handled in store

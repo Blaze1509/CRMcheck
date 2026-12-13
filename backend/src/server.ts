@@ -2,6 +2,24 @@ import { createApplication } from './app.js';
 import { createDatabaseClient, withRetry } from './config/database.js';
 import { loadEnvironment } from './config/environment.js';
 
+/** Post-listen startup work. Never rejects: each step's failure is logged and the next still runs. */
+export async function runStartupMaintenance(
+    prisma: { user: { count: () => Promise<number> } },
+    cleanupOldNotifications: () => Promise<void>,
+): Promise<void> {
+    try {
+        const userCount = await withRetry(() => prisma.user.count());
+        console.log(`Database initialized. User count: ${userCount}`);
+    } catch (error) {
+        console.error('Startup user count failed:', error);
+    }
+    try {
+        await cleanupOldNotifications();
+    } catch (error) {
+        console.error('Startup notification cleanup failed:', error);
+    }
+}
+
 /** The sole executable bootstrap. Importing this module does not start the backend. */
 export async function startServer() {
     const environment = loadEnvironment();
@@ -36,17 +54,18 @@ export async function startServer() {
     process.on('unhandledRejection', onUnhandledRejection);
 
     try {
+        // Readiness gate: never listen without a working database connection.
         await withRetry(() => prisma.$connect());
         console.log('Database connected successfully');
-        const userCount = await withRetry(() => prisma.user.count());
-        console.log(`Database initialized. User count: ${userCount}`);
-        await runtime.jobs.cleanupOldNotifications();
         await runtime.jobs.startKeepAlive();
         runtime.httpServer.listen(environment.port, () => {
             console.log(`Server running on port ${environment.port}`);
             console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
             console.log(`Health check: http://localhost:${environment.port}/health`);
         });
+        // Optional diagnostics and retention no longer delay the first request. Both are awaited and their
+        // failures logged here (never an unhandled rejection, which would exit the process).
+        void runStartupMaintenance(prisma, runtime.jobs.cleanupOldNotifications);
         return runtime;
     } catch (error) {
         runtime.jobs.stop();

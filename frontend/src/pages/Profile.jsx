@@ -1,17 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import useAuthStore from '../store/authStore';
 import useCallStore from '../store/callStore';
 
 const Profile = () => {
   const { user } = useAuthStore();
-  const { calls } = useCallStore();
-
-  const userStats = {
-    created: calls.filter(c => c.createdBy === user?.username).length,
-    assigned: calls.filter(c => c.assignedTo === user?.username).length,
-    completed: calls.filter(c => c.assignedTo === user?.username && c.status === 'COMPLETED').length,
-    pending: calls.filter(c => c.assignedTo === user?.username && c.status !== 'COMPLETED').length,
-  };
+  const fetchMyCallCounts = useCallStore(state => state.fetchMyCallCounts);
+  // Counted by the server over every call in this user's scope (no longer depends on a list loaded elsewhere).
+  const [userStats, setUserStats] = useState({ created: 0, assigned: 0, completed: 0, pending: 0 });
+  useEffect(() => {
+    let active = true;
+    fetchMyCallCounts().then(stats => { if (active && stats) setUserStats(stats); }).catch(() => {});
+    return () => { active = false; };
+  }, [fetchMyCallCounts, user?.id]);
 
   return (
     <div className="crm-page ">

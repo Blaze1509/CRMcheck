@@ -2,7 +2,10 @@ import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCarryInService } from '../services/carryIn.service.js';
 import { createServiceWithCustomer } from '../services/interactions.js';
+import { listServices, parseServiceListQuery } from '../services/serviceList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
+import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
+import { InputError } from '../validators/queryFilters.js';
 
 
 
@@ -12,13 +15,16 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
     const workflows = createCarryInService(prisma);
     return {
         /** API-065: GET /carry-in-services; original index.ts:2602. */
-        getCarryInServices: async (_req: Request, res: Response) => {
+        getCarryInServices: async (req: Request, res: Response) => {
             try {
+                // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
+                if (req.query.limit !== undefined) return res.json(await listServices(prisma, parseServiceListQuery(req.query)));
                 const services = await prisma.carryInService.findMany({
                     orderBy: { createdAt: 'desc' }
                 });
                 res.json(services);
             } catch (err: any) {
+                if (err instanceof InputError) return res.status(400).json({ error: err.message });
                 res.status(500).json({ error: String(err) });
             }
         },
@@ -318,10 +324,16 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
                 }
 
                 // Delete services and create history record in transaction
-                await workflows.deleteDeliveredServices(servicesToDelete, user!);
+                // A12: with EMAIL_OUTBOX=1 the notification email is queued in the same transaction as the deletion.
+                const outbox = outboxEnabled();
+                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', id: { not: user!.id } }, select: { username: true, email: true } }) : null;
+                const outboxRows = queuedHosts && queuedHosts.length > 0
+                    ? [enqueueEmail(prisma, 'SERVICES_BULK_DELETED', { to: queuedHosts.map(h => h.email), deletedBy: user!.username, deletedAt: new Date().toISOString(), count: servicesToDelete.length })]
+                    : [];
+                await workflows.deleteDeliveredServices(servicesToDelete, user!, outboxRows);
 
                 // Auto-cleanup: Keep only latest 30 entries
-                const otherHosts = await prisma.user.findMany({
+                const otherHosts = queuedHosts ?? await prisma.user.findMany({
                     where: {
                         role: 'HOST',
                         id: { not: user!.id }
@@ -350,7 +362,7 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
 
                     // Send emails
                     const hostEmails = otherHosts.map(h => h.email);
-                    await sendServiceDeletionNotificationEmail(
+                    if (!outbox) await sendServiceDeletionNotificationEmail(
                         hostEmails,
                         user!.username,
                         new Date(),
@@ -361,6 +373,7 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
                 res.json({
                     success: true,
                     deletedCount: servicesToDelete.length,
+                    ...(outbox ? { notificationEmail: outboxRows.length ? 'queued' : 'none' } : {}),
                     servicesData: servicesToDelete
                 });
             } catch (err: any) {

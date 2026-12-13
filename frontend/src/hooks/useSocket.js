@@ -60,7 +60,7 @@ const useSocket = () => {
     });
 
     socket.on('call_removed', ({ id }) => {
-      useCallStore.setState(state => ({ calls: state.calls.filter(call => call.id !== id) }));
+      useCallStore.getState().handleCallRemoved(id);
     });
 
     // Call management events
@@ -191,7 +191,7 @@ const useSocket = () => {
     });
 
     socket.on('order_removed', ({ id }) => {
-      useOrderStore.setState(state => ({ orders: state.orders.filter(order => order.id !== id) }));
+      useOrderStore.getState().handleOrderRemoved(id);
     });
 
     // Order events

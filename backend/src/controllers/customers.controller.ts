@@ -1,4 +1,6 @@
 import type { Request, Response } from "express";
+import { InputError } from '../validators/queryFilters.js';
+import { listCustomers, parseCustomerListQuery } from '../services/customerList.js';
 import { HttpError } from '../errors/HttpError.js';
 import { customerHistory } from '../services/customerHistory.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
@@ -83,8 +85,10 @@ export function createCustomersController(dependencies: Pick<ControllerDependenc
         },
 
         /** API-034: GET /customers/directory; original index.ts:1820. */
-        getCustomersDirectory: async (_req: Request, res: Response) => {
+        getCustomersDirectory: async (req: Request, res: Response) => {
             try {
+                // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
+                if (req.query.limit !== undefined) return res.json(await listCustomers(prisma, parseCustomerListQuery(req.query)));
                 const customers = await prisma.customer.findMany({
                     select: {
                         id: true,
@@ -102,6 +106,7 @@ export function createCustomersController(dependencies: Pick<ControllerDependenc
                 });
                 res.json(customers);
             } catch (err: any) {
+                if (err instanceof InputError) return res.status(400).json({ error: err.message });
                 res.status(500).json({ error: String(err) });
             }
         },

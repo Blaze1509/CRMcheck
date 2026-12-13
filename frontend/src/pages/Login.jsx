@@ -139,7 +139,7 @@ const Login = () => {
       <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
-            <img src="/deep.png" alt="Deep Infotech" className="h-10 w-auto object-contain" />
+            <img src="/deep-logo.png" alt="Deep Infotech" width={290} height={120} className="h-10 w-auto object-contain" />
           </div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-3 border border-brand/20">
             Enterprise Portal

@@ -42,45 +42,27 @@ const SalesEntryTable = ({ entries, onVisitClick, onCallClick, onDetailsClick, o
     <>
     <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="crm-table w-full">
-          <thead className="bg-canvas-alt">
-            <tr>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Firm Name</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">GST No</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Contact</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">City</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Logs</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Filtered</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Quick Connect</th>
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
-            </tr>
-          </thead>
+        <table className="crm-table crm-table--sales w-full">
+          <thead><tr><th scope="col">Firm & tax details</th><th scope="col">Contact & location</th><th scope="col">Activity</th><th scope="col">Quick connect</th><th scope="col">Actions</th></tr></thead>
           <tbody className="divide-y divide-stroke">
             {entries.map((entry, idx) => (
-              <tr key={entry.id} className={`hover:bg-canvas transition-colors ${idx % 2 === 0 ? 'bg-canvas/50' : 'bg-white'}`}>
-                <td className="px-4 py-2.5 border-stroke">
+              <tr key={entry.id} className={`hover:bg-canvas transition-colors ${idx % 2 === 0 ? 'bg-canvas/50' : 'bg-white'}`}><td className="crm-record-customer">
                   <button
                     onClick={() => onDetailsClick(entry)}
                     className="text-charcoal hover:text-brand font-semibold text-xs text-left transition-colors"
                   >
                     {entry.firmName}
                   </button>
-                </td>
-                <td className="px-4 py-2.5 text-xs font-mono text-charcoal-muted border-stroke">{entry.gstNo || '-'}</td>
-                <td className="px-4 py-2.5 text-xs text-charcoal border-stroke">
+                <span className="crm-record-tax">GST · {entry.gstNo || '-'}</span></td><td>
                   <div className="font-semibold">{entry.contactPerson1Name || '-'}</div>
                   <span className="text-[11px] text-charcoal-muted">{entry.contactPerson1Number}</span>
-                </td>
-                <td className="px-4 py-2.5 text-xs text-charcoal-muted font-medium border-stroke">{entry.city}</td>
-                <td className="px-4 py-2.5 text-xs font-bold text-charcoal border-stroke">
+                <span className="crm-record-location">{entry.city}</span></td><td><span className="crm-data-caption">All activity</span>
                   <span className="inline-flex items-center gap-1 bg-canvas-alt px-2 py-0.5 rounded-md text-[11px]">
                     {entry.visitCount || 0}V &bull; {entry.callCount || 0}C
                   </span>
-                </td>
-                <td className="px-4 py-2.5 text-xs font-bold border-stroke">
+                <span className="crm-data-caption">Current filters</span>
                   <span className="text-brand">{getFilteredLogCount(entry.id, 'VISIT')}V</span>, <span className="text-charcoal">{getFilteredLogCount(entry.id, 'CALL')}C</span>
-                </td>
-                <td className="px-4 py-2.5 border-stroke">
+                </td><td className="px-4 py-2.5 border-stroke">
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => handleWhatsApp(entry.whatsappNumber || entry.contactPerson1Number)}
@@ -97,8 +79,7 @@ const SalesEntryTable = ({ entries, onVisitClick, onCallClick, onDetailsClick, o
                       <img src="/call.png" alt="Call" className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </td>
-                <td className="px-4 py-2.5">
+                </td><td className="px-4 py-2.5">
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => onVisitClick(entry)}
@@ -126,8 +107,7 @@ const SalesEntryTable = ({ entries, onVisitClick, onCallClick, onDetailsClick, o
                       </button>
                     )}
                   </div>
-                </td>
-              </tr>
+                </td></tr>
             ))}
           </tbody>
         </table>

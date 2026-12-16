@@ -1,3 +1,4 @@
+import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -56,6 +57,7 @@ const PublicSalesForm = () => {
     } else {
       setShowOtherCity(false);
       setSelectedCity(city);
+      requestAnimationFrame(() => cityDropdownRef.current?.querySelector('[aria-label="Clear city"]')?.focus());
       setFormData(prev => ({ ...prev, city: city ? city.name : '' }));
       setShowCityDropdown(false);
       setCitySearch('');
@@ -77,6 +79,7 @@ const PublicSalesForm = () => {
     } else {
       setShowOtherArea(false);
       setFormData(prev => ({ ...prev, area: area }));
+      requestAnimationFrame(() => areaDropdownRef.current?.querySelector('[aria-label="Clear area"]')?.focus());
       setShowAreaDropdown(false);
       setAreaSearch('');
     }
@@ -253,7 +256,7 @@ const PublicSalesForm = () => {
 
   if (isValidating) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand mx-auto mb-3"></div>
           <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Validating access link...</p>
@@ -264,7 +267,7 @@ const PublicSalesForm = () => {
 
   if (!isValidLink) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke p-8 max-w-md w-full text-center">
           <div className="w-14 h-14 bg-brand-light text-brand rounded-lg flex items-center justify-center mx-auto mb-4 border border-brand/20">
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -285,7 +288,7 @@ const PublicSalesForm = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke p-8 max-w-md w-full text-center animate-in fade-in duration-150">
           <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mx-auto mb-4 border border-emerald-200">
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -306,10 +309,7 @@ const PublicSalesForm = () => {
   }
 
   return (
-    <div className="crm-auth min-h-screen bg-canvas py-10 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Brand Header */}
-        <div className="text-center mb-6">
+    <IntakeLayout brand={<div className="text-center mb-6">
           <div className="crm-panel inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-stroke text-brand text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-brand"></span>
             Since 2003 • 20+ Years of Trust
@@ -318,18 +318,13 @@ const PublicSalesForm = () => {
             DEEP <span className="text-brand">INFOTECH</span>
           </h2>
           <p className="text-xs font-medium text-gray-500 uppercase tracking-widest mt-0.5">Dealer / Partner Onboarding Portal</p>
-        </div>
-
-        <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke overflow-hidden">
-          <div className="bg-charcoal p-6 text-white border-b-4 border-brand">
+        </div>} intro={<div className="bg-charcoal p-6 text-white border-b-4 border-brand">
             <span className="text-[10px] font-bold text-brand uppercase tracking-widest block mb-1">Partner Registration</span>
             <h1 className="text-xl font-bold text-white">Submit Dealer / Firm Particulars</h1>
             <p className="text-xs text-gray-300 mt-1">
               Please submit accurate firm, contact, GST, and address details to register in our supplier & customer network.
             </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
+          </div>}><form onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-6">
             {/* Basic Information */}
             <div className="border-b border-stroke pb-6">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-4 flex items-center gap-2">
@@ -549,7 +544,7 @@ const PublicSalesForm = () => {
                           className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all"
                           placeholder="Enter city name"
                         />
-                        <button
+                        <button aria-label="Cancel new city"
                           type="button"
                           onClick={() => setShowOtherCity(false)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -562,7 +557,7 @@ const PublicSalesForm = () => {
                         {selectedCity ? (
                           <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
                             <span className="font-bold text-charcoal">{selectedCity.name}</span>
-                            <button
+                            <button aria-label="Clear city"
                               type="button"
                               onClick={() => {
                                 setSelectedCity(null);
@@ -577,7 +572,7 @@ const PublicSalesForm = () => {
                             </button>
                           </div>
                         ) : (
-                          <input
+                          <input aria-label="City"
                             type="text"
                             value={citySearch}
                             onChange={(e) => {
@@ -594,22 +589,22 @@ const PublicSalesForm = () => {
                         )}
                         {showCityDropdown && !loadingData && !selectedCity && (
                           <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
-                            <div 
+                            <button type="button"
                               onClick={() => handleCitySelect('OTHER')}
-                              className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
+                              className="block w-full text-left sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
                             >
                               ✏️ Other (Custom City)
-                            </div>
+                            </button>
                             <div className="overflow-y-auto max-h-52">
                               {filteredCities.length > 0 ? (
                                 filteredCities.map((city) => (
-                                  <div
+                                  <button type="button"
                                     key={city.id}
                                     onClick={() => handleCitySelect(city)}
-                                    className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
+                                    className="block w-full text-left px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                                   >
                                     {city.name}
-                                  </div>
+                                  </button>
                                 ))
                               ) : (
                                 <div className="px-3.5 py-2 text-gray-400 text-xs">No cities found</div>
@@ -635,7 +630,7 @@ const PublicSalesForm = () => {
                           className="w-full px-3.5 py-2.5 bg-canvas border border-gray-200 rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all"
                           placeholder="Enter area name"
                         />
-                        <button
+                        <button aria-label="Cancel new area"
                           type="button"
                           onClick={() => setShowOtherArea(false)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -648,7 +643,7 @@ const PublicSalesForm = () => {
                         {formData.area && !showOtherArea ? (
                           <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
                             <span className="font-bold text-charcoal">{formData.area}</span>
-                            <button
+                            <button aria-label="Clear area"
                               type="button"
                               onClick={() => {
                                 setFormData(prev => ({ ...prev, area: '' }));
@@ -660,7 +655,7 @@ const PublicSalesForm = () => {
                             </button>
                           </div>
                         ) : (
-                          <input
+                          <input aria-label="Area"
                             type="text"
                             value={areaSearch}
                             onChange={(e) => {
@@ -676,22 +671,22 @@ const PublicSalesForm = () => {
                         )}
                         {showAreaDropdown && !loadingData && !formData.area && (
                           <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
-                            <div 
+                            <button type="button"
                               onClick={() => handleAreaSelect('OTHER')}
-                              className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
+                              className="block w-full text-left sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
                             >
                               ✏️ Other (Custom Area)
-                            </div>
+                            </button>
                             <div className="overflow-y-auto max-h-52">
                               {filteredAreas.length > 0 ? (
                                 filteredAreas.map((area, index) => (
-                                  <div
+                                  <button type="button"
                                     key={index}
                                     onClick={() => handleAreaSelect(area)}
-                                    className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
+                                    className="block w-full text-left px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                                   >
                                     {area}
-                                  </div>
+                                  </button>
                                 ))
                               ) : selectedCity ? (
                                 <div className="px-3.5 py-2 text-gray-400 text-xs">No areas found for this city</div>
@@ -754,10 +749,7 @@ const PublicSalesForm = () => {
                 'Submit Dealer Registration'
               )}
             </button>
-          </form>
-        </div>
-      </div>
-    </div>
+          </form></IntakeLayout>
   );
 };
 

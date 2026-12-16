@@ -1,3 +1,4 @@
+import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -135,7 +136,7 @@ const Login = () => {
   };
 
   return (
-    <div className="crm-auth flex items-center justify-center min-h-screen bg-canvas px-4 py-12 relative">
+    <AuthLayout>
       <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
@@ -229,7 +230,7 @@ const Login = () => {
           </p>
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

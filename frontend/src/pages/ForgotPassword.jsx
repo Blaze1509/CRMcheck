@@ -1,3 +1,4 @@
+import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -125,7 +126,7 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="crm-auth max-w-2xl mx-auto px-4 py-8">
+    <AuthLayout>
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
@@ -317,7 +318,7 @@ const ForgotPassword = () => {
           </form>
         )}
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

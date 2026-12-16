@@ -35,7 +35,7 @@ function RouteLoading() {
     <div className="crm-route-loading" role="status" aria-live="polite">
       <span className="sr-only">Loading page...</span>
       <div className="crm-loading-heading" aria-hidden="true" />
-      <div className="crm-loading-stats" aria-hidden="true">{[0, 1, 2, 3].map(key => <div key={key} />)}</div>
+      <div className="crm-loading-overview" aria-hidden="true"><div /><div><span /><span /><span /></div></div>
       <div className="crm-loading-panel" aria-hidden="true" />
     </div>
   );

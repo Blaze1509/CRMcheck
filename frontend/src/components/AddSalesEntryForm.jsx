@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useRef } from 'react';
 import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -232,8 +232,8 @@ const AddSalesEntryForm = ({ onClose }) => {
   return (
     <>
       <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-        <div ref={modalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
-          <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+        <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
+          <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
             <div>
               <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
                 CLIENT ACQUISITION
@@ -245,7 +245,7 @@ const AddSalesEntryForm = ({ onClose }) => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-          </div>
+          </DialogHeader>
 
           {/* Excel Banner */}
           <div className="bg-canvas border border-stroke rounded-lg p-3.5 mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -287,7 +287,7 @@ const AddSalesEntryForm = ({ onClose }) => {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="md:col-span-2">
                 <label htmlFor="field-addsalesentryform-11923" className="block text-xs font-medium text-charcoal mb-1">Firm Name <span className="text-brand">*</span></label>
@@ -450,7 +450,7 @@ const AddSalesEntryForm = ({ onClose }) => {
               />
             </div>
 
-            <div className="flex gap-2 pt-3 border-t border-stroke">
+            </div><div className="crm-dialog-form-footer"><div className="flex gap-2 pt-3 border-t border-stroke">
               <button
                 type="button"
                 onClick={onClose}
@@ -466,8 +466,7 @@ const AddSalesEntryForm = ({ onClose }) => {
               >
                 {isSubmitting ? 'Creating Entry...' : 'Save Sales Entry'}
               </button>
-            </div>
-          </form>
+            </div></div></form>
         </div>
       </Dialog>
 

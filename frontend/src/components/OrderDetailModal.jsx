@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React from 'react';
 import useClickOutside from '../hooks/useClickOutside';
 import OrderRemarkDisplay, { RemarkSummary, parseOrderRemark } from './OrderRemarkDisplay';
@@ -34,8 +34,8 @@ const OrderDetailModal = ({ order, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
-        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-stroke">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-xl border border-stroke">
+        <DialogHeader className="flex items-center justify-between p-5 sm:p-6 border-b border-stroke">
           <div>
             <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
               ORDER #{order.id}
@@ -50,21 +50,16 @@ const OrderDetailModal = ({ order, onClose }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
+        </DialogHeader>
 
-        <div className="p-5 sm:p-6 space-y-3.5">
-          {/* Firm Info */}
-          <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+        <div className="crm-detail-layout"><aside className="crm-detail-identity"><div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
             <p className="text-[11px] font-bold text-brand uppercase tracking-wider mb-1.5">Firm Details</p>
             <Row label="Firm" value={order.salesEntry?.firmName} />
             <Row label="Brand" value={order.brandName} />
             <Row label="GST No" value={order.salesEntry?.gstNo} />
             <Row label="Contact" value={`${order.salesEntry?.contactPerson1Name} (${order.salesEntry?.contactPerson1Number})`} />
             <Row label="City" value={`${order.salesEntry?.city}${order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}`} />
-          </div>
-
-          {/* Order Info */}
-          <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
+          </div></aside><div className="crm-detail-body"><div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
             <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Order Specifications</p>
             {!parseOrderRemark(order.orderRemark) && (
               <div className="flex gap-2 text-xs">
@@ -77,17 +72,13 @@ const OrderDetailModal = ({ order, onClose }) => {
             <Row label="Created By" value={order.createdBy} />
             <Row label="Created At" value={formatDate(order.createdAt)} />
           </div>
-
-          {/* Order Items (table format remark) */}
-          {parseOrderRemark(order.orderRemark) && (
+{parseOrderRemark(order.orderRemark) && (
             <div className="bg-canvas rounded-lg p-3.5 border border-stroke">
               <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-2.5">Order Items</p>
               <OrderRemarkDisplay remark={order.orderRemark} />
             </div>
           )}
-
-          {/* Hold History */}
-          {order.holds?.length > 0 && (
+{order.holds?.length > 0 && (
             <div className="bg-brand-light/40 rounded-lg p-3.5 border border-brand/20">
               <p className="text-[11px] font-bold text-brand uppercase tracking-wider mb-1.5">Hold History ({order.holds.length})</p>
               <div className="space-y-2">
@@ -100,9 +91,7 @@ const OrderDetailModal = ({ order, onClose }) => {
               </div>
             </div>
           )}
-
-          {/* Billing Info */}
-          {order.billingRemark && (
+{order.billingRemark && (
             <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
               <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Billing Information</p>
               <Row label="Billing Remark" value={order.billingRemark} />
@@ -110,17 +99,14 @@ const OrderDetailModal = ({ order, onClose }) => {
               <Row label="Billed At" value={formatDate(order.billedAt)} />
             </div>
           )}
-
-          {/* Transport Info */}
-          {order.completionRemark && (
+{order.completionRemark && (
             <div className="bg-canvas rounded-lg p-3.5 space-y-2 border border-stroke">
               <p className="text-[11px] font-bold text-charcoal uppercase tracking-wider mb-1.5">Transport Details</p>
               <Row label="Transport Remark" value={order.completionRemark} />
               <Row label="Transported By" value={order.completedBy} />
               <Row label="Transported At" value={formatDate(order.completedAt)} />
             </div>
-          )}
-        </div>
+          )}</div></div>
 
         <div className="p-4 border-t border-stroke bg-canvas">
           <button onClick={onClose} className="w-full py-2 bg-charcoal hover:bg-charcoal-dark text-white rounded-lg text-xs font-semibold transition-colors">

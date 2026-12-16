@@ -1,4 +1,6 @@
-import Dialog from '../components/Dialog';
+import { SettingsFrame } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -102,7 +104,7 @@ const LocationSettings = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <div className="crm-page-header crm-panel flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
+      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
             DISPATCH HUBS
@@ -119,9 +121,9 @@ const LocationSettings = () => {
           </svg>
           Add Location
         </button>
-      </div>
+      </PageHeader>
 
-      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
+      <SettingsFrame><div className="crm-settings-register"><div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         {/* Mobile View */}
         <div className="lg:hidden divide-y divide-stroke">
           {locations.length === 0 ? (
@@ -187,22 +189,22 @@ const LocationSettings = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </div></div></SettingsFrame>
 
       {/* Add Modal */}
       {showAddModal && (
         <Dialog onClose={() => { setShowAddModal(false); setNewLocationName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={addModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+          <div ref={addModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Add New Location</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => { setShowAddModal(false); setNewLocationName(''); }}
                 className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
-            </div>
-            <form onSubmit={submitAdd} className="space-y-3.5">
+            </DialogHeader>
+            <form onSubmit={submitAdd} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-locationsettings-10900" className="block text-xs font-medium text-charcoal mb-1">Location Name <span className="text-brand">*</span></label>
                 <input  id="field-locationsettings-10900"
@@ -215,11 +217,10 @@ const LocationSettings = () => {
                   autoFocus
                 />
               </div>
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => { setShowAddModal(false); setNewLocationName(''); }} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
                 <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -227,17 +228,17 @@ const LocationSettings = () => {
       {/* Edit Modal */}
       {showEditModal && editingLocation && (
         <Dialog onClose={() => { setShowEditModal(false); setEditingLocation(null); setEditLocationName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={editModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+          <div ref={editModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Edit Location</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => { setShowEditModal(false); setEditingLocation(null); setEditLocationName(''); }}
                 className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
-            </div>
-            <form onSubmit={submitEdit} className="space-y-3.5">
+            </DialogHeader>
+            <form onSubmit={submitEdit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-locationsettings-13193" className="block text-xs font-medium text-charcoal mb-1">Location Name <span className="text-brand">*</span></label>
                 <input id="field-locationsettings-13193"
@@ -249,11 +250,10 @@ const LocationSettings = () => {
                   autoFocus
                 />
               </div>
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => { setShowEditModal(false); setEditingLocation(null); setEditLocationName(''); }} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
                 <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Next</button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -261,16 +261,16 @@ const LocationSettings = () => {
       {/* Action Secret Modal */}
       {showActionSecret && (
         <Dialog onClose={() => { setShowActionSecret(false); setActionPassword(''); setPendingAction(null); setIsConfirming(false); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={actionRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
+          <div ref={actionRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Security Confirmation</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => { setShowActionSecret(false); setActionPassword(''); setPendingAction(null); setIsConfirming(false); }}
                 className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1"
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             <p className="text-xs sm:text-sm text-charcoal-muted mb-4">Please enter your HOST secret password to confirm this location change:</p>
             <div className="mb-4">
               <label htmlFor="field-locationsettings-15610" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>

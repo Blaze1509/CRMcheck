@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect, useRef } from 'react';
 import useOrderStore from '../store/orderStore';
 import useAuthStore from '../store/authStore';
@@ -202,9 +202,9 @@ const AddOrderModal = ({ onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-2 sm:p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-2xl shadow-2xl border border-stroke flex flex-col max-h-[95vh] sm:max-h-[90vh]">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl shadow-2xl border border-stroke flex flex-col max-h-[95vh] sm:max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-stroke bg-canvas">
+        <DialogHeader className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-stroke bg-canvas">
           <div>
             {step === 1 ? (
               <>
@@ -225,13 +225,13 @@ const AddOrderModal = ({ onClose }) => {
               </>
             )}
           </div>
-          <button
+          <button aria-label="Close dialog"
             onClick={onClose}
             className="w-8 h-8 rounded-lg bg-white text-gray-500 hover:text-charcoal hover:bg-gray-100 flex items-center justify-center text-sm transition-colors border border-gray-200"
           >
             ✕
           </button>
-        </div>
+        </DialogHeader>
 
         <div className="p-3 sm:p-6 overflow-y-auto flex-1 space-y-3 sm:space-y-4">
           {step === 1 && (
@@ -386,13 +386,13 @@ const AddOrderModal = ({ onClose }) => {
                                   <td className="px-3 py-2 text-charcoal-muted max-w-[120px] truncate">{p.configuration}</td>
                                   <td className="px-3 py-2 text-right">
                                     {added ? (
-                                      <input aria-label="0" type="number" min="0" value={added.price} onChange={e => updateItem(p.code, 'price', e.target.value)} placeholder="0"
+                                      <input aria-label={`Price for ${p.code}`} type="number" min="0" value={added.price} onChange={e => updateItem(p.code, 'price', e.target.value)} placeholder="0"
                                         className="w-20 px-2 py-1 bg-white border border-stroke rounded-md text-xs text-right focus:ring-1 focus:ring-brand" />
                                     ) : <span className="text-gray-500">—</span>}
                                   </td>
                                   <td className="px-3 py-2 text-right">
                                     {added ? (
-                                      <input type="number" min="1" value={added.qty} onChange={e => updateItem(p.code, 'qty', e.target.value)}
+                                      <input aria-label={`Quantity for ${p.code}`} type="number" min="1" value={added.qty} onChange={e => updateItem(p.code, 'qty', e.target.value)}
                                         className="w-14 px-2 py-1 bg-white border border-stroke rounded-md text-xs text-right focus:ring-1 focus:ring-brand" />
                                     ) : <span className="text-gray-500">—</span>}
                                   </td>
@@ -401,7 +401,7 @@ const AddOrderModal = ({ onClose }) => {
                                   </td>
                                   <td className="px-3 py-2 text-center">
                                     {added ? (
-                                      <button type="button" onClick={() => removeItem(p.code)} className="text-brand hover:text-brand-dark font-bold text-sm leading-none p-1">✕</button>
+                                      <button aria-label="Remove item" type="button" onClick={() => removeItem(p.code)} className="text-brand hover:text-brand-dark font-bold text-sm leading-none p-1">✕</button>
                                     ) : (
                                       <button type="button" onClick={() => addItem(p)} className="text-charcoal hover:text-brand font-bold text-base leading-none p-1">+</button>
                                     )}
@@ -428,7 +428,7 @@ const AddOrderModal = ({ onClose }) => {
                                   <p className="text-[11px] text-charcoal-muted truncate">{p.configuration}</p>
                                 </div>
                                 {added ? (
-                                  <button type="button" onClick={() => removeItem(p.code)} className="text-brand font-bold text-sm p-1 flex-shrink-0">✕</button>
+                                  <button aria-label="Remove item" type="button" onClick={() => removeItem(p.code)} className="text-brand font-bold text-sm p-1 flex-shrink-0">✕</button>
                                 ) : (
                                   <button type="button" onClick={() => addItem(p)} className="text-charcoal hover:text-brand font-bold text-lg p-1 flex-shrink-0">+</button>
                                 )}
@@ -442,7 +442,7 @@ const AddOrderModal = ({ onClose }) => {
                                   </div>
                                   <div className="flex items-center gap-1">
                                     <span className="text-[10px] text-charcoal-muted uppercase font-bold">Qty</span>
-                                    <input type="number" min="1" value={added.qty} onChange={e => updateItem(p.code, 'qty', e.target.value)}
+                                    <input aria-label={`Quantity for ${p.code}`} type="number" min="1" value={added.qty} onChange={e => updateItem(p.code, 'qty', e.target.value)}
                                       className="w-14 px-2 py-1 bg-white border border-stroke rounded-md text-xs text-right focus:ring-1 focus:ring-brand" />
                                   </div>
                                   <span className="text-xs font-bold text-brand whitespace-nowrap">

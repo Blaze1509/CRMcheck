@@ -1,4 +1,4 @@
-import Dialog from '../components/Dialog';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
@@ -150,7 +150,7 @@ const AdminUserManagement = () => {
 
   return (
     <div className="crm-page min-h-screen bg-canvas">
-      <div className="bg-charcoal text-white border-b border-charcoal-light">
+      <div className="crm-admin-header text-white border-b border-charcoal-light">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-3.5">
             <div className="flex items-center gap-3">
@@ -254,12 +254,12 @@ const AdminUserManagement = () => {
       {/* Add User Modal */}
       {showAddForm && (
         <Dialog onClose={() => setShowAddForm(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Add New User</h2>
-              <button onClick={() => setShowAddForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
-            </div>
-            <form onSubmit={handleAddSubmit} className="space-y-3.5">
+              <button aria-label="Close dialog" onClick={() => setShowAddForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
+            </DialogHeader>
+            <form onSubmit={handleAddSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-adminusermanagement-11701" className="block text-xs font-medium text-charcoal mb-1">Username *</label>
                 <input id="field-adminusermanagement-11701" type="text" value={formData.username} onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
@@ -290,11 +290,10 @@ const AdminUserManagement = () => {
                   <input id="field-adminusermanagement-14106" type="password" value={formData.secretPassword} onChange={(e) => setFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
                 </div>
               )}
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => setShowAddForm(false)} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
                 <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Create</button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -302,12 +301,12 @@ const AdminUserManagement = () => {
       {/* Edit User Modal */}
       {showEditForm && editingUser && (
         <Dialog onClose={() => setShowEditForm(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Edit User</h2>
-              <button onClick={() => setShowEditForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
-            </div>
-            <form onSubmit={handleEditSubmit} className="space-y-3.5">
+              <button aria-label="Close dialog" onClick={() => setShowEditForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
+            </DialogHeader>
+            <form onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-adminusermanagement-15945" className="block text-xs font-medium text-charcoal mb-1">Username</label>
                 <input id="field-adminusermanagement-15945" type="text" value={editFormData.username} readOnly className="w-full px-3.5 py-2 bg-canvas border border-stroke rounded-lg text-xs sm:text-sm font-bold text-charcoal-muted cursor-not-allowed" />
@@ -338,11 +337,10 @@ const AdminUserManagement = () => {
                   <input id="field-adminusermanagement-18405" type="password" value={editFormData.secretPassword} onChange={(e) => setEditFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
                 </div>
               )}
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => setShowEditForm(false)} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
                 <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Update</button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}

@@ -64,6 +64,7 @@ try {
         RUN_READ_ONLY_DB_TESTS: '1',
         PGSSLMODE: 'disable', PGCONNECT_TIMEOUT: '3', PGOPTIONS: '',
         CHECKPOINT_DISABLE: '1', PRISMA_HIDE_UPDATE_MESSAGE: '1',
+        WHATSAPP_ENABLED: 'false',
     };
     await execute(binary('initdb'), ['--pgdata', dataDirectory, '--username=mvc_fixture', `--pwfile=${passwordFile}`, `--auth=${process.env.MVC_PG_AUTH === 'trust' ? 'trust' : 'scram-sha-256'}`, '--encoding=UTF8', '--no-locale', '--no-instructions'], env);
     startAttempted = true;
@@ -71,9 +72,13 @@ try {
     await execute(binary('createdb'), ['--host=127.0.0.1', '--port', String(port), '--username=mvc_fixture', database], env);
     // This URL is constructed above, never read from the application's .env.
     await execute(process.execPath, [path.join(backend, 'node_modules/prisma/build/index.js'), 'db', 'push', '--skip-generate', '--schema', path.join(backend, 'prisma/schema.prisma')], env);
-    await execute(process.execPath, [path.join(backend, 'node_modules/typescript/bin/tsc'), '--outDir', distDirectory], env);
-    await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/isolatedDatabase.test.ts'], env);
-    await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/reports.database.test.ts'], env);
+    if (process.argv.includes('--call-list')) {
+        await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/callList.database.test.ts'], env);
+    } else {
+        await execute(process.execPath, [path.join(backend, 'node_modules/typescript/bin/tsc'), '--outDir', distDirectory], env);
+        await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/isolatedDatabase.test.ts'], env);
+        await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/reports.database.test.ts'], env);
+    }
     if (process.argv.includes('--benchmark')) {
         await benchmarkMvc({ backend, root, runDirectory, databaseUrl, env, runId, reverse: process.argv.includes('--reverse'), distDirectory });
     }

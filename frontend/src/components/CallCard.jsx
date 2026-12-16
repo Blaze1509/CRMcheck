@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -205,7 +205,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       )}
       <div className="flex flex-col sm:flex-row justify-between items-start mb-3 gap-2">
         <div className="flex-1 min-w-0">
-          <h3 className="font-extrabold text-base sm:text-lg text-charcoal break-words">{call?.customerName}</h3>
+          <h3 className="font-extrabold text-base sm:text-lg text-charcoal break-words"><button type="button" className="crm-record-title" onClick={(event) => { event.stopPropagation(); if (!isActionModalOpen) setShowDetails(true); }}>{call?.customerName}</button></h3>
           <p className="text-charcoal-muted text-xs sm:text-sm font-semibold mt-0.5">{call?.phone}</p>
           {call?.email && <p className="text-charcoal-muted text-xs break-all">{call?.email}</p>}
         </div>
@@ -288,10 +288,10 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                   setEngineerRemark('');
                   setIsActionModalOpen(false);
                 }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => handleModalBackdropClick(e, 'assign')}>
-          <div className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md shadow-2xl border border-stroke">
-            <div className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-2xl border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
               <h2 className="text-xl font-bold text-charcoal">{call.assignedTo ? 'Reassign Call' : 'Assign Call'}</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowAssign(false);
                   setSelectedWorker('');
@@ -302,7 +302,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             
             <div className="mb-4">
               <label htmlFor="field-callcard-11714" className="block text-xs font-medium text-charcoal mb-1.5">Select Engineer *</label>
@@ -366,10 +366,10 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                   setShowEdit(false);
                   setIsActionModalOpen(false);
                 }} key={`edit-${call.id}`} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => handleModalBackdropClick(e, 'edit')}>
-          <div className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
-            <div className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
               <h2 className="text-xl font-bold text-charcoal">Edit Call Information</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowEdit(false);
@@ -379,9 +379,9 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             
-            <form onSubmit={handleEditSave} className="space-y-4">
+            <form onSubmit={handleEditSave} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-callcard-15638" className="block text-xs font-medium text-charcoal mb-1.5">Customer Name *</label>
                 <input id="field-callcard-15638"
@@ -429,7 +429,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                 />
               </div>
 
-              <div className="flex gap-3 pt-4 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-3 pt-4 border-t border-stroke">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -448,8 +448,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -463,10 +462,10 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                   setCompleteAction('complete');
                   setIsActionModalOpen(false);
                 }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => handleModalBackdropClick(e, 'complete')}>
-          <div className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md shadow-2xl border border-stroke">
-            <div className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-2xl border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-4 mb-4 border-b border-stroke">
               <h2 className="text-xl font-bold text-charcoal">Resolve Call</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowComplete(false);
                   setRemark('');
@@ -478,7 +477,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             
             <div className="flex gap-4 mb-4 p-3 bg-canvas rounded-lg border border-stroke">
               <label className="flex items-center cursor-pointer text-xs font-medium text-charcoal">
@@ -619,16 +618,16 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       {/* Details Modal */}
       {showDetails && (
         <Dialog onClose={() => setShowDetails(false)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => e.target === e.currentTarget && setShowDetails(false)}>
-          <div className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
-            <div className="flex justify-between items-center pb-4 mb-6 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-4 mb-6 border-b border-stroke">
               <h2 className="text-xl font-bold text-charcoal">Service Call Details</h2>
-              <button 
+              <button aria-label="Close dialog"
                 onClick={() => setShowDetails(false)} 
                 className="text-charcoal-muted hover:text-charcoal text-xl font-bold leading-none p-1"
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="bg-canvas p-4 rounded-lg border border-stroke">

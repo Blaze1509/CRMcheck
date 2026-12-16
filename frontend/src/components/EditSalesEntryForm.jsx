@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -96,8 +96,8 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-stroke overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stroke bg-canvas">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-stroke overflow-hidden">
+        <DialogHeader className="flex items-center justify-between px-6 py-4 border-b border-stroke bg-canvas">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,15 +109,15 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
               <h2 className="text-base font-bold text-charcoal">Edit Sales Entry</h2>
             </div>
           </div>
-          <button 
+          <button aria-label="Close dialog"
             onClick={onClose} 
             className="w-8 h-8 rounded-lg bg-white text-gray-500 hover:text-charcoal hover:bg-gray-100 flex items-center justify-center text-sm transition-colors border border-gray-200"
           >
             ✕
           </button>
-        </div>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-4">
+        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form p-6 overflow-y-auto flex-1 space-y-4"><div className="crm-dialog-form-body">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label htmlFor="field-editsalesentryform-5205" className="block text-xs font-medium text-gray-600 mb-1.5">Firm Name <span className="text-brand">*</span></label>
@@ -281,7 +281,7 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
             />
           </div>
 
-          <div className="flex gap-3 pt-3 border-t border-stroke">
+          </div><div className="crm-dialog-form-footer"><div className="flex gap-3 pt-3 border-t border-stroke">
             <button
               type="button"
               onClick={onClose}
@@ -297,8 +297,7 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
             >
               {isSubmitting ? 'Updating...' : 'Update Entry'}
             </button>
-          </div>
-        </form>
+          </div></div></form>
       </div>
     </Dialog>
   );

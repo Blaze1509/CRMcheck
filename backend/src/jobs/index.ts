@@ -2,8 +2,8 @@ import type { PrismaClient } from '@prisma/client';
 import { withRetry } from '../config/database.js';
 import type { OtpState } from '../types/dependencies.js';
 import { keepAliveInterval as parseKeepAliveInterval } from './keepAliveConfig.js';
-import type { Transporter } from 'nodemailer';
 import { outboxEnabled, processOutbox } from '../services/emailOutbox.js';
+import type { MailTransport } from '../integrations/email.js';
 
 /** Public-access rows the hourly job removes: expired rows, and used access cookies. Consumed share links (A28) stay
  *  until their link expires, so a used link cannot be replayed after the cleanup. */
@@ -12,7 +12,7 @@ export function removablePublicAccessTokens(now: Date) {
 }
 
 /** Explicit per-application lifecycle. No timer is scheduled by importing or constructing this module. */
-export function createBackgroundJobs(prisma: PrismaClient, otpCache: Map<string, OtpState>, usedShareTokens: Set<string>, emailTransporter?: Pick<Transporter, 'sendMail'>) {
+export function createBackgroundJobs(prisma: PrismaClient, otpCache: Map<string, OtpState>, usedShareTokens: Set<string>, emailTransporter?: MailTransport) {
     let keepAliveInterval: NodeJS.Timeout;
     const intervals: NodeJS.Timeout[] = [];
     let started = false;

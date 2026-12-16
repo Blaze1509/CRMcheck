@@ -162,5 +162,47 @@
     "fingerprint": "be8a8816dea592d701fd539a881df535e770d8227e9deac800cd4956d324f689",
     "recommendation": "A12",
     "change": "Array transaction accepts optional extra operations (the outbox row) appended after the original delete and audit operations; with none it is the original transaction."
+  },
+  {
+    "id": "API-008",
+    "fingerprint": "dc794cbde5150f08debedd24c5c2c3e5a565dadbbbed654531becf9b84f4d35b",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: no hard-coded fallback secret (503 when SPECIAL_ADMIN_SECRET is unset or the REMOVED placeholder); constant-time secret comparison. Lockout behaviour and responses otherwise unchanged."
+  },
+  {
+    "id": "API-009",
+    "fingerprint": "69618c75c0979f47a0c63ed673cc12c31c818a20e1ee18757b66b1904ad7a539",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: no hard-coded fallback secret/email (503 when unconfigured); wrong secret now counts toward the special-admin-secret lockout (429) instead of unlimited guesses; constant-time comparison; case-insensitive email match; crypto-random OTP issued via services/auth/otp.ts (replaces earlier codes, 30s resend cooldown -> 429); mail built by integrations/email.ts otpMail through sendOTPEmail; on send failure the code is discarded and 502 is returned."
+  },
+  {
+    "id": "API-010",
+    "fingerprint": "0c2c3c11afab0ef53899fef1348702e6efa9fe41de849859907dfa4d7c858746",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: OTP looked up by purpose via readOtp; constant-time comparison; at most 5 wrong codes per token, then the token is destroyed. Rate-limit lockout and responses otherwise unchanged."
+  },
+  {
+    "id": "API-011",
+    "fingerprint": "a5496dffd321098b2d0fdff16e2bfc01cc90e72f2f22785c3e34dd9d6ad34b99",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: purpose-checked lookup via readOtp and constant-time OTP comparison; responses unchanged."
+  },
+  {
+    "id": "API-012",
+    "fingerprint": "d7f8af31ffd6d3e1e92222888303e8a47e5101c2b0c8b8ea9cbfc8c1fc58bff9",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: OTP no longer logged or returned in the response (removed fallback/otp fields); on send failure the code is discarded and 502 is returned; error no longer reveals the registered email; case-insensitive email match; 30s resend cooldown (429); crypto-random OTP; debug logs of emails/role removed."
+  },
+  {
+    "id": "API-013",
+    "fingerprint": "1ca27a0c5785dd71a9b4bdde675943f7e6cbdd79c2857aab6450f9fa26553676",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: removed console logs of stored and provided OTPs; purpose-checked lookup; constant-time comparison; at most 5 wrong codes per token, then the token is destroyed."
+  },
+  {
+    "id": "API-014",
+    "fingerprint": "d4a8e21218c377eb79b4162e36f676b09a66e56e4485b669e965d0103cf5c5b2",
+    "recommendation": "EMAIL-SEC",
+    "change": "Email/OTP security: purpose-checked lookup and constant-time comparison; the code is consumed before the password write (single use under concurrency); errors are logged."
   }
 ]

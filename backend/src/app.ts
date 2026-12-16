@@ -1,9 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import express from 'express';
 import { createServer } from 'http';
-import type { Transporter } from 'nodemailer';
 import { withRetry } from './config/database.js';
-import { createEmailService, createEmailTransport } from './integrations/email.js';
+import { createEmailService, createEmailTransport, emailConfigFromEnv, verifyEmailTransport, type MailTransport } from './integrations/email.js';
 import { createBackgroundJobs } from './jobs/index.js';
 import { createAuthMiddleware } from './middleware/authenticate.js';
 import { registerErrorHandlers, registerHttpMiddleware } from './middleware/http.js';
@@ -20,7 +19,7 @@ import { createWhatsAppService, whatsappConfig } from './integrations/whatsapp.j
 export interface ApplicationOptions {
     prisma: PrismaClient;
     jwtSecret: string;
-    emailTransporter?: Transporter;
+    emailTransporter?: MailTransport;
 }
 
 /** Construct one isolated application. Connections, listening and jobs belong to server.ts. */
@@ -30,7 +29,8 @@ export function createApplication(options: ApplicationOptions) {
     const io = createSocketServer(httpServer);
     const otpCache = new Map<string, OtpState>();
     const usedShareTokens = new Set<string>();
-    const emailTransporter = options.emailTransporter ?? createEmailTransport();
+    const emailConfig = emailConfigFromEnv();
+    const emailTransporter = options.emailTransporter ?? createEmailTransport(emailConfig);
     const jobs = createBackgroundJobs(options.prisma, otpCache, usedShareTokens, emailTransporter);
     const whatsapp = createWhatsAppService(options.prisma, whatsappConfig());
     const dependencies: RouteDependencies = {
@@ -50,5 +50,10 @@ export function createApplication(options: ApplicationOptions) {
     registerSocketHandlers(io, options.prisma, options.jwtSecret);
     registerErrorHandlers(app);
 
-    return { app, httpServer, io, jobs, routes, whatsapp };
+    const email = {
+        transport: emailTransporter,
+        verify: () => verifyEmailTransport(emailTransporter, emailConfig),
+        close: () => emailTransporter.close?.(),
+    };
+    return { app, httpServer, io, jobs, routes, whatsapp, email };
 }

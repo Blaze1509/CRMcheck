@@ -1,6 +1,7 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import type { SessionUser } from '../policies/authorization.js';
 import { InputError } from '../validators/queryFilters.js';
+import { boundedDatabaseRead } from '../utils/boundedDatabaseRead.js';
 
 /**
  * A01: bounded call list. Reproduces on the server what Dashboard.jsx/CallTable.jsx computed from the full list:
@@ -119,39 +120,46 @@ function orderBy(sort: CallListQuery['sort'], dir: 'asc' | 'desc'): Prisma.CallO
 export async function listCalls(prisma: PrismaClient, user: SessionUser, query: CallListQuery) {
     const scope = callScope(user);
     const where = callWhere(user, query);
-    const mine = user.role === 'ENGINEER' ? { assignedTo: user.username } : {};
-    const count = (extra: Prisma.CallWhereInput) => prisma.call.count({ where: { AND: [scope, mine, extra] } });
+    const run = <T>(operation: () => PromiseLike<T>) => boundedDatabaseRead(prisma, operation);
     const distinctUsers = (field: 'createdBy' | 'assignedBy' | 'completedBy') =>
-        prisma.call.findMany({ where: field === 'createdBy' ? scope : { AND: [scope, { [field]: { not: null } }] }, distinct: [field], select: { [field]: true } });
-    const [total, items, completed, cardTotal, cardToday, cardPending, cardCompleted, created, assignedBy, completedBy, profile] = await Promise.all([
-        prisma.call.count({ where }),
-        prisma.call.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit }),
-        prisma.call.findMany({ where: { AND: [where, { status: 'COMPLETED' }] }, select: { id: true }, orderBy: { id: 'asc' } }),
-        count({}),
-        query.todayFrom && query.todayTo ? count({ createdAt: { gte: query.todayFrom, lt: query.todayTo } }) : Promise.resolve(0),
-        count({ status: { in: ['PENDING', 'ASSIGNED', 'VISITED'] } }),
-        count({ status: 'COMPLETED' }),
+        run(() => prisma.call.groupBy({ where: field === 'createdBy' ? scope : { AND: [scope, { [field]: { not: null } }] }, by: [field] }));
+    const engineer = user.role === 'ENGINEER';
+    const sqlScope = engineer ? Prisma.sql`("createdBy" = ${user.username} OR "assignedTo" = ${user.username})` : Prisma.sql`TRUE`;
+    const cardScope = engineer ? Prisma.sql`"assignedTo" = ${user.username}` : Prisma.sql`TRUE`;
+    const today = query.todayFrom && query.todayTo ? Prisma.sql`"createdAt" >= ${query.todayFrom} AND "createdAt" < ${query.todayTo}` : Prisma.sql`FALSE`;
+    type Counts = { scopeTotal: number; total: number; today: number; pending: number; completed: number; mineCreated: number; mineAssigned: number; mineCompleted: number; minePending: number };
+    const [total, items, completed, aggregate, created, assignedBy, completedBy] = await Promise.all([
+        run(() => prisma.call.count({ where })),
+        run(() => prisma.call.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit })),
+        run(() => prisma.call.findMany({ where: { AND: [where, { status: 'COMPLETED' }] }, select: { id: true }, orderBy: { id: 'asc' } })),
+        run(() => prisma.$queryRaw<Counts[]>(Prisma.sql`
+            SELECT COUNT(*)::int AS "scopeTotal",
+                COUNT(*) FILTER (WHERE ${cardScope})::int AS total,
+                COUNT(*) FILTER (WHERE ${cardScope} AND ${today})::int AS today,
+                COUNT(*) FILTER (WHERE ${cardScope} AND status IN ('PENDING', 'ASSIGNED', 'VISITED'))::int AS pending,
+                COUNT(*) FILTER (WHERE ${cardScope} AND status = 'COMPLETED')::int AS completed,
+                COUNT(*) FILTER (WHERE "createdBy" = ${user.username})::int AS "mineCreated",
+                COUNT(*) FILTER (WHERE "assignedTo" = ${user.username})::int AS "mineAssigned",
+                COUNT(*) FILTER (WHERE "assignedTo" = ${user.username} AND status = 'COMPLETED')::int AS "mineCompleted",
+                COUNT(*) FILTER (WHERE "assignedTo" = ${user.username} AND status <> 'COMPLETED')::int AS "minePending"
+            FROM "Call" WHERE ${sqlScope}
+        `)),
         distinctUsers('createdBy'), distinctUsers('assignedBy'), distinctUsers('completedBy'),
-        Promise.all([
-            prisma.call.count({ where: { AND: [scope, { createdBy: user.username }] } }),
-            prisma.call.count({ where: { AND: [scope, { assignedTo: user.username }] } }),
-            prisma.call.count({ where: { AND: [scope, { assignedTo: user.username, status: 'COMPLETED' }] } }),
-            prisma.call.count({ where: { AND: [scope, { assignedTo: user.username, status: { not: 'COMPLETED' } }] } }),
-        ]),
     ]);
+    const counters = aggregate[0]!;
     const users = new Set<string>();
-    for (const row of [...created, ...assignedBy, ...completedBy] as Array<Record<string, string | null>>) {
-        for (const value of Object.values(row)) if (value && value !== 'Share Link') users.add(value);
-    }
+    for (const row of created) if (row.createdBy && row.createdBy !== 'Share Link') users.add(row.createdBy);
+    for (const row of assignedBy) if (row.assignedBy && row.assignedBy !== 'Share Link') users.add(row.assignedBy);
+    for (const row of completedBy) if (row.completedBy && row.completedBy !== 'Share Link') users.add(row.completedBy);
     return {
         items, total, offset: query.offset, limit: query.limit,
         // Dashboard cards: engineers count only calls assigned to them; others count every call in scope.
-        counters: { total: cardTotal, today: cardToday, pending: cardPending, completed: cardCompleted },
+        counters: { total: counters.total, today: counters.today, pending: counters.pending, completed: counters.completed },
         users: [...users].sort(),
         completedIds: completed.map(row => row.id),
-        scopeTotal: await prisma.call.count({ where: scope }),
+        scopeTotal: counters.scopeTotal,
         // Profile page cards (previously computed from whatever list Dashboard had loaded).
-        mine: { created: profile[0], assigned: profile[1], completed: profile[2], pending: profile[3] },
+        mine: { created: counters.mineCreated, assigned: counters.mineAssigned, completed: counters.mineCompleted, pending: counters.minePending },
     };
 }
 

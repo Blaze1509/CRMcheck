@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -237,27 +237,12 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
   return (
     <div className="crm-panel bg-white rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden border border-stroke">
       <div className="overflow-x-auto">
-        <table className="crm-table min-w-full table-auto">
-          <thead className="bg-canvas-alt">
-            <tr>
-              <th scope="col" className="px-2.5 py-2.5 text-left text-xs font-semibold w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
-              {showCheckboxes && (
+        <table className="crm-table crm-table--calls min-w-full table-auto">
+          <thead><tr><th scope="col" className="px-2.5 py-2.5 text-left text-xs font-semibold w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>{showCheckboxes && (
                 <th scope="col" className="px-1 py-2.5 text-center text-xs font-semibold w-8 min-w-8 text-gray-600 border-b border-stroke hover:bg-gray-100">
                   ✓
                 </th>
-              )}
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "customer" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('customer')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Customer {getSortIcon('customer')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "phone" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('phone')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden sm:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Contact {getSortIcon('phone')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "category" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('category')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden md:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Cat {getSortIcon('category')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "problem" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('problem')} className="px-2.5 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Problem {getSortIcon('problem')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Status {getSortIcon('status')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "assignment" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('assignment')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden lg:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Assign {getSortIcon('assignment')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-2 py-2.5 text-left text-xs font-semibold cursor-pointer min-w-0 w-auto hidden lg:table-cell text-gray-600 border-b border-stroke hover:bg-gray-100">Date {getSortIcon('date')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "engineerRemark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('engineerRemark')} className="px-2 py-2.5 text-left text-xs font-semibold hidden xl:table-cell cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Eng Rem {getSortIcon('engineerRemark')}</th>
-              <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "completionRemark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('completionRemark')} className="px-2 py-2.5 text-left text-xs font-semibold hidden xl:table-cell cursor-pointer min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Comp Rem {getSortIcon('completionRemark')}</th>
-              <th scope="col" className="px-2.5 py-2.5 text-left text-xs font-semibold min-w-0 w-auto text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
-            </tr>
-          </thead>
+              )}<th scope="col" aria-sort={["customer","phone"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Customer</span><div><button type="button" aria-label="Sort by customer" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('customer')}>Customer {getSortIcon('customer')}</button><button type="button" aria-label="Sort by contact" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('phone')}>Contact {getSortIcon('phone')}</button></div></div></th><th scope="col" aria-sort={["category","problem"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Service request</span><div><button type="button" aria-label="Sort by category" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('category')}>Category {getSortIcon('category')}</button><button type="button" aria-label="Sort by problem" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('problem')}>Problem {getSortIcon('problem')}</button></div></div></th><th scope="col" aria-sort={["status"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Status</span><div><button type="button" aria-label="Sort by status" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('status')}>Status {getSortIcon('status')}</button></div></div></th><th scope="col" aria-sort={["assignment","date"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Ownership & schedule</span><div><button type="button" aria-label="Sort by ownership" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('assignment')}>Ownership {getSortIcon('assignment')}</button><button type="button" aria-label="Sort by date" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('date')}>Date {getSortIcon('date')}</button></div></div></th><th scope="col" aria-sort={["engineerRemark","completionRemark"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Notes</span><div><button type="button" aria-label="Sort by instructions" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('engineerRemark')}>Instructions {getSortIcon('engineerRemark')}</button><button type="button" aria-label="Sort by completion" className="crm-column-sort" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('completionRemark')}>Completion {getSortIcon('completionRemark')}</button></div></div></th><th scope="col">Actions</th></tr></thead>
           <tbody className="bg-white divide-y divide-stroke">
             {sortedCalls.map((call, index) => {
               const canAssign = ['HOST', 'ADMIN'].includes(user?.role) && call.status !== 'COMPLETED';
@@ -268,13 +253,11 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 <React.Fragment key={call.id}>
                   <tr className={`hover:bg-brand-light/20 transition-all duration-150 cursor-pointer ${
                     index % 2 === 0 ? 'bg-canvas' : 'bg-white'
-                  }`} onClick={() => !isActionModalOpen[call.id] && setSelectedCall(call)}>
-                    <td className="px-2 py-2.5 border-stroke">
+                  }`} onClick={() => !isActionModalOpen[call.id] && setSelectedCall(call)}><td className="px-2 py-2.5 border-stroke">
                       <div className="text-center text-xs text-gray-500 tabular-nums">
                         {index + 1}
                       </div>
-                    </td>
-                    {showCheckboxes && (
+                    </td>{showCheckboxes && (
                       <td className="px-1 py-2.5 border-gray-200 text-center" onClick={(e) => e.stopPropagation()}>
                         {call.status === 'COMPLETED' ? (
                           <input aria-label="Select record"
@@ -287,64 +270,23 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                           <div className="w-4 h-4"></div>
                         )}
                       </td>
-                    )}
-                    <td className="px-1 py-2.5 border-gray-200">
-                      <div className="space-y-1">
-                        <div className="text-xs font-semibold text-gray-900 truncate" title={call?.customerName}>{call?.customerName}</div>
-                        {call?.address && (
-                          <div className="text-xs text-gray-600 px-1 py-0.5 rounded truncate" title={call?.address}>{call?.address?.substring(0, 20)}...</div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden sm:table-cell">
-                      <div className="space-y-1">
-                        <div className="text-xs font-medium text-gray-900 px-1 py-0.5 rounded truncate" title={call?.phone}>{call?.phone}</div>
-                        {call?.email && (
-                          <div className="text-xs text-gray-600 px-1 py-0.5 rounded truncate" title={call?.email}>{call?.email?.substring(0, 15)}...</div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden md:table-cell">
-                      <span className="inline-block px-1 py-1 text-xs font-semibold rounded bg-indigo-100 text-indigo-800 truncate" title={call.category}>
-                        {call.category?.substring(0, 8)}
-                      </span>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200">
-                      <div className="text-xs text-gray-900 p-1 rounded leading-tight truncate" title={call.problem}>
-                        {call.problem?.substring(0, 30)}...
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200">
+                    )}<td className="crm-record-customer"><button type="button" className="crm-record-title" onClick={(event) => { event.stopPropagation(); if (!isActionModalOpen[call.id]) setSelectedCall(call); }}>{call?.customerName}</button><span className="crm-record-contact">{call?.phone}</span>{call?.email && <span>{call.email}</span>}{call?.address && <span className="crm-record-preview" title={call.address}>{call.address}</span>}</td><td className="crm-record-request"><span className="crm-record-category">{call.category}</span><p className="crm-record-preview" title={call.problem}>{call.problem}</p></td><td className="px-1 py-2.5 border-gray-200">
                       <div className="flex flex-col gap-1">
                         {call.status === 'ASSIGNED' ? (
                           <>
-                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">
-                              PEND
-                            </span>
-                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-800 truncate">
-                              ASSGN
-                            </span>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">Pending</span>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-800 truncate">Assigned</span>
                           </>
                         ) : call.status === 'VISITED' ? (
                           <>
-                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">
-                              PEND
-                            </span>
-                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-800 truncate">
-                              ASSGN
-                            </span>
-                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-purple-100 text-purple-800 truncate">
-                              VISIT
-                            </span>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">Pending</span>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-blue-100 text-blue-800 truncate">Assigned</span>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-purple-100 text-purple-800 truncate">Visited</span>
                           </>
                         ) : call.status === 'COMPLETED' ? (
-                          <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-green-100 text-green-800 truncate">
-                            COMP
-                          </span>
+                          <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-green-100 text-green-800 truncate">Completed</span>
                         ) : (
-                          <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">
-                            PEND
-                          </span>
+                          <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">Pending</span>
                         )}
                         {call.callCount > 1 && (
                           <span className={`inline-flex px-1 py-1 text-xs font-bold rounded truncate ${
@@ -361,32 +303,11 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden lg:table-cell">
-                      <div className="space-y-1">
-                        <div className="px-1 py-0.5 rounded text-xs font-medium text-gray-900 truncate" title={call.createdBy}>{call.createdBy?.substring(0, 8)}</div>
-                        {call.assignedTo && (
-                          <div className="bg-green-100 px-1 py-0.5 rounded text-xs font-medium text-green-800 truncate" title={call.assignedTo}>{call.assignedTo?.substring(0, 8)}</div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden lg:table-cell">
-                      <div className="p-1 rounded">
-                        <div className="text-xs font-medium text-gray-900">{new Date(call.createdAt).toLocaleDateString('en-GB').substring(0, 5)}</div>
-                        <div className="text-xs text-gray-600">{new Date(call.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</div>
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden xl:table-cell">
-                      <div className="text-xs text-gray-700 p-1 rounded truncate" title={call.engineerRemark || 'No instructions'}>
-                        {call.engineerRemark ? (call.engineerRemark.length > 15 ? call.engineerRemark.substring(0, 15) + '...' : call.engineerRemark) : '-'}
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 border-gray-200 hidden xl:table-cell">
-                      <div className="text-xs text-gray-700 p-1 rounded truncate" title={call.remark || 'No completion remark'}>
-                        {call.remark ? (call.remark.length > 15 ? call.remark.substring(0, 15) + '...' : call.remark) : '-'}
-                      </div>
-                    </td>
-                    <td className="px-1 py-2.5 text-sm font-medium" onClick={(e) => e.stopPropagation()}>
+                    </td><td className="crm-record-ownership"><div><span>Created by</span><strong>{call.createdBy}</strong></div>{call.assignedTo && <div><span>Assigned to</span><strong>{call.assignedTo}</strong></div>}<time dateTime={call.createdAt}>{new Date(call.createdAt).toLocaleDateString('en-GB')} · {new Date(call.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time></td><td className="crm-record-notes">
+  {call.engineerRemark && <div><span className="crm-data-caption">Instructions</span><p className="crm-record-preview" title={call.engineerRemark}>{call.engineerRemark}</p></div>}
+  {call.remark && <div><span className="crm-data-caption">Completion</span><p className="crm-record-preview" title={call.remark}>{call.remark}</p></div>}
+  {!call.engineerRemark && !call.remark && <span className="crm-data-caption">No notes</span>}
+</td><td className="px-1 py-2.5 text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                       <div className="crm-row-actions flex flex-wrap items-center gap-1">
                         {canEdit && (
                           <button
@@ -422,8 +343,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                           </button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </td></tr>
                   
 
                 </React.Fragment>
@@ -444,10 +364,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
             <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h2 className="text-xl font-bold mb-4">Edit Call Details</h2>
               
-              <form onSubmit={(e) => handleEditSave(parseInt(callId), e)} className="space-y-4">
+              <form onSubmit={(e) => handleEditSave(parseInt(callId), e)} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
                 <div>
                   <label className="block text-sm font-medium mb-1">Customer Name *</label>
-                  <input
+                  <input aria-label="Customer Name"
                     type="text"
                     value={formData[callId]?.customerName || ''}
                     onChange={(e) => setFormData(prev => ({
@@ -461,7 +381,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Phone *</label>
-                  <input
+                  <input aria-label="Phone"
                     type="tel"
                     value={formData[callId]?.phone || ''}
                     onChange={(e) => setFormData(prev => ({
@@ -475,7 +395,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Email</label>
-                  <input
+                  <input aria-label="Email"
                     type="email"
                     value={formData[callId]?.email || ''}
                     onChange={(e) => setFormData(prev => ({
@@ -488,7 +408,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Address</label>
-                  <textarea
+                  <textarea aria-label="Address"
                     value={formData[callId]?.address || ''}
                     onChange={(e) => setFormData(prev => ({
                       ...prev,
@@ -501,7 +421,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Category *</label>
-                  <select
+                  <select aria-label="Category"
                     value={formData[callId]?.category || ''}
                     onChange={(e) => setFormData(prev => ({
                       ...prev,
@@ -518,7 +438,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Problem *</label>
-                  <textarea
+                  <textarea aria-label="Problem"
                     value={formData[callId]?.problem || ''}
                     onChange={(e) => setFormData(prev => ({
                       ...prev,
@@ -530,7 +450,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                   />
                 </div>
 
-                <div className="flex gap-2.5 pt-4 border-t border-stroke">
+                </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-4 border-t border-stroke">
                   <button
                     type="button"
                     onClick={() => {
@@ -548,8 +468,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                   >
                     {isUpdating[callId] ? 'Saving...' : 'Save Changes'}
                   </button>
-                </div>
-              </form>
+                </div></div></form>
             </div>
           </Dialog>
         );
@@ -563,10 +482,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
         return (
           <Dialog key={`assign-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'assign')}>
-            <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-              <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+            <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+              <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
                 <h2 className="text-base font-bold text-charcoal">{call.assignedTo ? 'Reassign Call' : 'Assign Call'}</h2>
-                <button
+                <button aria-label="Close dialog"
                   onClick={() => {
                     setShowAssign(prev => ({ ...prev, [callId]: false }));
                     setSelectedWorker(prev => ({ ...prev, [callId]: '' }));
@@ -577,7 +496,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 >
                   ✕
                 </button>
-              </div>
+              </DialogHeader>
               <p className="text-xs text-charcoal-muted mb-4">
                 {call.assignedTo ? `Currently assigned to: ${call.assignedTo}` : 'Select a worker to assign this call to:'}
               </p>
@@ -641,10 +560,10 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
         return (
           <Dialog key={`complete-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'complete')}>
-            <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-              <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+            <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+              <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
                 <h2 className="text-base font-bold text-charcoal">Complete Call</h2>
-                <button
+                <button aria-label="Close dialog"
                   onClick={() => {
                     setShowComplete(prev => ({ ...prev, [callId]: false }));
                     setRemark(prev => ({ ...prev, [callId]: '' }));
@@ -656,7 +575,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 >
                   ✕
                 </button>
-              </div>
+              </DialogHeader>
               
               <div className="mb-4">
                 <div className="flex gap-4 mb-4">
@@ -689,7 +608,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 <label className="block text-xs font-medium text-charcoal mb-1">
                   {(completeAction[callId] || 'complete') === 'complete' ? 'Completion Remark (optional)' : 'Visit Remark *'}
                 </label>
-                <textarea
+                <textarea aria-label={(completeAction[callId] || 'complete') === 'complete' ? 'Completion Remark (optional)' : 'Visit Remark *'}
                   value={(completeAction[callId] || 'complete') === 'complete' ? (remark[callId] || '') : (visitedRemark[callId] || '')}
                   onChange={(e) => {
                     if ((completeAction[callId] || 'complete') === 'complete') {
@@ -811,16 +730,16 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       {/* Call Detail Modal */}
       {selectedCall && (
         <Dialog onClose={() => setSelectedCall(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={detailModalRef} className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
+          <div ref={detailModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-900">Call Details</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setSelectedCall(null)}
                 className="text-gray-400 hover:text-gray-600 text-2xl font-bold"
               >
                 ×
               </button>
-            </div>
+            </DialogHeader>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3">

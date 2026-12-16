@@ -31,6 +31,7 @@ export async function startServer() {
         try {
             runtime.jobs.stop();
             runtime.whatsapp.stop();
+            runtime.email.close();
             await prisma.$disconnect();
             console.log('Database disconnected');
             process.exit(0);
@@ -68,10 +69,13 @@ export async function startServer() {
         // Optional diagnostics and retention no longer delay the first request. Both are awaited and their
         // failures logged here (never an unhandled rejection, which would exit the process).
         void runStartupMaintenance(prisma, runtime.jobs.cleanupOldNotifications);
+        // Reports a wrong SMTP host/password at deploy time instead of at the first OTP request.
+        if (process.env.NODE_ENV !== 'test') void runtime.email.verify();
         return runtime;
     } catch (error) {
         runtime.jobs.stop();
         runtime.whatsapp.stop();
+        runtime.email.close();
         process.off('SIGINT', onSigInt);
         process.off('SIGTERM', onSigTerm);
         process.off('uncaughtException', onUncaughtException);

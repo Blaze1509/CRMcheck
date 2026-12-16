@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 
@@ -43,17 +43,17 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="crm-panel bg-white rounded-lg shadow-xl w-full max-w-md border border-stroke p-5 sm:p-6">
-        <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+      <div className="crm-dialog-surface crm-panel bg-white rounded-lg shadow-xl w-full max-w-md border border-stroke">
+        <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
           <h2 className="text-base font-bold text-charcoal">Edit Customer Record</h2>
           <button aria-label="Close dialog" onClick={onClose} className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
+        </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
           <div>
             <label htmlFor="field-editcustomermodal-2291" className="block text-xs font-medium text-charcoal mb-1">Name <span className="text-brand">*</span></label>
             <input id="field-editcustomermodal-2291"
@@ -96,7 +96,7 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
             />
           </div>
           
-          <div className="flex gap-2 pt-2 border-t border-stroke">
+          </div><div className="crm-dialog-form-footer"><div className="flex gap-2 pt-2 border-t border-stroke">
             <button
               type="button"
               onClick={onClose}
@@ -112,8 +112,7 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
             >
               {isSubmitting ? 'Updating...' : 'Save Changes'}
             </button>
-          </div>
-        </form>
+          </div></div></form>
       </div>
     </Dialog>
   );

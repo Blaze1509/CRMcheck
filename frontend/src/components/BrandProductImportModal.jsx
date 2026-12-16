@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useRef, useEffect } from 'react';
 import { loadXLSX } from '../utils/spreadsheetLoader';
 import useBrandStore from '../store/brandStore';
@@ -167,10 +167,10 @@ const BrandProductImportModal = ({ brand, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-3xl max-h-[92vh] flex flex-col shadow-xl border border-stroke overflow-hidden">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-3xl max-h-[92vh] flex flex-col shadow-xl border border-stroke overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas flex-shrink-0">
+        <DialogHeader className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand"></span>
@@ -182,7 +182,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
           <button aria-label="Close dialog" onClick={onClose} className="w-7 h-7 rounded-lg bg-white text-charcoal-muted hover:text-brand hover:bg-brand-light flex items-center justify-center transition-colors border border-stroke">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
-        </div>
+        </DialogHeader>
 
         {/* Tabs */}
         <div className="flex border-b border-stroke bg-white flex-shrink-0">
@@ -320,7 +320,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
                   </div>
                   <p className="text-xs font-semibold text-charcoal">{fileName ? <span className="font-bold text-brand">{fileName}</span> : 'Click or drop .xlsx / .csv file here'}</p>
                   <p className="text-[11px] text-charcoal-muted mt-0.5">Spreadsheet will be processed securely</p>
-                  <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" />
+                  <input aria-label="Upload Excel / CSV file" ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" />
                 </div>
                 {parseError && <p className="text-xs text-brand mt-2 bg-brand-light border border-brand/30 rounded-lg p-2.5 font-semibold">{parseError}</p>}
               </div>
@@ -383,8 +383,8 @@ const BrandProductImportModal = ({ brand, onClose }) => {
       {/* Secret Password Modal */}
       {showSecretModal && (
         <Dialog onClose={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
-          <div className="crm-panel bg-white rounded-lg p-5 w-full max-w-sm shadow-xl border border-stroke">
-            <div className="flex items-center justify-between mb-4">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-sm shadow-xl border border-stroke">
+            <DialogHeader className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold text-charcoal">Security Confirmation</h3>
                 <p className="text-[11px] text-charcoal-muted mt-0.5">HOST secret password required to save changes</p>
@@ -392,7 +392,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
               <button aria-label="Close dialog" onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
-            </div>
+            </DialogHeader>
             <div className="mb-1">
               <label htmlFor="field-brandproductimportmodal-25246" className="block text-xs font-medium text-charcoal mb-1.5">Secret Password <span className="text-brand">*</span></label>
               <input  id="field-brandproductimportmodal-25246"

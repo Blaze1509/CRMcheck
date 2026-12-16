@@ -1,4 +1,6 @@
-import Dialog from '../components/Dialog';
+import { SettingsFrame } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
@@ -120,7 +122,7 @@ const CategorySettings = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <div className="crm-page-header flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
             SYSTEM TAXONOMY
@@ -128,10 +130,10 @@ const CategorySettings = () => {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">Category Settings</h1>
           <p className="text-charcoal-muted text-sm mt-1">Configure service and support categories for smooth workflow routing</p>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Call Categories Section */}
-      <div className="mb-10">
+      <SettingsFrame><div className="crm-settings-dual"><div className="mb-10">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
           <div>
             <h2 className="text-lg font-bold text-charcoal flex items-center gap-2">
@@ -365,13 +367,13 @@ const CategorySettings = () => {
             </table>
           </div>
         </div>
-      </div>
+      </div></div></SettingsFrame>
 
       {/* Add Category Modal */}
       {showAddModal && (
         <Dialog onClose={() => { setShowAddModal(false); setNewCategoryName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div ref={addModalRef} className="crm-panel bg-white rounded-lg p-6 w-full max-w-md shadow-xl border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+          <div ref={addModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">
                 Add New {modalType === 'call' ? 'Call' : 'Service'} Category
               </h2>
@@ -383,8 +385,8 @@ const CategorySettings = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-            </div>
-            <form onSubmit={handleAddCategory} className="space-y-4">
+            </DialogHeader>
+            <form onSubmit={handleAddCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-categorysettings-20617" className="block text-xs font-medium text-charcoal mb-1.5">
                   Category Name <span className="text-brand">*</span>
@@ -399,7 +401,7 @@ const CategorySettings = () => {
                   autoFocus
                 />
               </div>
-              <div className="flex gap-3 pt-2">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => { setShowAddModal(false); setNewCategoryName(''); }}
@@ -413,8 +415,7 @@ const CategorySettings = () => {
                 >
                   Save Category
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -422,8 +423,8 @@ const CategorySettings = () => {
       {/* Edit Category Modal */}
       {showEditModal && editingCategory && (
         <Dialog onClose={() => { setShowEditModal(false); setEditingCategory(null); setEditCategoryName(''); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div ref={editModalRef} className="crm-panel bg-white rounded-lg p-6 w-full max-w-md shadow-xl border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+          <div ref={editModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">
                 Edit {modalType === 'call' ? 'Call' : 'Service'} Category
               </h2>
@@ -435,8 +436,8 @@ const CategorySettings = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-            </div>
-            <form onSubmit={handleEditCategory} className="space-y-4">
+            </DialogHeader>
+            <form onSubmit={handleEditCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-categorysettings-23509" className="block text-xs font-medium text-charcoal mb-1.5">
                   Category Name <span className="text-brand">*</span>
@@ -450,7 +451,7 @@ const CategorySettings = () => {
                   autoFocus
                 />
               </div>
-              <div className="flex gap-3 pt-2">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => { setShowEditModal(false); setEditingCategory(null); setEditCategoryName(''); }}
@@ -464,8 +465,7 @@ const CategorySettings = () => {
                 >
                   Update Category
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}

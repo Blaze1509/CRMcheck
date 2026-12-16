@@ -8,7 +8,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        gray: colors.slate,
+        gray: {
+          ...colors.slate,
+          400: 'rgb(var(--crm-subtle) / <alpha-value>)',
+          500: 'rgb(var(--crm-muted) / <alpha-value>)',
+          900: 'rgb(var(--crm-text) / <alpha-value>)',
+        },
         brand: {
           DEFAULT: 'rgb(var(--crm-primary) / <alpha-value>)',
           hover: 'rgb(var(--crm-primary-hover) / <alpha-value>)',

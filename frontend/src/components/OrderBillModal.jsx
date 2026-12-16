@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -37,8 +37,8 @@ const OrderBillModal = ({ order, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke p-5 sm:p-6">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke">
+        <DialogHeader className="flex items-center justify-between pb-3 mb-4 border-b border-stroke">
           <h3 className="text-base font-bold text-charcoal">
             {step === 1 ? 'Bill Order' : 'Transport Order'}
           </h3>
@@ -47,7 +47,7 @@ const OrderBillModal = ({ order, onClose }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
+        </DialogHeader>
 
         <div className="space-y-3.5">
           <p className="text-xs text-charcoal-muted">

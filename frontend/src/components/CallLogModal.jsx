@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -24,8 +24,8 @@ const CallLogModal = ({ entry, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-md shadow-2xl border border-stroke overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-2xl border border-stroke overflow-hidden">
+        <DialogHeader className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -37,20 +37,20 @@ const CallLogModal = ({ entry, onClose }) => {
               <h3 className="text-base font-bold text-charcoal">Log Call Activity</h3>
             </div>
           </div>
-          <button 
+          <button aria-label="Close dialog"
             onClick={onClose} 
             className="w-8 h-8 rounded-lg bg-white text-gray-500 hover:text-charcoal hover:bg-gray-100 flex items-center justify-center text-sm transition-colors border border-gray-200"
           >
             ✕
           </button>
-        </div>
+        </DialogHeader>
         <div className="p-5">
           <div className="bg-canvas border border-stroke rounded-lg p-3 mb-4 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-gray-500 tracking-wider">Target Firm</span>
             <span className="text-sm font-bold text-charcoal">{entry.firmName}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5">
                 Call Direction <span className="text-brand">*</span>
@@ -98,7 +98,7 @@ const CallLogModal = ({ entry, onClose }) => {
                 placeholder="Notes about discussion, customer response, action items..."
               />
             </div>
-            <div className="flex gap-2.5 pt-2 border-t border-stroke">
+            </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-2 border-t border-stroke">
               <button
                 type="button"
                 onClick={onClose}
@@ -114,8 +114,7 @@ const CallLogModal = ({ entry, onClose }) => {
               >
                 {isSubmitting ? 'Logging...' : 'Confirm Call'}
               </button>
-            </div>
-          </form>
+            </div></div></form>
         </div>
       </div>
     </Dialog>

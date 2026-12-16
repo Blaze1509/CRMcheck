@@ -1,16 +1,16 @@
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 import type { Request, Response } from "express";
 import { isTransientDatabaseConnectionError } from '../config/databaseConnection.js';
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../services/auth/rateLimit.js";
+import { checkOtpCode, configuredSecret, issueOtp, normalizeEmail, readOtp, safeEqual } from '../services/auth/otp.js';
 import { credentialStamp } from '../services/auth/sessions.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 
 
 
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
-export function createAuthController(dependencies: Pick<ControllerDependencies, 'prisma' | 'withRetry' | 'JWT_SECRET' | 'otpCache' | 'emailTransporter' | 'generateOTP' | 'signToken' | 'sendOTPEmail'>) {
-    const { prisma, withRetry, JWT_SECRET, otpCache, emailTransporter, generateOTP, signToken, sendOTPEmail } = dependencies;
+export function createAuthController(dependencies: Pick<ControllerDependencies, 'prisma' | 'withRetry' | 'JWT_SECRET' | 'otpCache' | 'generateOTP' | 'signToken' | 'sendOTPEmail'>) {
+    const { prisma, withRetry, JWT_SECRET, otpCache, generateOTP, signToken, sendOTPEmail } = dependencies;
     return {
         /** API-003: GET /auth/rate-limit-status; original index.ts:513. */
         getAuthRateLimitStatus: async (req: Request, res: Response) => {
@@ -236,6 +236,11 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 return res.status(400).json({ error: 'Secret is required' });
             }
 
+            const adminSecret = configuredSecret(process.env.SPECIAL_ADMIN_SECRET);
+            if (!adminSecret) {
+                return res.status(503).json({ error: 'Special administrator recovery is not configured' });
+            }
+
             const identifier = 'special_admin_secret';
             const limitCheck = await checkRateLimit(prisma, 'special-admin-secret', identifier, req);
             if (limitCheck.isLocked) {
@@ -247,9 +252,7 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 });
             }
 
-            const adminSecret = process.env.SPECIAL_ADMIN_SECRET || 'REMOVED';
-
-            if (secret === adminSecret) {
+            if (safeEqual(adminSecret, secret)) {
                 await resetRateLimit(prisma, 'special-admin-secret', identifier, req);
                 res.json({ success: true });
             } else {
@@ -273,56 +276,52 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 return res.status(400).json({ error: 'Email and secret are required' });
             }
 
-            const adminSecret = process.env.SPECIAL_ADMIN_SECRET || 'REMOVED';
-            const adminEmail = process.env.SPECIAL_ADMIN_EMAIL || 'REMOVED';
-
-            if (secret !== adminSecret) {
-                return res.status(401).json({ error: 'Invalid secret' });
+            const adminSecret = configuredSecret(process.env.SPECIAL_ADMIN_SECRET);
+            const adminEmail = process.env.SPECIAL_ADMIN_EMAIL?.trim();
+            if (!adminSecret || !adminEmail) {
+                return res.status(503).json({ error: 'Special administrator recovery is not configured' });
             }
 
-            if (email !== adminEmail) {
+            // The secret is guessable through this endpoint too, so it shares the verify-secret lockout.
+            const identifier = 'special_admin_secret';
+            const limitCheck = await checkRateLimit(prisma, 'special-admin-secret', identifier, req);
+            if (limitCheck.isLocked) {
+                return res.status(429).json({
+                    error: limitCheck.message,
+                    isLocked: true,
+                    retryAfterSeconds: limitCheck.retryAfterSeconds,
+                    lockedUntil: limitCheck.lockedUntil
+                });
+            }
+
+            if (!safeEqual(adminSecret, secret)) {
+                const failResult = await recordFailedAttempt(prisma, 'special-admin-secret', identifier, req);
+                return res.status(failResult.isLocked ? 429 : 401).json({
+                    error: 'Invalid secret',
+                    remainingAttempts: failResult.remainingAttempts,
+                    isLocked: failResult.isLocked,
+                    retryAfterSeconds: failResult.retryAfterSeconds,
+                    lockedUntil: failResult.lockedUntil
+                });
+            }
+            await resetRateLimit(prisma, 'special-admin-secret', identifier, req);
+
+            if (normalizeEmail(email) !== normalizeEmail(adminEmail)) {
                 return res.status(400).json({ error: 'Email does not match admin email' });
             }
 
-            try {
-                const otp = generateOTP();
-                const token = crypto.randomBytes(32).toString('hex');
-                const expiresAt = Date.now() + 2 * 60 * 1000; // 2 minutes
-
-                otpCache.set(token, {
-                    email,
-                    otp,
-                    expiresAt,
-                    used: false,
-                    type: 'special_admin'
-                });
-
-                const mailOptions = {
-                    from: process.env.EMAIL_USER || 'your-email@gmail.com',
-                    to: email,
-                    subject: 'CallFlow - Special Admin Recovery OTP',
-                    html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #2563eb;">CallFlow Special Admin Recovery</h2>
-                    <p>You have requested to recover your special admin credentials. Please use the following OTP to proceed:</p>
-                    <div style="background-color: #f3f4f6; padding: 20px; text-align: center; margin: 20px 0;">
-                        <h1 style="color: #1f2937; font-size: 32px; margin: 0; letter-spacing: 5px;">${otp}</h1>
-                    </div>
-                    <p>This OTP will expire in 2 minutes.</p>
-                    <p>If you didn't request this, please ignore this email.</p>
-                    <hr style="margin: 30px 0;">
-                    <p style="color: #6b7280; font-size: 12px;">CallFlow Call Management System</p>
-                </div>
-            `
-                };
-
-                await emailTransporter.sendMail(mailOptions);
-
-                res.json({ success: true, token, message: 'OTP sent to your email' });
-            } catch (error) {
-                console.error('Failed to send OTP:', error);
-                res.status(500).json({ error: 'Failed to send OTP' });
+            const issued = issueOtp(otpCache, adminEmail, 'special_admin', generateOTP());
+            if ('retryAfterSeconds' in issued) {
+                res.setHeader('Retry-After', String(issued.retryAfterSeconds));
+                return res.status(429).json({ error: `Please wait ${issued.retryAfterSeconds} seconds before requesting a new OTP`, retryAfterSeconds: issued.retryAfterSeconds });
             }
+
+            const sent = await sendOTPEmail(adminEmail, otpCache.get(issued.token)!.otp, 'special_admin');
+            if (!sent) {
+                otpCache.delete(issued.token);
+                return res.status(502).json({ error: 'Could not send the OTP email. Please try again in a few minutes.' });
+            }
+            res.json({ success: true, token: issued.token, message: 'OTP sent to your email' });
         },
 
         /** API-010: POST /auth/special-admin-verify-otp; original index.ts:821. */
@@ -344,26 +343,20 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 });
             }
 
-            const otpData = otpCache.get(token);
-
-            if (!otpData || otpData.type !== 'special_admin') {
-                return res.status(400).json({ error: 'Invalid or expired OTP token' });
+            const found = readOtp(otpCache, token, 'special_admin');
+            if ('error' in found) {
+                return res.status(400).json({ error: found.error });
             }
+            const otpData = found.state;
 
-            if (otpData.expiresAt < Date.now()) {
-                otpCache.delete(token);
-                return res.status(400).json({ error: 'OTP has expired' });
-            }
-
-            if (otpData.used) {
-                return res.status(400).json({ error: 'OTP already used' });
-            }
-
-            if (otpData.email !== email || otpData.otp !== otp) {
+            const check = normalizeEmail(otpData.email) === normalizeEmail(email)
+                ? checkOtpCode(otpCache, token, otpData, otp)
+                : { ok: false as const, exhausted: false };
+            if (!check.ok) {
                 const failResult = await recordFailedAttempt(prisma, 'special-admin-otp', identifier, req);
                 const status = failResult.isLocked ? 429 : 400;
                 return res.status(status).json({
-                    error: failResult.message || 'Invalid OTP',
+                    error: check.exhausted ? 'Too many incorrect attempts. Please request a new OTP.' : (failResult.message || 'Invalid OTP'),
                     remainingAttempts: failResult.remainingAttempts,
                     isLocked: failResult.isLocked,
                     retryAfterSeconds: failResult.retryAfterSeconds,
@@ -373,7 +366,6 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
 
             await resetRateLimit(prisma, 'special-admin-otp', identifier, req);
             otpData.verified = true;
-            otpCache.set(token, otpData);
 
             res.json({ success: true, message: 'OTP verified successfully' });
         },
@@ -396,26 +388,17 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 return res.status(400).json({ error: 'At least one of username or password must be provided' });
             }
 
-            const otpData = otpCache.get(token);
-
-            if (!otpData || otpData.type !== 'special_admin') {
-                return res.status(400).json({ error: 'Invalid or expired OTP token' });
+            const found = readOtp(otpCache, token, 'special_admin');
+            if ('error' in found) {
+                return res.status(400).json({ error: found.error });
             }
-
-            if (otpData.expiresAt < Date.now()) {
-                otpCache.delete(token);
-                return res.status(400).json({ error: 'OTP has expired' });
-            }
-
-            if (otpData.used) {
-                return res.status(400).json({ error: 'OTP already used' });
-            }
+            const otpData = found.state;
 
             if (!otpData.verified) {
                 return res.status(400).json({ error: 'OTP not verified' });
             }
 
-            if (otpData.email !== email || otpData.otp !== otp) {
+            if (normalizeEmail(otpData.email) !== normalizeEmail(email) || !checkOtpCode(otpCache, token, otpData, otp).ok) {
                 return res.status(400).json({ error: 'Invalid OTP' });
             }
 
@@ -455,58 +438,29 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     return res.status(404).json({ error: 'User not found' });
                 }
 
-                console.log('User email in DB:', dbUser.email);
-                console.log('Email entered:', email);
-                console.log('User role:', dbUser.role);
-
-                if (dbUser.email !== email) {
-                    return res.status(400).json({ error: `Email does not match your account. Your registered email is: ${dbUser.email}` });
+                // The registered address is never echoed back (a stolen session must not reveal it).
+                if (normalizeEmail(dbUser.email) !== normalizeEmail(email)) {
+                    return res.status(400).json({ error: 'Email does not match your account' });
                 }
 
                 if (dbUser.role !== 'HOST') {
                     return res.status(403).json({ error: 'Only HOST users can reset secret password' });
                 }
 
-                // Generate OTP and token
-                const otp = generateOTP();
-                const token = crypto.randomBytes(32).toString('hex');
-                const expiresAt = Date.now() + 2 * 60 * 1000; // 2 minutes
-
-                // Store in memory cache
-                otpCache.set(token, {
-                    email,
-                    otp,
-                    expiresAt,
-                    used: false
-                });
-
-                console.log('Generated OTP:', otp);
-
-                // Try to send OTP email with timeout handling
-                try {
-                    const emailSent = await Promise.race([
-                        sendOTPEmail(email, otp),
-                        new Promise<boolean>((_, reject) =>
-                            setTimeout(() => reject(new Error('Email timeout')), 20000)
-                        )
-                    ]);
-
-                    if (!emailSent) {
-                        throw new Error('Email sending failed');
-                    }
-
-                    res.json({ success: true, token, message: 'OTP sent to your email address' });
-                } catch (emailError) {
-                    console.error('Email sending failed:', emailError);
-                    // Don't fail the request, return success with fallback message
-                    res.json({
-                        success: true,
-                        token,
-                        message: `OTP generated: ${otp}. Email delivery failed, please use this OTP directly.`,
-                        fallback: true,
-                        otp: otp // Temporary fallback - remove in production
-                    });
+                const issued = issueOtp(otpCache, dbUser.email, 'host_secret_reset', generateOTP());
+                if ('retryAfterSeconds' in issued) {
+                    res.setHeader('Retry-After', String(issued.retryAfterSeconds));
+                    return res.status(429).json({ error: `Please wait ${issued.retryAfterSeconds} seconds before requesting a new OTP`, retryAfterSeconds: issued.retryAfterSeconds });
                 }
+
+                // The code is only ever delivered by email: never logged and never returned in the response.
+                const sent = await sendOTPEmail(dbUser.email, otpCache.get(issued.token)!.otp, 'host_secret_reset');
+                if (!sent) {
+                    otpCache.delete(issued.token);
+                    return res.status(502).json({ error: 'Could not send the OTP email. Please try again in a few minutes.' });
+                }
+
+                res.json({ success: true, token: issued.token, message: 'OTP sent to your email address' });
             } catch (err: any) {
                 console.error('Forgot password error:', err);
                 res.status(500).json({ error: 'Failed to process forgot password request' });
@@ -517,8 +471,6 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
         postAuthVerifyOtp: async (req: Request, res: Response) => {
             const { email, otp, token } = req.body as { email: string; otp: string; token: string };
             const user = req.user;
-
-            console.log('OTP Verification - Received:', { email, otp, token: token?.substring(0, 10) + '...' });
 
             if (!email || !otp || !token) {
                 return res.status(400).json({ error: 'Email, OTP, and token are required' });
@@ -535,41 +487,26 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     select: { email: true }
                 });
 
-                console.log('User DB email:', dbUser?.email, 'Provided email:', email);
-
-                if (!dbUser || dbUser.email !== email) {
+                if (!dbUser || normalizeEmail(dbUser.email) !== normalizeEmail(email)) {
                     return res.status(400).json({ error: 'Invalid email' });
                 }
 
-                // Check cache for OTP
-                const otpData = otpCache.get(token);
-
-                console.log('OTP Data found:', !!otpData);
-                if (otpData) {
-                    console.log('Stored OTP:', otpData.otp, 'Provided OTP:', otp);
-                    console.log('Expires at:', new Date(otpData.expiresAt), 'Current time:', new Date());
+                const found = readOtp(otpCache, token, 'host_secret_reset');
+                if ('error' in found) {
+                    return res.status(400).json({ error: found.error });
                 }
+                const otpData = found.state;
 
-                if (!otpData) {
-                    return res.status(400).json({ error: 'Invalid or expired OTP token' });
-                }
-
-                if (otpData.expiresAt < Date.now()) {
-                    otpCache.delete(token);
-                    return res.status(400).json({ error: 'OTP has expired' });
-                }
-
-                if (otpData.used) {
-                    return res.status(400).json({ error: 'OTP already used' });
-                }
-
-                if (otpData.email !== email || otpData.otp !== otp) {
+                if (normalizeEmail(otpData.email) !== normalizeEmail(email)) {
                     return res.status(400).json({ error: 'Invalid OTP code' });
+                }
+                const check = checkOtpCode(otpCache, token, otpData, otp);
+                if (!check.ok) {
+                    return res.status(400).json({ error: check.exhausted ? 'Too many incorrect attempts. Please request a new OTP.' : 'Invalid OTP code' });
                 }
 
                 // Mark OTP as verified (not used yet) after successful verification
                 otpData.verified = true;
-                otpCache.set(token, otpData);
 
                 res.json({ success: true, message: 'OTP verified successfully' });
             } catch (err: any) {
@@ -607,7 +544,7 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     select: { email: true, role: true }
                 });
 
-                if (!dbUser || dbUser.email !== email) {
+                if (!dbUser || normalizeEmail(dbUser.email) !== normalizeEmail(email)) {
                     return res.status(400).json({ error: 'Invalid email' });
                 }
 
@@ -615,29 +552,22 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     return res.status(403).json({ error: 'Only HOST users can reset secret password' });
                 }
 
-                // Verify OTP from cache
-                const otpData = otpCache.get(token);
-
-                if (!otpData) {
-                    return res.status(400).json({ error: 'Invalid or expired OTP token' });
+                const found = readOtp(otpCache, token, 'host_secret_reset');
+                if ('error' in found) {
+                    return res.status(400).json({ error: found.error });
                 }
-
-                if (otpData.expiresAt < Date.now()) {
-                    otpCache.delete(token);
-                    return res.status(400).json({ error: 'OTP has expired' });
-                }
-
-                if (otpData.used) {
-                    return res.status(400).json({ error: 'OTP already used' });
-                }
+                const otpData = found.state;
 
                 if (!otpData.verified) {
                     return res.status(400).json({ error: 'OTP not verified. Please verify OTP first.' });
                 }
 
-                if (otpData.email !== email || otpData.otp !== otp) {
+                if (normalizeEmail(otpData.email) !== normalizeEmail(email) || !checkOtpCode(otpCache, token, otpData, otp).ok) {
                     return res.status(400).json({ error: 'Invalid OTP' });
                 }
+
+                // Single use: consumed before the write so a concurrent request cannot reuse it.
+                otpCache.delete(token);
 
                 // Update user secret password
                 await prisma.user.update({
@@ -645,11 +575,9 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     data: { secretPassword: await bcrypt.hash(newPassword, 10) }
                 });
 
-                // Mark OTP as used and delete from cache
-                otpCache.delete(token);
-
                 res.json({ success: true, message: 'Secret password reset successfully' });
             } catch (err: any) {
+                console.error('Reset secret password error:', err);
                 res.status(500).json({ error: 'Failed to reset secret password' });
             }
         },

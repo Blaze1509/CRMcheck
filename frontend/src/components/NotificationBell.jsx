@@ -161,6 +161,14 @@ const NotificationBell = () => {
       if (dropdownRef.current) {
         animateModalSpring(dropdownRef.current);
       }
+      const onKeyDown = (event) => {
+        if (event.key === 'Escape') {
+          setShowDropdown(false);
+          bellRef.current?.focus();
+        }
+      };
+      document.addEventListener('keydown', onKeyDown);
+      return () => document.removeEventListener('keydown', onKeyDown);
     }
   }, [showDropdown]);
 

@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -23,8 +23,8 @@ const OrderCompleteModal = ({ order, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke overflow-hidden">
+        <DialogHeader className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
             <h3 className="text-base font-bold text-charcoal">Transport Order</h3>
@@ -37,14 +37,14 @@ const OrderCompleteModal = ({ order, onClose }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
+        </DialogHeader>
         <div className="p-5">
           <div className="bg-canvas border border-stroke rounded-lg p-3 mb-4 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase text-charcoal-muted tracking-wider">Firm Name</span>
             <span className="text-xs font-bold text-charcoal">{order.salesEntry?.firmName}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
             <div>
               <label htmlFor="field-ordercompletemodal-2606" className="block text-xs font-medium text-charcoal mb-1">
                 Transport Remark / Tracking <span className="text-brand">*</span>
@@ -61,7 +61,7 @@ const OrderCompleteModal = ({ order, onClose }) => {
             <p className="text-[11px] text-charcoal-muted bg-canvas p-2 rounded-md border border-stroke">
               Timestamp will be automatically recorded upon confirmation.
             </p>
-            <div className="flex gap-2 pt-1">
+            </div><div className="crm-dialog-form-footer"><div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={onClose}
@@ -77,8 +77,7 @@ const OrderCompleteModal = ({ order, onClose }) => {
               >
                 {isSubmitting ? 'Transporting...' : 'Confirm Transport'}
               </button>
-            </div>
-          </form>
+            </div></div></form>
         </div>
       </div>
     </Dialog>

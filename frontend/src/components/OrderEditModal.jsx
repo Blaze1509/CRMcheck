@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useOrderStore from '../store/orderStore';
 import useAuthStore from '../store/authStore';
@@ -51,8 +51,8 @@ const OrderEditModal = ({ order, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke overflow-hidden max-h-[90vh] flex flex-col">
+        <DialogHeader className="flex items-center justify-between px-5 py-4 border-b border-stroke bg-canvas">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-brand"></span>
             <h3 className="text-base font-bold text-charcoal">Edit Order</h3>
@@ -65,8 +65,8 @@ const OrderEditModal = ({ order, onClose }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 overflow-y-auto flex-1">
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="crm-dialog-form p-5 space-y-3.5 overflow-y-auto flex-1"><div className="crm-dialog-form-body">
           <div className="bg-canvas border border-stroke rounded-lg p-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase text-charcoal-muted tracking-wider">Firm</span>
             <span className="text-xs font-bold text-charcoal">{order.salesEntry?.firmName}</span>
@@ -99,7 +99,7 @@ const OrderEditModal = ({ order, onClose }) => {
                 <OrderRemarkDisplay remark={order.orderRemark} />
               </div>
             ) : (
-              <textarea
+              <textarea aria-label="Order Remark"
                 value={orderRemark}
                 onChange={e => setOrderRemark(e.target.value)}
                 rows={3}
@@ -160,7 +160,7 @@ const OrderEditModal = ({ order, onClose }) => {
             {dispatchFrom.length === 0 && <p className="text-xs text-brand mt-1 font-medium">Please select at least one dispatch location</p>}
           </div>
 
-          <div className="flex gap-2 pt-2">
+          </div><div className="crm-dialog-form-footer"><div className="flex gap-2 pt-2">
             <button type="button" onClick={onClose} disabled={isSubmitting}
               className="flex-1 py-2 px-3 bg-canvas-alt text-charcoal rounded-lg hover:bg-brand-dark hover:text-white text-xs font-semibold transition-colors">
               Cancel
@@ -169,8 +169,7 @@ const OrderEditModal = ({ order, onClose }) => {
               className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
               {isSubmitting ? 'Saving...' : 'Save Changes'}
             </button>
-          </div>
-        </form>
+          </div></div></form>
       </div>
     </Dialog>
   );

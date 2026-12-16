@@ -1,4 +1,6 @@
-import Dialog from '../components/Dialog';
+import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
@@ -10,7 +12,6 @@ import useClickOutside from '../hooks/useClickOutside';
 import ExportModal from '../components/ExportModal';
 import BulkDeleteModal from '../components/BulkDeleteModal';
 import ShareServiceModal from '../components/ShareServiceModal';
-import AnimatedCounter from '../components/AnimatedCounter';
 import { exportCarryInServicesToExcel, exportDeletedServicesToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
 import toast from 'react-hot-toast';
@@ -64,7 +65,7 @@ const CarryInService = () => {
   const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
   const { user, token } = useAuthStore();
-  
+
   const headerRef = useRef(null);
   const statsRef = useRef(null);
   const tbodyRef = useRef(null);
@@ -169,7 +170,7 @@ const CarryInService = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
-    
+
     setIsSubmitting(true);
     try {
       await addService(formData);
@@ -246,7 +247,7 @@ const CarryInService = () => {
   const handleDeliverService = async (serviceId) => {
     if (isDelivering) return;
     setIsDelivering(true);
-    
+
     try {
       await deliverService(serviceId, deliverRemark);
       setShowDeliverConfirm(null);
@@ -273,7 +274,7 @@ const CarryInService = () => {
   const handleEditSave = async (serviceId) => {
     if (isUpdating) return;
     setIsUpdating(true);
-    
+
     try {
       await updateService(serviceId, editFormData);
       setShowEditModal(null);
@@ -306,10 +307,10 @@ const CarryInService = () => {
   const loadMoreButton = services.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
       <button type="button" onClick={() => fetchServicePage(pageQuery, { append: true })} disabled={loadingMore}
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
       </button>
-      <p className="text-[11px] text-[#666666]">Showing {services.length} of {total}</p>
+      <p className="text-[11px] text-charcoal-muted">Showing {services.length} of {total}</p>
     </div>
   );
 
@@ -360,7 +361,7 @@ const CarryInService = () => {
   };
 
   const handleSelectService = (serviceId) => {
-    setSelectedServices(prev => 
+    setSelectedServices(prev =>
       prev.includes(serviceId) ? prev.filter(id => id !== serviceId) : [...prev, serviceId]
     );
   };
@@ -390,20 +391,20 @@ const CarryInService = () => {
         },
         body: JSON.stringify({ secretPassword: password })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok && data.success && data.hasAccess) {
         const allServices = await fetchAllServices();
         const dataToExport = exportType === 'filtered'
           ? allServices.filter(service => serviceMatchesPage(service, { searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
           : allServices;
-        
+
         if (dataToExport.length === 0) {
           toast.error('No data to export');
           return;
         }
-        
+
         await exportCarryInServicesToExcel(dataToExport);
         toast.success(`Successfully exported ${dataToExport.length} services to Excel`);
         setShowExportModal(false);
@@ -421,7 +422,7 @@ const CarryInService = () => {
   return (
     <div className="crm-page space-y-6">
       {/* Top Header & Action Controls */}
-      <div ref={headerRef} className="crm-page-header crm-panel bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
             Workshop &bull; Hardware Service Desk
@@ -430,11 +431,19 @@ const CarryInService = () => {
             Carry-In Service
           </h1>
           <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
-            Manage bench repairs, intake diagnostics, parts replacement, and customer deliveries.
+            Manage repairs, track progress and prepare devices for customer collection.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+
+      </PageHeader>
+
+      {/* Enterprise Stats Cards Grid */}
+      <RecordOverview ref={statsRef} title="Workshop services" total={counts.ALL} description="Repairs from intake through customer collection" distribution metrics={[{label:'In progress / pending',value:counts.PENDING,tone:'warning'},{label:'Ready for pickup',value:counts.COMPLETED_NOT_COLLECTED,tone:'brand'},{label:'Delivered / closed',value:counts.COMPLETED_AND_COLLECTED,tone:'teal'}]} />
+
+      {/* Filter & Search Toolbar Card */}
+      <section className="crm-record-workspace">
+<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {user?.role === 'HOST' && selectedServices.length > 0 && (
             <button
               onClick={() => setShowBulkDeleteModal(true)}
@@ -479,78 +488,97 @@ const CarryInService = () => {
             </svg>
             Add Service Ticket
           </button>
-        </div>
-      </div>
-
-      {/* Enterprise Stats Cards Grid */}
-      <div ref={statsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs">
-          <div className="crm-stat-card flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">All Services</span>
-            <div className="crm-stat-card w-7 h-7 rounded-md bg-canvas text-charcoal flex items-center justify-center">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </div> </>} title="Workshop queue" total={total} loaded={services.length}>
+<div className="flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[220px] relative">
+            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold text-charcoal mt-2"><AnimatedCounter value={counts.ALL} /></p>
-          <p className="text-[11px] text-gray-500 mt-0.5">Total registered tickets</p>
-        </div>
-
-        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-amber-500">
-          <div className="crm-stat-card flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">In Progress / Pending</span>
-            <div className="crm-stat-card w-7 h-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold text-amber-600 mt-2"><AnimatedCounter value={counts.PENDING} /></p>
-          <p className="text-[11px] text-amber-700/70 mt-0.5">Active under bench service</p>
-        </div>
-
-        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-blue-500">
-          <div className="crm-stat-card flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Ready for Pickup</span>
-            <div className="crm-stat-card w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold text-blue-600 mt-2"><AnimatedCounter value={counts.COMPLETED_NOT_COLLECTED} /></p>
-          <p className="text-[11px] text-blue-700/70 mt-0.5">Completed, awaiting collection</p>
-        </div>
-
-        <div className="crm-stat-card crm-panel bg-white p-4 sm:p-5 rounded-lg border border-stroke shadow-xs border-l-4 border-l-emerald-500">
-          <div className="crm-stat-card flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Delivered / Closed</span>
-            <div className="crm-stat-card w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2"><AnimatedCounter value={counts.COMPLETED_AND_COLLECTED} /></p>
-          <p className="text-[11px] text-emerald-700/70 mt-0.5">Collected by customer</p>
-        </div>
-      </div>
-
-      {/* Filter & Search Toolbar Card */}
-      <div className="crm-panel bg-white p-4 sm:p-5 rounded-lg shadow-xs border border-stroke space-y-4">
-        {/* Date Filter Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-stroke">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-brand-light text-brand flex items-center justify-center">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-charcoal">Date Filtering</span>
+            </span>
+            <input aria-label="Search customer, phone, category, description..."
+              type="text"
+              placeholder="Search customer, phone, category, description..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 placeholder-gray-400"
+            />
+            {searchQuery && (
+              <button aria-label="Clear search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-base"
+              >
+                &times;
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <select aria-label="All Status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
+          >
+            <option value="ALL_STATUS">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="COMPLETED_NOT_COLLECTED">Ready for Pickup</option>
+            <option value="COMPLETED_AND_COLLECTED">Delivered</option>
+          </select>
+
+          <select aria-label="All Categories"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[140px]"
+          >
+            <option value="ALL_CATEGORIES">All Categories</option>
+            {serviceCategories.map(cat => (
+              <option key={cat.id} value={cat.name}>{cat.name}</option>
+            ))}
+          </select>
+
+          <select aria-label="All Users"
+            value={userFilterType}
+            onChange={(e) => {
+              setUserFilterType(e.target.value);
+              setSelectedUser('ALL');
+            }}
+            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
+          >
+            <option value="ALL_USERS">All Users</option>
+            <option value="CREATED_BY">Created By</option>
+            <option value="COMPLETED_BY">Completed By</option>
+            <option value="DELIVERED_BY">Delivered By</option>
+          </select>
+
+          {userFilterType !== 'ALL_USERS' && (
+            <select aria-label="All"
+              value={selectedUser}
+              onChange={(e) => setSelectedUser(e.target.value)}
+              className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
+            >
+              <option value="ALL">All</option>
+              {uniqueUsers.map((user, index) => (
+                <option key={index} value={user}>{user}</option>
+              ))}
+            </select>
+          )}
+
+          {(searchQuery || categoryFilter !== 'ALL_CATEGORIES' || statusFilter !== 'ALL_STATUS' || appliedDateFilter.type || userFilterType !== 'ALL_USERS') && (
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setCategoryFilter('ALL_CATEGORIES');
+                setStatusFilter('ALL_STATUS');
+                setUserFilterType('ALL_USERS');
+                setSelectedUser('ALL');
+                clearDateFilter();
+              }}
+              className="px-3.5 py-2 bg-canvas hover:bg-gray-200 text-charcoal border border-stroke rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+<FilterDetails active={Boolean(appliedDateFilter.type)} label="Date range"><div className="flex flex-wrap items-center gap-2.5">
             <select aria-label="Select Date Field"
               value={dateFilter.type}
               onChange={(e) => setDateFilter(prev => ({ ...prev, type: e.target.value }))}
@@ -562,7 +590,7 @@ const CarryInService = () => {
               <option value="deliveredAt">Delivered Date</option>
             </select>
 
-            <input
+            <input aria-label="Start date"
               type="date"
               value={dateFilter.start}
               onChange={(e) => setDateFilter(prev => ({ ...prev, start: e.target.value }))}
@@ -572,7 +600,7 @@ const CarryInService = () => {
 
             <span className="text-xs text-gray-400">to</span>
 
-            <input
+            <input aria-label="End date"
               type="date"
               value={dateFilter.end}
               onChange={(e) => setDateFilter(prev => ({ ...prev, end: e.target.value }))}
@@ -596,100 +624,8 @@ const CarryInService = () => {
                 Clear
               </button>
             )}
-          </div>
-        </div>
-
-        {/* Search Bar and Dropdown Filters */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex-1 min-w-[220px] relative">
-            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input aria-label="Search customer, phone, category, description..."
-              type="text"
-              placeholder="Search customer, phone, category, description..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 placeholder-gray-400"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-base"
-              >
-                &times;
-              </button>
-            )}
-          </div>
-          
-          <select aria-label="All Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
-          >
-            <option value="ALL_STATUS">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="COMPLETED_NOT_COLLECTED">Ready for Pickup</option>
-            <option value="COMPLETED_AND_COLLECTED">Delivered</option>
-          </select>
-          
-          <select aria-label="All Categories"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[140px]"
-          >
-            <option value="ALL_CATEGORIES">All Categories</option>
-            {serviceCategories.map(cat => (
-              <option key={cat.id} value={cat.name}>{cat.name}</option>
-            ))}
-          </select>
-          
-          <select aria-label="All Users"
-            value={userFilterType}
-            onChange={(e) => {
-              setUserFilterType(e.target.value);
-              setSelectedUser('ALL');
-            }}
-            className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
-          >
-            <option value="ALL_USERS">All Users</option>
-            <option value="CREATED_BY">Created By</option>
-            <option value="COMPLETED_BY">Completed By</option>
-            <option value="DELIVERED_BY">Delivered By</option>
-          </select>
-          
-          {userFilterType !== 'ALL_USERS' && (
-            <select aria-label="All"
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand bg-white text-gray-800 min-w-[130px]"
-            >
-              <option value="ALL">All</option>
-              {uniqueUsers.map((user, index) => (
-                <option key={index} value={user}>{user}</option>
-              ))}
-            </select>
-          )}
-          
-          {(searchQuery || categoryFilter !== 'ALL_CATEGORIES' || statusFilter !== 'ALL_STATUS' || appliedDateFilter.type || userFilterType !== 'ALL_USERS') && (
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setCategoryFilter('ALL_CATEGORIES');
-                setStatusFilter('ALL_STATUS');
-                setUserFilterType('ALL_USERS');
-                setSelectedUser('ALL');
-                clearDateFilter();
-              }}
-              className="px-3.5 py-2 bg-canvas hover:bg-gray-200 text-charcoal border border-stroke rounded-lg text-xs sm:text-sm font-semibold transition-colors"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
+          </div></FilterDetails>
+</QueryToolbar>
 
       {/* Services - Responsive Layout */}
       <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
@@ -873,50 +809,21 @@ const CarryInService = () => {
                   )}
                 </div>
               )}
-              <table className="crm-table min-w-full divide-y divide-stroke">
-                <thead className="bg-canvas-alt">
-                  <tr>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">
+              <table className="crm-table crm-table--grouped min-w-full divide-y divide-stroke">
+                <thead><tr><th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       #
-                    </th>
-                    {user?.role === 'HOST' && (
+                    </th>{user?.role === 'HOST' && (
                       <th scope="col" className="px-1 py-2.5 text-center text-xs font-semibold w-12 text-gray-600 border-b border-stroke hover:bg-gray-100">
                         ✓
                       </th>
-                    )}
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "customer" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('customer')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-48 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Customer {getSortIcon('customer')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "phone" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('phone')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Phone {getSortIcon('phone')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "category" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('category')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-28 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Category {getSortIcon('category')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "description" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('description')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-40 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Description {getSortIcon('description')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-28 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Status {getSortIcon('status')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Date & Time {getSortIcon('date')}
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "users" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('users')} className="px-3 py-2.5 text-left text-xs font-semibold cursor-pointer w-24 text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      Users {getSortIcon('users')}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
+                    )}<th scope="col" aria-sort={["customer","phone"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Customer & contact</span><div><button type="button" className="crm-column-sort" aria-label="Sort by customer" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('customer')}>Customer {getSortIcon('customer')}</button><button type="button" className="crm-column-sort" aria-label="Sort by phone" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('phone')}>Phone {getSortIcon('phone')}</button></div></div></th><th scope="col" aria-sort={["category","description"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Repair details</span><div><button type="button" className="crm-column-sort" aria-label="Sort by category" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('category')}>Category {getSortIcon('category')}</button><button type="button" className="crm-column-sort" aria-label="Sort by description" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('description')}>Description {getSortIcon('description')}</button></div></div></th><th scope="col" aria-sort={["status"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Status</span><div><button type="button" className="crm-column-sort" aria-label="Sort by status" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('status')}>Status {getSortIcon('status')}</button></div></div></th><th scope="col" aria-sort={["users","date"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Ownership & schedule</span><div><button type="button" className="crm-column-sort" aria-label="Sort by users" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('users')}>Users {getSortIcon('users')}</button><button type="button" className="crm-column-sort" aria-label="Sort by date & time" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('date')}>Date & Time {getSortIcon('date')}</button></div></div></th><th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold w-32 text-gray-600 border-b border-stroke hover:bg-gray-100">
                       Actions
-                    </th>
-                  </tr>
-                </thead>
+                    </th></tr></thead>
                 <tbody ref={tbodyRef} className="bg-white divide-y divide-gray-200">
                   {filteredServices.map((service, index) => (
-                    <tr key={service.id} onClick={() => setSelectedService(service)} className={`cursor-pointer transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}>
-                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-500 w-16">
+                    <tr key={service.id} onClick={() => setSelectedService(service)} className={`cursor-pointer transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}><td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-500 w-16">
                         {index + 1}
-                      </td>
-                      {user?.role === 'HOST' && (
+                      </td>{user?.role === 'HOST' && (
                         <td className="px-1 py-2.5 border-gray-200 text-center w-12" onClick={(e) => e.stopPropagation()}>
                           {service.status === 'COMPLETED_AND_COLLECTED' ? (
                             <input aria-label="Select record"
@@ -929,52 +836,44 @@ const CarryInService = () => {
                             <div className="w-4 h-4"></div>
                           )}
                         </td>
-                      )}
-                      <td className="px-2 py-2.5 w-48">
+                      )}<td className="crm-grouped-cell"><div className="crm-cell-section" >
                         <div className="flex items-center gap-2">
-                          <span className="text-lg">👤</span>
+
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-gray-900 truncate">{service.customerName}</div>
                             {service.email && <div className="text-xs text-gray-500 truncate">{service.email}</div>}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-900 w-32">
+                      </div><div className="crm-cell-section" >
                         <div className="flex items-center gap-1">
-                          <span className="text-gray-400">📞</span>
+
                           <span className="truncate">{service.phone}</span>
                         </div>
-                      </td>
-                      <td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-900 w-28">
+                      </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                         <div className="truncate" title={service.category}>{service.category}</div>
-                      </td>
-                      <td className="px-2 py-2.5 text-sm text-gray-500 w-40">
+                      </div><div className="crm-cell-section" >
                         <div className="text-xs text-gray-900 bg-yellow-50 p-1 rounded leading-tight" style={{maxHeight: '60px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical'}} title={service.serviceDescription}>
                           {service.serviceDescription || '-'}
                         </div>
-                      </td>
-                      <td className="px-2 py-2.5 whitespace-nowrap w-28">
+                      </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${getStatusColor(service.status)}`}>
                           {service.status === 'PENDING' ? 'Pending' :
                            service.status === 'COMPLETED_NOT_COLLECTED' ? 'Completed' :
                            'Delivered'}
                         </span>
-                      </td>
-                      <td className="px-1 py-2.5 border-gray-200 w-32">
-                        <div className="bg-canvas p-1.5 rounded-md border border-stroke space-y-0.5">
-                          <div className="text-xs font-semibold text-gray-900">{new Date(service.createdAt).toLocaleDateString()}</div>
-                          <div className="text-[11px] text-gray-600 font-mono">{new Date(service.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})}</div>
-                        </div>
-                      </td>
-                      <td className="px-2 py-2.5 text-xs text-gray-500 w-24">
+                      </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                         <div className="space-y-1">
                           <div className="truncate" title={`Created: ${service.createdBy || 'N/A'}`}>C: {service.createdBy || 'N/A'}</div>
                           {service.checkedBy && <div className="truncate text-purple-600" title={`Checked: ${service.checkedBy}`}>✓: {service.checkedBy}</div>}
                           {service.completedBy && <div className="truncate" title={`Completed: ${service.completedBy}`}>✓: {service.completedBy}</div>}
                           {service.deliveredBy && <div className="truncate" title={`Delivered: ${service.deliveredBy}`}>D: {service.deliveredBy}</div>}
                         </div>
-                      </td>
-                    <td className="px-2 py-2.5 whitespace-nowrap text-sm font-medium w-32" onClick={(e) => e.stopPropagation()}>
+                      </div><div className="crm-cell-section" >
+                        <div className="bg-canvas p-1.5 rounded-md border border-stroke space-y-0.5">
+                          <div className="text-xs font-semibold text-gray-900">{new Date(service.createdAt).toLocaleDateString()}</div>
+                          <div className="text-[11px] text-gray-600 font-mono">{new Date(service.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})}</div>
+                        </div>
+                      </div></td><td className="px-2 py-2.5 whitespace-nowrap text-sm font-medium w-32" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-1 flex-wrap items-center">
                           {(['HOST', 'ADMIN'].includes(user?.role)) && service.status === 'PENDING' && (
                             <button
@@ -1008,8 +907,7 @@ const CarryInService = () => {
                             </button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </td></tr>
                   ))}
                 </tbody>
               </table>
@@ -1018,17 +916,18 @@ const CarryInService = () => {
           </>
         )}
       </div>
+</section>
 
       {/* Add Service Modal */}
       {showAddForm && (
         <Dialog onClose={() => setShowAddForm(false)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={modalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
+          <div ref={modalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">Add New Service</h2>
-              <button onClick={() => setShowAddForm(false)} className="text-gray-500 hover:text-gray-700 text-xl">✕</button>
-            </div>
+              <button aria-label="Close dialog" onClick={() => setShowAddForm(false)} className="text-gray-500 hover:text-gray-700 text-xl">✕</button>
+            </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-carryinservice-55106" className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
                 <input id="field-carryinservice-55106"
@@ -1099,7 +998,7 @@ const CarryInService = () => {
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-stroke">
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -1119,8 +1018,7 @@ const CarryInService = () => {
                 >
                   Cancel
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -1128,24 +1026,24 @@ const CarryInService = () => {
       {/* Edit Service Modal */}
       {showEditModal && (
         <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={editModalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
+          <div ref={editModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">Edit Service</h2>
-              <button 
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowEditModal(null);
                   setEditFormData({});
-                }} 
+                }}
                 className="text-gray-500 hover:text-gray-700 text-xl"
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
 
             <form onSubmit={(e) => {
               e.preventDefault();
               handleEditSave(showEditModal);
-            }} className="space-y-4">
+            }} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-carryinservice-60443" className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
                 <input id="field-carryinservice-60443"
@@ -1215,7 +1113,7 @@ const CarryInService = () => {
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2.5 pt-4 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex flex-col sm:flex-row gap-2.5 pt-4 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -1234,8 +1132,7 @@ const CarryInService = () => {
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -1245,7 +1142,7 @@ const CarryInService = () => {
         <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={completeConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Service Action</h2>
-            
+
             <div className="flex flex-wrap gap-4 mb-4">
               <label className="flex items-center cursor-pointer">
                 <input type="radio" name="completeAction" value="complete"
@@ -1389,41 +1286,41 @@ const CarryInService = () => {
       {/* Service Detail Modal */}
       {selectedService && (
         <Dialog onClose={() => setSelectedService(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={detailModalRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
+          <div ref={detailModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900">Service Details</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => setSelectedService(null)}
                 className="text-gray-400 hover:text-gray-600 text-2xl font-bold"
               >
                 ×
               </button>
-            </div>
-            
+            </DialogHeader>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
                   <div className="p-3 bg-gray-50 rounded-lg border text-sm sm:text-base">{selectedService.customerName}</div>
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
                   <div className="p-3 bg-blue-50 rounded-lg border text-sm sm:text-base">{selectedService.phone}</div>
                 </div>
-                
+
                 {selectedService.email && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                     <div className="p-3 bg-green-50 rounded-lg border break-all text-sm sm:text-base">{selectedService.email}</div>
                   </div>
                 )}
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
                   <div className="p-3 bg-indigo-50 rounded-lg border text-sm sm:text-base">{selectedService.category}</div>
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
                   <div className="mt-1">
@@ -1433,7 +1330,7 @@ const CarryInService = () => {
                   </div>
                 </div>
               </div>
-              
+
               <div className="space-y-4">
                 {selectedService.address && (
                   <div>
@@ -1441,33 +1338,33 @@ const CarryInService = () => {
                     <div className="p-3 bg-gray-50 rounded-lg border text-sm sm:text-base">{selectedService.address}</div>
                   </div>
                 )}
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Created By</label>
                   <div className="p-3 bg-gray-100 rounded-lg border text-sm sm:text-base">{selectedService.createdBy}</div>
                 </div>
-                
+
                 {selectedService.completedBy && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Completed By</label>
                     <div className="p-3 bg-blue-100 rounded-lg border text-sm sm:text-base">{selectedService.completedBy}</div>
                   </div>
                 )}
-                
+
                 {selectedService.deliveredBy && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Delivered By</label>
                     <div className="p-3 bg-green-100 rounded-lg border text-sm sm:text-base">{selectedService.deliveredBy}</div>
                   </div>
                 )}
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Created At</label>
                   <div className="p-3 bg-gray-100 rounded-lg border text-sm sm:text-base">
                     {new Date(selectedService.createdAt).toLocaleString()}
                   </div>
                 </div>
-                
+
                 {selectedService.completedAt && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Completed At</label>
@@ -1476,7 +1373,7 @@ const CarryInService = () => {
                     </div>
                   </div>
                 )}
-                
+
                 {selectedService.deliveredAt && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Delivered At</label>
@@ -1487,14 +1384,14 @@ const CarryInService = () => {
                 )}
               </div>
             </div>
-            
+
             {selectedService.serviceDescription && (
               <div className="mt-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Service Description</label>
                 <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-sm sm:text-base">{selectedService.serviceDescription}</div>
               </div>
             )}
-            
+
             {(selectedService.completeRemark || selectedService.deliverRemark || selectedService.checkRemark || selectedService.warrantyRemark || selectedService.repairingRemark) && (
               <div className="mt-6 space-y-4">
                 {selectedService.checkRemark && (

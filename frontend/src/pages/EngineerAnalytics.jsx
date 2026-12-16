@@ -1,3 +1,5 @@
+import EngineerCharts from '../components/EngineerCharts';
+import { PageHeader } from '../components/WorkspaceUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
@@ -129,13 +131,13 @@ const EngineerAnalytics = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <div className="crm-page-header flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
             PERFORMANCE & METRICS
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">Engineer Analytics</h1>
-          <p className="text-charcoal-muted text-sm mt-1">Resolution metrics, completion rates, and audit logs for service operations</p>
+          <p className="text-charcoal-muted text-sm mt-1">Compare engineer workload, completion and resolution times.</p>
         </div>
         <select
           value={timeFilter}
@@ -148,63 +150,11 @@ const EngineerAnalytics = () => {
             </option>
           ))}
         </select>
-      </div>
+      </PageHeader>
 
       {/* Summary Cards */}
-      {analytics.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="crm-panel bg-white p-5 rounded-lg shadow-xs border border-stroke flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold text-charcoal-muted uppercase tracking-wider mb-1">Total Engineers</h3>
-              <p className="text-2xl sm:text-3xl font-extrabold text-charcoal">{analytics.length}</p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-canvas-alt text-charcoal flex items-center justify-center">
-              <svg className="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-            </div>
-          </div>
-          <div className="crm-panel bg-white p-5 rounded-lg shadow-xs border border-stroke flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold text-brand uppercase tracking-wider mb-1">Avg Completion</h3>
-              <p className="text-2xl sm:text-3xl font-extrabold text-brand">
-                {Math.round(analytics.reduce((sum, eng) => sum + eng.completionRate, 0) / analytics.length)}%
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-brand-light text-brand flex items-center justify-center">
-              <svg className="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-          <div className="crm-panel bg-white p-5 rounded-lg shadow-xs border border-stroke flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold text-charcoal uppercase tracking-wider mb-1">Total Completed</h3>
-              <p className="text-2xl sm:text-3xl font-extrabold text-charcoal">
-                {analytics.reduce((sum, eng) => sum + eng.completed, 0)}
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-canvas-alt text-charcoal flex items-center justify-center">
-              <svg className="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-          </div>
-          <div className="crm-panel bg-white p-5 rounded-lg shadow-xs border border-stroke flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold text-charcoal-muted uppercase tracking-wider mb-1">Total Pending</h3>
-              <p className="text-2xl sm:text-3xl font-extrabold text-charcoal-muted">
-                {analytics.reduce((sum, eng) => sum + eng.pending, 0)}
-              </p>
-            </div>
-            <div className="w-11 h-11 rounded-lg bg-canvas-alt text-charcoal-muted flex items-center justify-center">
-              <svg className="w-5 h-5 text-charcoal-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      )}
+      {analytics.length > 0 && <dl className="crm-report-summary"><div><dt>Engineers</dt><dd>{analytics.length}</dd></div><div><dt>Average completion</dt><dd>{Math.round(analytics.reduce((sum, eng) => sum + eng.completionRate, 0) / analytics.length)}<small>%</small></dd></div><div><dt>Completed calls</dt><dd>{analytics.reduce((sum, eng) => sum + eng.completed, 0)}</dd></div><div><dt>Pending calls</dt><dd>{analytics.reduce((sum, eng) => sum + eng.pending, 0)}</dd></div></dl>}
+{!loading && <EngineerCharts engineers={sortedAnalytics} />}
 
       {loading ? (
         <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-12 text-center text-charcoal-muted">
@@ -335,7 +285,7 @@ const EngineerAnalytics = () => {
       )}
 
       {/* Deletion History Section */}
-      <div className="crm-panel mt-8 bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
+      <div className="crm-audit-columns"><div className="crm-panel mt-8 bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="px-5 py-3.5 border-b border-stroke">
           <h2 className="text-sm font-bold text-charcoal flex items-center gap-2">
             <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -430,7 +380,7 @@ const EngineerAnalytics = () => {
             </table>
           </div>
         )}
-      </div>
+      </div></div>
     </div>
   );
 };

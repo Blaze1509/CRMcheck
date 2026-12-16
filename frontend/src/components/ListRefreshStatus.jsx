@@ -4,7 +4,7 @@ const ListRefreshStatus = ({ refreshing, failed, onRetry }) => {
   if (!refreshing && !failed) return null;
   return (
     <div role="status" aria-live="polite"
-      className={`mb-2 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs font-medium ${failed ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#E0E2E5] bg-[#F8F9FA] text-[#666666]'}`}>
+      className={`mb-2 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs font-medium ${failed ? 'border-red-200 bg-red-50 text-red-700' : 'border-stroke bg-canvas text-charcoal-muted'}`}>
       {failed ? (
         <>
           <span>Couldn&apos;t update the list. The rows below are from the previous request.</span>
@@ -16,7 +16,7 @@ const ListRefreshStatus = ({ refreshing, failed, onRetry }) => {
         </>
       ) : (
         <span className="flex items-center gap-2">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#E0E2E5] border-t-[#FF2E46]" aria-hidden="true" />
+          <span className="h-3 w-3 animate-spin rounded-full border-2 border-stroke border-t-brand" aria-hidden="true" />
           Updating results…
         </span>
       )}

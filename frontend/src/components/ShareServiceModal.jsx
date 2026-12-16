@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
@@ -62,8 +62,8 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
 
   return (
     <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <div className="p-5 sm:p-6">
+      <div className="crm-dialog-surface crm-panel bg-white rounded-lg shadow-xl border border-stroke w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="p-5 sm:p-6">
           <div className="flex justify-between items-center mb-5 pb-3 border-b border-stroke">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand"></span>
@@ -135,7 +135,7 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
               <div className="mb-5">
                 <label className="block text-xs font-medium text-charcoal mb-1.5">Service Share Link:</label>
                 <div className="flex gap-2">
-                  <input
+                  <input aria-label="Service Share Link:"
                     type="text"
                     value={shareUrl}
                     readOnly
@@ -169,7 +169,7 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
               </div>
             </div>
           )}
-        </div>
+        </DialogHeader>
       </div>
     </Dialog>
   );

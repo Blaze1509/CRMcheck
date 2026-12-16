@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { createCallsController } from '../src/controllers/calls.controller.js';
 import { createCallsService } from '../src/services/calls.service.js';
-import { enqueueEmail, processOutbox, OUTBOX_LEASE_MS, OUTBOX_MAX_ATTEMPTS } from '../src/services/emailOutbox.js';
+import { enqueueEmail, outboxMessageId, processOutbox, OUTBOX_LEASE_MS, OUTBOX_MAX_ATTEMPTS } from '../src/services/emailOutbox.js';
 
 // A12 on a real (owned, disposable) PostgreSQL. No real recipients: transports are in-memory fakes.
 test('A12 durable email outbox', { skip: process.env.RUN_MVC_DB_TESTS !== '1' }, async t => {
@@ -62,7 +62,8 @@ test('A12 durable email outbox', { skip: process.env.RUN_MVC_DB_TESTS !== '1' },
         const transport = fakeTransport();
         assert.deepEqual(await processOutbox(prisma, transport, { now: new Date(Date.now() + 1000) }), { claimed: 1, sent: 1, retried: 0, failed: 0 });
         assert.equal(transport.sent.length, 1);
-        assert.equal(transport.sent[0].messageId, `<outbox-${row.id}@callflow.local>`);
+        assert.equal(transport.sent[0].messageId, outboxMessageId(row.id));
+        assert.match(transport.sent[0].messageId, new RegExp(`^<outbox-${row.id}@[a-z0-9.-]+>$`));
         assert.equal(transport.sent[0].to, 'host-b@example.invalid');
         const done = await prisma.emailOutbox.findUniqueOrThrow({ where: { id: row.id } });
         assert.equal(done.status, 'SENT'); assert.ok(done.sentAt); assert.equal(done.attempts, 1);

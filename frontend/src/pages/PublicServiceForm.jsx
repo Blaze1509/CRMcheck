@@ -1,3 +1,4 @@
+import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -100,7 +101,7 @@ const PublicServiceForm = () => {
 
   if (isValidating) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand mx-auto mb-3"></div>
           <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Validating access link...</p>
@@ -111,7 +112,7 @@ const PublicServiceForm = () => {
 
   if (!isValidLink) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke p-8 max-w-md w-full text-center">
           <div className="w-14 h-14 bg-brand-light text-brand rounded-lg flex items-center justify-center mx-auto mb-4 border border-brand/20">
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -132,7 +133,7 @@ const PublicServiceForm = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke p-8 max-w-md w-full text-center animate-in fade-in duration-150">
           <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mx-auto mb-4 border border-emerald-200">
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -153,10 +154,7 @@ const PublicServiceForm = () => {
   }
 
   return (
-    <div className="crm-auth min-h-screen bg-canvas py-10 px-4">
-      <div className="max-w-2xl mx-auto">
-        {/* Brand Header */}
-        <div className="text-center mb-6">
+    <IntakeLayout brand={<div className="text-center mb-6">
           <div className="crm-panel inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-stroke text-brand text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-brand"></span>
             Since 2003 • 20+ Years of Trust
@@ -165,19 +163,13 @@ const PublicServiceForm = () => {
             DEEP <span className="text-brand">INFOTECH</span>
           </h2>
           <p className="text-xs font-medium text-gray-500 uppercase tracking-widest mt-0.5">Carry-In Service Registration</p>
-        </div>
-
-        <div className="crm-panel bg-white rounded-lg shadow-xl border border-stroke overflow-hidden">
-          <div className="bg-charcoal p-6 text-white border-b-4 border-brand">
+        </div>} intro={<div className="bg-charcoal p-6 text-white border-b-4 border-brand">
             <span className="text-[10px] font-bold text-brand uppercase tracking-widest block mb-1">Service Desk Intake</span>
             <h1 className="text-xl font-bold text-white">Register Carry-In Service</h1>
             <p className="text-xs text-gray-300 mt-1">
               Please fill out your device and contact details for prompt service processing and tracking.
             </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          </div>}><form onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-4"><fieldset className="crm-form-section"><legend><span>01</span>Contact details</legend><div className="crm-form-grid"><div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="field-publicserviceform-7681" className="block text-xs font-medium text-gray-600 mb-1.5">
                   Customer Name <span className="text-brand">*</span>
@@ -208,8 +200,7 @@ const PublicServiceForm = () => {
                 />
               </div>
             </div>
-
-            <div>
+<div>
               <label htmlFor="field-publicserviceform-9234" className="block text-xs font-medium text-gray-600 mb-1.5">
                 Email Address <span className="text-gray-400 font-normal text-xs lowercase">(optional)</span>
               </label>
@@ -221,9 +212,8 @@ const PublicServiceForm = () => {
                 className="w-full px-3.5 py-2.5 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all placeholder:text-gray-400"
                 placeholder="example@mail.com"
               />
-            </div>
-
-            <div>
+            </div></div></fieldset>
+<fieldset className="crm-form-section"><legend><span>02</span>Service details</legend><div className="crm-form-grid"><div>
               <label htmlFor="field-publicserviceform-9910" className="block text-xs font-medium text-gray-600 mb-1.5">
                 Address <span className="text-brand">*</span>
               </label>
@@ -237,8 +227,7 @@ const PublicServiceForm = () => {
                 placeholder="Residential or office address"
               />
             </div>
-
-            <div>
+<div>
               <label htmlFor="field-publicserviceform-10637" className="block text-xs font-medium text-gray-600 mb-1.5">
                 Service Category <span className="text-brand">*</span>
               </label>
@@ -257,8 +246,7 @@ const PublicServiceForm = () => {
                 ))}
               </select>
             </div>
-
-            <div>
+<div>
               <label htmlFor="field-publicserviceform-11529" className="block text-xs font-medium text-gray-600 mb-1.5">
                 Service Description & Symptoms
               </label>
@@ -270,9 +258,7 @@ const PublicServiceForm = () => {
                 className="w-full px-3.5 py-2.5 bg-white border border-stroke rounded-lg text-sm text-charcoal focus:bg-white focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all placeholder:text-gray-400"
                 placeholder="Describe the issues, symptoms, error messages, or parts required..."
               />
-            </div>
-
-            <div className="bg-brand-light/40 border border-brand/20 rounded-lg p-3.5">
+            </div></div></fieldset><div className="bg-brand-light/40 border border-brand/20 rounded-lg p-3.5">
               <div className="flex items-start gap-2.5">
                 <svg className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -285,8 +271,7 @@ const PublicServiceForm = () => {
                 </div>
               </div>
             </div>
-
-            <button
+<button
               type="submit"
               disabled={isSubmitting}
               className="w-full py-2.5 px-6 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-bold transition-all shadow-xs"
@@ -299,11 +284,7 @@ const PublicServiceForm = () => {
               ) : (
                 'Submit Service Request'
               )}
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
+            </button></form></IntakeLayout>
   );
 };
 

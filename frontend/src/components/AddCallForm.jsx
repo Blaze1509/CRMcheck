@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -163,8 +163,8 @@ const AddCallForm = ({ onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-stroke shadow-xl">
-        <div className="flex justify-between items-center mb-5 pb-3 border-b border-stroke">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-stroke shadow-xl">
+        <DialogHeader className="flex justify-between items-center mb-5 pb-3 border-b border-stroke">
           <div>
             <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2 py-0.5 rounded-md mb-1 border border-brand/20">
               New Ticket
@@ -179,10 +179,9 @@ const AddCallForm = ({ onClose }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </div>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
+        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body"><fieldset className="crm-form-section"><legend><span>01</span>Customer details</legend><div className="crm-form-grid"><div>
             <label htmlFor="field-addcallform-5912" className="block text-xs font-medium text-charcoal mb-1">
               Phone Number <span className="text-brand">*</span>
             </label>
@@ -200,8 +199,7 @@ const AddCallForm = ({ onClose }) => {
               </p>
             )}
           </div>
-
-          <div>
+<div>
             <label htmlFor="field-addcallform-6758" className="block text-xs font-medium text-charcoal mb-1">
               Customer Name <span className="text-brand">*</span>
             </label>
@@ -214,8 +212,7 @@ const AddCallForm = ({ onClose }) => {
               required
             />
           </div>
-
-          <div>
+<div>
             <label htmlFor="field-addcallform-7383" className="block text-xs font-medium text-charcoal mb-1">
               Email Address
             </label>
@@ -226,9 +223,8 @@ const AddCallForm = ({ onClose }) => {
               placeholder="customer@domain.com"
               className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
             />
-          </div>
-
-          <div>
+          </div></div></fieldset>
+<fieldset className="crm-form-section"><legend><span>02</span>Service request</legend><div className="crm-form-grid"><div>
             <label htmlFor="field-addcallform-7997" className="block text-xs font-medium text-charcoal mb-1">
               Address <span className="text-brand">*</span>
             </label>
@@ -241,8 +237,7 @@ const AddCallForm = ({ onClose }) => {
               required
             />
           </div>
-
-          <div>
+<div>
             <label htmlFor="field-addcallform-8652" className="block text-xs font-medium text-charcoal mb-1">
               Problem Category <span className="text-brand">*</span>
             </label>
@@ -258,8 +253,7 @@ const AddCallForm = ({ onClose }) => {
               ))}
             </select>
           </div>
-
-          <div>
+<div>
             <label htmlFor="field-addcallform-9445" className="block text-xs font-medium text-charcoal mb-1">
               Problem Description <span className="text-brand">*</span>
             </label>
@@ -271,9 +265,8 @@ const AddCallForm = ({ onClose }) => {
               rows="3"
               required
             />
-          </div>
-
-          {canAssign && (
+          </div></div></fieldset>
+{(canAssign || formData.assignedTo) && <fieldset className="crm-form-section"><legend><span>03</span>Assignment</legend><div className="crm-form-grid">{canAssign && (
             <div>
               <label htmlFor="field-addcallform-10123" className="block text-xs font-medium text-charcoal mb-1">
                 Assign To (Optional)
@@ -290,8 +283,7 @@ const AddCallForm = ({ onClose }) => {
               </select>
             </div>
           )}
-
-          {formData.assignedTo && (
+{formData.assignedTo && (
             <div>
               <label htmlFor="field-addcallform-11004" className="block text-xs font-medium text-charcoal mb-1">
                 Engineer Instructions
@@ -305,9 +297,7 @@ const AddCallForm = ({ onClose }) => {
                 readOnly={!canAssign}
               />
             </div>
-          )}
-
-          <div className="flex gap-2.5 pt-3 border-t border-stroke">
+          )}</div></fieldset>}</div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
             <button
               type="button"
               onClick={onClose}
@@ -323,8 +313,7 @@ const AddCallForm = ({ onClose }) => {
             >
               {isSubmitting ? 'Registering Call...' : 'Create Call Ticket'}
             </button>
-          </div>
-        </form>
+          </div></div></form>
         
         {/* Duplicate Detection Modal */}
         {showDuplicateModal && duplicateCall && (

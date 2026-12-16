@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 
+export function DialogHeader({ children, className = '', ...props }) {
+  return <header {...props} className={`crm-dialog-heading ${className}`}>{children}</header>;
+}
+
 /** Shared presentation for existing dialogs. Submission and dismissal stay with callers. */
 export default function Dialog({ children, onClose, className = '', ...props }) {
   const rootRef = useRef(null);

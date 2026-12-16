@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useClickOutside from '../hooks/useClickOutside';
 import { animateModalSpring } from '../utils/animations';
@@ -38,10 +38,10 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md border border-stroke shadow-xl">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md border border-stroke shadow-xl">
         {step === 1 ? (
           <>
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
+            <DialogHeader className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
               <div>
                 <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2 py-0.5 rounded-md mb-1 border border-brand/20">
                   Excel Reporting
@@ -56,7 +56,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-            </div>
+            </DialogHeader>
             
             <p className="text-xs text-charcoal-muted mb-3.5">Choose which dataset scope to generate into Excel:</p>
             
@@ -129,7 +129,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
           </>
         ) : (
           <>
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
+            <DialogHeader className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
               <div>
                 <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2 py-0.5 rounded-md mb-1 border border-brand/20">
                   Authorization
@@ -144,7 +144,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-            </div>
+            </DialogHeader>
 
             <p className="text-xs text-charcoal-muted mb-3.5">
               Enter your master security password to authorize downloading confidential data.

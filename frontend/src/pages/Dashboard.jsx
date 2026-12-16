@@ -1,3 +1,5 @@
+import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
@@ -13,7 +15,6 @@ import CallTable from '../components/CallTable';
 import ExportModal from '../components/ExportModal';
 import BulkDeleteModal from '../components/BulkDeleteModal';
 import ShareModal from '../components/ShareModal';
-import AnimatedCounter from '../components/AnimatedCounter';
 import { exportCallsToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import toast from 'react-hot-toast';
@@ -42,11 +43,11 @@ const Dashboard = () => {
     animatePageHeader(headerRef.current);
     animateStaggerCascade(statsRef.current, '> div');
   }, []);
-  
+
   const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
-  
+
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useCallStore.getState().attachView(), []);
   useRealtimeRefresh(() => Promise.all([refreshCalls(), fetchCategories({ force: true }), ...(['HOST', 'ADMIN'].includes(user?.role) ? [fetchUsers()] : [])]));
@@ -95,10 +96,10 @@ const Dashboard = () => {
   const loadMoreButton = calls.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
       <button type="button" onClick={() => fetchCallPage(pageQuery, { append: true })} disabled={loadingMore}
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
       </button>
-      <p className="text-[11px] text-[#666666]">Showing {calls.length} of {total}</p>
+      <p className="text-[11px] text-charcoal-muted">Showing {calls.length} of {total}</p>
     </div>
   );
 
@@ -115,7 +116,7 @@ const Dashboard = () => {
   };
 
   const handleSelectCall = (callId) => {
-    setSelectedCalls(prev => 
+    setSelectedCalls(prev =>
       prev.includes(callId) ? prev.filter(id => id !== callId) : [...prev, callId]
     );
   };
@@ -134,7 +135,7 @@ const Dashboard = () => {
   };
 
   const uniqueCategories = categories.map(c => c.name);
-  
+
   const uniqueUsers = callUsers;
   const getTotalCalls = () => counters.total;
   const getTodaysCalls = () => counters.today;
@@ -153,20 +154,20 @@ const Dashboard = () => {
         },
         body: JSON.stringify({ secretPassword: password })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok && data.success && data.hasAccess) {
         const allCalls = await fetchAllCalls();
         const dataToExport = exportType === 'filtered'
           ? allCalls.filter(call => callMatchesPage(call, { user, filter, searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
           : allCalls;
-        
+
         if (dataToExport.length === 0) {
           toast.error('No data to export');
           return;
         }
-        
+
         await exportCallsToExcel(dataToExport);
         toast.success(`Successfully exported ${dataToExport.length} calls to Excel`);
         setShowExportModal(false);
@@ -184,7 +185,7 @@ const Dashboard = () => {
   return (
     <div className="crm-page ">
       {/* Top Header & Action Controls */}
-      <div ref={headerRef} className="crm-page-header flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 pb-6 border-b border-gray-200">
+      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
@@ -192,14 +193,22 @@ const Dashboard = () => {
             </span>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            Call Management
+            Service calls
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Real-time dispatch, engineer tracking, and service lifecycle management.
+            Coordinate incoming calls, assign engineers and follow service work.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+
+      </PageHeader>
+
+      {/* Enterprise Stats Cards */}
+      <RecordOverview ref={statsRef} title="Service calls" total={getTotalCalls()} description="Registered across your current access scope" metrics={[{label:"Today's inflow",value:getTodaysCalls(),tone:'brand'},{label:'Pending / open',value:getPendingCalls(),tone:'warning'},{label:'Completed',value:getCompletedCalls(),tone:'teal'}]} />
+
+      {/* Filters Section */}
+      <section className="crm-record-workspace">
+<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           {user?.role === 'HOST' && selectedCalls.length > 0 && (
             <button
               onClick={() => setShowBulkDeleteModal(true)}
@@ -244,64 +253,116 @@ const Dashboard = () => {
             </svg>
             Add New Call
           </button>
-        </div>
-      </div>
-
-      {/* Enterprise Stats Cards */}
-      <div ref={statsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
-          <div className="crm-stat-card flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Calls</p>
-            <span className="w-2 h-2 rounded-full bg-gray-400"></span>
+        </div> </>} title="Service queue" total={total} loaded={calls.length} tabs={<> <div className="pt-3 border-t border-gray-100">
+          <div className="flex overflow-x-auto scrollbar-hide gap-1.5 py-1 bg-gray-100/70 p-1 rounded-lg border border-gray-200/60">
+            {getFilterOptions().map(f => {
+              const active = filter === f;
+              return (
+                <button aria-pressed={filter === f}
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
+                    active
+                      ? 'bg-white text-gray-900 shadow-xs border border-gray-200/80'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
+                  }`}
+                >
+                  {f.replace(/_/g, ' ')}
+                </button>
+              );
+            })}
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={getTotalCalls()} /></p>
-          <p className="text-[11px] text-gray-400 mt-1">Overall registered</p>
-        </div>
-
-        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs">
-          <div className="crm-stat-card flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Today's Inflow</p>
-            <span className="w-2 h-2 rounded-full bg-brand"></span>
+        </div> </>}>
+<div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="relative flex-1 min-w-[220px]">
+            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input aria-label="Search customer, phone, category, or notes..."
+              type="text"
+              placeholder="Search customer, phone, category, or notes..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 placeholder-gray-400"
+            />
+            {searchQuery && (
+              <button aria-label="Clear search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                &times;
+              </button>
+            )}
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-2"><AnimatedCounter value={getTodaysCalls()} /></p>
-          <p className="text-[11px] text-gray-400 mt-1">Logged today</p>
-        </div>
 
-        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-amber-500">
-          <div className="crm-stat-card flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wider text-amber-700">Pending / Open</p>
-            <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-          </div>
-          <p className="text-2xl font-bold text-amber-600 mt-2"><AnimatedCounter value={getPendingCalls()} /></p>
-          <p className="text-[11px] text-amber-600/70 mt-1">In-progress / queued</p>
-        </div>
+          <select aria-label="All Status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
+          >
+            <option value="ALL_STATUS">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="ASSIGNED">Assigned</option>
+            <option value="VISITED">Visited</option>
+            <option value="COMPLETED">Completed</option>
+          </select>
 
-        <div className="crm-stat-card crm-panel bg-white p-4 rounded-lg border border-gray-200 shadow-xs border-l-4 border-l-emerald-500">
-          <div className="crm-stat-card flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">Completed</p>
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-          </div>
-          <p className="text-2xl font-bold text-emerald-600 mt-2"><AnimatedCounter value={getCompletedCalls()} /></p>
-          <p className="text-[11px] text-emerald-600/70 mt-1">Resolved calls</p>
-        </div>
-      </div>
+          <select aria-label="All Categories"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[140px]"
+          >
+            <option value="ALL_CATEGORIES">All Categories</option>
+            {uniqueCategories.map((cat, index) => (
+              <option key={index} value={cat}>{cat}</option>
+            ))}
+          </select>
 
-      {/* Filters Section */}
-      <div className="crm-panel mb-6 bg-white p-5 rounded-lg shadow-xs border border-gray-200">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-            </svg>
-            Filter Records
-          </h2>
-          <span className="text-xs text-gray-500">
-            Total records: <strong className="text-gray-900 font-semibold">{total}</strong>
-          </span>
+          <select aria-label="All Users"
+            value={userFilterType}
+            onChange={(e) => {
+              setUserFilterType(e.target.value);
+              setSelectedUser('ALL');
+            }}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
+          >
+            <option value="ALL_USERS">All Users</option>
+            <option value="CREATED_BY">Created By</option>
+            <option value="ASSIGNED_BY">Assigned By</option>
+            <option value="COMPLETED_BY">Completed By</option>
+          </select>
+
+          {userFilterType !== 'ALL_USERS' && (
+            <select aria-label="All Users"
+              value={selectedUser}
+              onChange={(e) => setSelectedUser(e.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
+            >
+              <option value="ALL">All Users</option>
+              {uniqueUsers.map((user, index) => (
+                <option key={index} value={user}>{user}</option>
+              ))}
+            </select>
+          )}
+
+          {(searchQuery || statusFilter !== 'ALL_STATUS' || categoryFilter !== 'ALL_CATEGORIES' || userFilterType !== 'ALL_USERS') && (
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('ALL_STATUS');
+                setCategoryFilter('ALL_CATEGORIES');
+                setUserFilterType('ALL_USERS');
+                setSelectedUser('ALL');
+              }}
+              className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+            >
+              Reset
+            </button>
+          )}
         </div>
-        
-        {/* Date Filter */}
-        <div className="mb-4 pb-4 border-b border-gray-100">
+<FilterDetails active={Boolean(appliedDateFilter.type)} label="Date range"><div className="mb-4 pb-4 border-b border-gray-100">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[140px]">
               <label htmlFor="field-dashboard-18207" className="block text-[11px] font-medium text-gray-500 mb-1">
@@ -360,121 +421,8 @@ const Dashboard = () => {
               </button>
             )}
           </div>
-        </div>
-
-        {/* Search and Dropdowns */}
-        <div className="flex flex-wrap items-center gap-3 mb-4">
-          <div className="relative flex-1 min-w-[220px]">
-            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input aria-label="Search customer, phone, category, or notes..."
-              type="text"
-              placeholder="Search customer, phone, category, or notes..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 placeholder-gray-400"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                &times;
-              </button>
-            )}
-          </div>
-          
-          <select aria-label="All Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
-          >
-            <option value="ALL_STATUS">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="ASSIGNED">Assigned</option>
-            <option value="VISITED">Visited</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
-          
-          <select aria-label="All Categories"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[140px]"
-          >
-            <option value="ALL_CATEGORIES">All Categories</option>
-            {uniqueCategories.map((cat, index) => (
-              <option key={index} value={cat}>{cat}</option>
-            ))}
-          </select>
-          
-          <select aria-label="All Users"
-            value={userFilterType}
-            onChange={(e) => {
-              setUserFilterType(e.target.value);
-              setSelectedUser('ALL');
-            }}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
-          >
-            <option value="ALL_USERS">All Users</option>
-            <option value="CREATED_BY">Created By</option>
-            <option value="ASSIGNED_BY">Assigned By</option>
-            <option value="COMPLETED_BY">Completed By</option>
-          </select>
-          
-          {userFilterType !== 'ALL_USERS' && (
-            <select aria-label="All Users"
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 min-w-[120px]"
-            >
-              <option value="ALL">All Users</option>
-              {uniqueUsers.map((user, index) => (
-                <option key={index} value={user}>{user}</option>
-              ))}
-            </select>
-          )}
-          
-          {(searchQuery || statusFilter !== 'ALL_STATUS' || categoryFilter !== 'ALL_CATEGORIES' || userFilterType !== 'ALL_USERS') && (
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setStatusFilter('ALL_STATUS');
-                setCategoryFilter('ALL_CATEGORIES');
-                setUserFilterType('ALL_USERS');
-                setSelectedUser('ALL');
-              }}
-              className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs sm:text-sm font-medium transition-colors"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-
-        {/* Filter Segmented Control Tabs */}
-        <div className="pt-3 border-t border-gray-100">
-          <div className="flex overflow-x-auto scrollbar-hide gap-1.5 py-1 bg-gray-100/70 p-1 rounded-lg border border-gray-200/60">
-            {getFilterOptions().map(f => {
-              const active = filter === f;
-              return (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
-                    active
-                      ? 'bg-white text-gray-900 shadow-xs border border-gray-200/80'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
-                  }`}
-                >
-                  {f.replace(/_/g, ' ')}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+        </div></FilterDetails>
+</QueryToolbar>
 
       {/* Desktop Table View */}
       <ListRefreshStatus refreshing={callsLoading && calls.length > 0} failed={listFailed} onRetry={() => fetchCallPage(pageQuery)} />
@@ -557,9 +505,9 @@ const Dashboard = () => {
             </div>
           ) : (
             filteredCalls.map(call => (
-              <CallCard 
-                key={call.id} 
-                call={call} 
+              <CallCard
+                key={call.id}
+                call={call}
                 selectedCalls={selectedCalls}
                 onSelectCall={handleSelectCall}
                 showCheckboxes={user?.role === 'HOST'}
@@ -569,6 +517,7 @@ const Dashboard = () => {
         </div>
         {loadMoreButton}
       </div></ResponsiveView>
+</section>
 
       {showAddForm && <AddCallForm onClose={() => setShowAddForm(false)} />}
       {showShareModal && (

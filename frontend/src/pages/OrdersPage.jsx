@@ -1,3 +1,5 @@
+import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
 import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -15,7 +17,6 @@ import OrderEditModal from '../components/OrderEditModal';
 import OrderDetailModal from '../components/OrderDetailModal';
 import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
-import AnimatedCounter from '../components/AnimatedCounter';
 import { exportOrdersToExcel } from '../utils/excelExport';
 import { orderMatchesPage } from '../utils/orderFilters';
 import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
@@ -219,10 +220,10 @@ const OrdersPage = () => {
   const loadMoreButton = hasMore && (
     <div className="flex flex-col items-center gap-1 py-4">
       <button type="button" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
       </button>
-      <p className="text-[11px] text-[#666666]">Showing {orders.length} of {total}</p>
+      <p className="text-[11px] text-charcoal-muted">Showing {orders.length} of {total}</p>
     </div>
   );
 
@@ -235,7 +236,7 @@ const OrdersPage = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <div ref={headerRef} className="crm-page-header crm-panel flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
+      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-1 rounded-md mb-2">
             Operations &bull; Order Fulfillment
@@ -247,7 +248,15 @@ const OrdersPage = () => {
             Track customer purchase orders, manage billing, and update dispatch logistics.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+
+      </PageHeader>
+
+      {/* Stats */}
+      <RecordOverview ref={statsRef} title="Orders" total={stats.total} description="Order fulfillment across your current scope" distribution metrics={[{label:'Pending',value:stats.pending,tone:'brand'},{label:'On hold',value:stats.onHold,tone:'warning'},{label:'Billed',value:stats.billed,tone:'blue'},{label:'Transported',value:stats.completed,tone:'teal'},{label:'Cancelled',value:stats.cancelled,tone:'danger'}]} />
+
+      {/* Filters */}
+      <section className="crm-record-workspace">
+<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {user?.role === 'HOST' && (
             <button
               onClick={() => setShowExportModal(true)}
@@ -286,88 +295,12 @@ const OrdersPage = () => {
               Add Order
             </button>
           )}
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div ref={statsRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-charcoal"><AnimatedCounter value={stats.total} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Total</p>
-        </div>
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-brand"><AnimatedCounter value={stats.pending} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Pending</p>
-        </div>
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-amber-600"><AnimatedCounter value={stats.onHold} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">On Hold</p>
-        </div>
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-charcoal"><AnimatedCounter value={stats.billed} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Billed</p>
-        </div>
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-emerald-600"><AnimatedCounter value={stats.completed} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Transported</p>
-        </div>
-        <div className="crm-stat-card crm-panel bg-white border border-stroke rounded-lg p-3.5 text-center shadow-xs">
-          <p className="text-2xl font-extrabold text-red-600"><AnimatedCounter value={stats.cancelled} /></p>
-          <p className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mt-1">Cancelled</p>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-4 sm:p-5 mb-6 space-y-3.5">
-        {/* Search + Created By + Date Range */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-1">
-            <input aria-label="Search orders..."
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search orders..."
-              className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm bg-canvas focus:bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
-            />
-          </div>
-
-          {canSeeAll && (
-            <div>
-              <select aria-label="All Users"
-                value={createdByFilter}
-                onChange={e => setCreatedByFilter(e.target.value)}
-                className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-              >
-                <option value="ALL">All Users</option>
-                {uniqueCreators.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-          )}
-
-          <div className={`flex items-center gap-2 ${canSeeAll ? 'sm:col-span-2 lg:col-span-2' : 'sm:col-span-1 lg:col-span-3'}`}>
-            <input
-              type="date"
-              value={dateRange.startDate}
-              onChange={e => setDateRange(p => ({ ...p, startDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-            />
-            <span className="text-charcoal-muted text-xs font-medium">to</span>
-            <input
-              type="date"
-              value={dateRange.endDate}
-              onChange={e => setDateRange(p => ({ ...p, endDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-            />
-          </div>
-        </div>
-
-        {/* Status buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-canvas-alt">
+        </div> </>} title="Order register" total={total} loaded={orders.length} tabs={<> <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-canvas-alt">
           <span className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mr-1">Status:</span>
           {STATUS_BUTTONS.map(({ value, label }) => {
             const active = statusFilter === value;
             return (
-              <button
+              <button aria-pressed={statusFilter === value}
                 key={value}
                 onClick={() => setStatusFilter(value)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -385,8 +318,44 @@ const OrdersPage = () => {
               Reset Filters
             </button>
           )}
-        </div>
-      </div>
+        </div> </>}>
+<div className="crm-query-primary"><div className="lg:col-span-1">
+            <input aria-label="Search orders..."
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search orders..."
+              className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm bg-canvas focus:bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
+            />
+          </div>
+{canSeeAll && (
+            <div>
+              <select aria-label="All Users"
+                value={createdByFilter}
+                onChange={e => setCreatedByFilter(e.target.value)}
+                className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
+              >
+                <option value="ALL">All Users</option>
+                {uniqueCreators.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          )}</div>
+<FilterDetails active={Boolean(dateRange.startDate || dateRange.endDate)} label="Date range"><div className={`flex items-center gap-2 ${canSeeAll ? 'sm:col-span-2 lg:col-span-2' : 'sm:col-span-1 lg:col-span-3'}`}>
+            <input aria-label="Start date"
+              type="date"
+              value={dateRange.startDate}
+              onChange={e => setDateRange(p => ({ ...p, startDate: e.target.value }))}
+              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
+            />
+            <span className="text-charcoal-muted text-xs font-medium">to</span>
+            <input aria-label="End date"
+              type="date"
+              value={dateRange.endDate}
+              onChange={e => setDateRange(p => ({ ...p, endDate: e.target.value }))}
+              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
+            />
+          </div></FilterDetails>
+</QueryToolbar>
 
       {/* Desktop Table */}
       <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
@@ -403,35 +372,8 @@ const OrdersPage = () => {
         ) : (
           <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="crm-table min-w-full divide-y divide-stroke">
-                <thead className="bg-canvas-alt">
-                  <tr>
-                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold w-10 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "firm" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('firm')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Firm {getSortIcon('firm')}</div>
-                    </th>
-                    {user?.role === 'HOST' && (
-                      <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Brand</th>
-                    )}
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "remark" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('remark')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Order Remark {getSortIcon('remark')}</div>
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "calledBy" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('calledBy')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Called By {getSortIcon('calledBy')}</div>
-                    </th>
-                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Dispatch From</th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "status" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('status')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Status {getSortIcon('status')}</div>
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "createdBy" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('createdBy')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Created By {getSortIcon('createdBy')}</div>
-                    </th>
-                    <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortConfig.key === "date" && sortConfig.direction ? (sortConfig.direction === "asc" ? "ascending" : "descending") : "none"} scope="col" onClick={() => handleSort('date')} className="px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">
-                      <div className="flex items-center gap-1">Created At {getSortIcon('date')}</div>
-                    </th>
-                    <th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th>
-                  </tr>
-                </thead>
+              <table className="crm-table crm-table--grouped min-w-full divide-y divide-stroke">
+                <thead><tr><th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold w-10 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th><th scope="col" aria-sort={["firm"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>{user?.role === 'HOST' ? 'Firm & brand' : 'Firm'}</span><div><button type="button" className="crm-column-sort" aria-label="Sort by firm" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('firm')}>Firm {getSortIcon('firm')}</button></div></div></th><th scope="col" aria-sort={["remark"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Order details</span><div><button type="button" className="crm-column-sort" aria-label="Sort by order remark" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('remark')}>Order Remark {getSortIcon('remark')}</button></div></div></th><th scope="col" aria-sort={["calledBy"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Caller & dispatch</span><div><button type="button" className="crm-column-sort" aria-label="Sort by called by" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('calledBy')}>Called By {getSortIcon('calledBy')}</button></div></div></th><th scope="col" aria-sort={["status"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Status</span><div><button type="button" className="crm-column-sort" aria-label="Sort by status" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('status')}>Status {getSortIcon('status')}</button></div></div></th><th scope="col" aria-sort={["createdBy","date"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Ownership & schedule</span><div><button type="button" className="crm-column-sort" aria-label="Sort by created by" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('createdBy')}>Created By {getSortIcon('createdBy')}</button><button type="button" className="crm-column-sort" aria-label="Sort by created at" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('date')}>Created At {getSortIcon('date')}</button></div></div></th><th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th></tr></thead>
                 <tbody ref={tbodyRef} className="bg-white divide-y divide-canvas-alt">
                   {sortedOrders.map((order, index) => {
                     return (
@@ -439,22 +381,16 @@ const OrdersPage = () => {
                       <tr
                       className={`cursor-pointer hover:bg-canvas transition-colors align-top ${order.status === 'CANCELLED' ? 'opacity-70 bg-gray-50/50' : ''}`}
                       onClick={() => openDetail(order)}
-                    >
-                        <td className="px-3.5 py-2.5 text-xs font-medium text-gray-500">{index + 1}</td>
-                        <td className="px-3.5 py-2.5">
+                    ><td className="px-3.5 py-2.5 text-xs font-medium text-gray-500">{index + 1}</td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                           <p className={`font-semibold text-xs sm:text-sm text-charcoal ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
                           <p className="text-xs text-charcoal-muted mt-0.5">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
-                        </td>
-                        {user?.role === 'HOST' && (
-                          <td className="px-3.5 py-2.5 text-xs font-semibold text-brand whitespace-nowrap">
+                        </div>{user?.role === 'HOST' && (
+                          <div className="crm-cell-section" >
                             {order.brandName || '—'}
-                          </td>
-                        )}
-                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal max-w-[200px]">
+                          </div>
+                        )}</td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                           <RemarkSummary remark={order.orderRemark} />
-                        </td>
-                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal-muted whitespace-nowrap">{order.calledBy || '—'}</td>
-                        <td className="px-3.5 py-2.5">
+                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >{order.calledBy || '—'}</div><div className="crm-cell-section" >
                           {order.dispatchFrom ? (
                             <div className="flex flex-wrap gap-1">
                               {order.dispatchFrom.split(',').map(loc => (
@@ -464,8 +400,7 @@ const OrdersPage = () => {
                               ))}
                             </div>
                           ) : <span className="text-gray-400 text-xs">—</span>}
-                        </td>
-                        <td className="px-3.5 py-2.5">
+                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
                             order.status === 'PENDING' ? 'bg-gray-100 text-gray-700 border-gray-200' :
                             order.status === 'ON_HOLD' ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -475,12 +410,9 @@ const OrdersPage = () => {
                           }`}>
                             {STATUS_LABEL[order.status] || order.status.replace('_', ' ')}
                           </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-xs sm:text-sm text-charcoal-muted whitespace-nowrap">{order.createdBy}</td>
-                        <td className="px-3.5 py-2.5 text-xs text-charcoal-muted whitespace-nowrap">
+                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >{order.createdBy}</div><div className="crm-cell-section" >
                           <div>{formatDate(order.createdAt)}</div>
-                        </td>
-                        <td className="px-3.5 py-2.5">
+                        </div></td><td className="px-3.5 py-2.5">
                           <ActionButtons
                             order={order}
                             canAction={canAction}
@@ -494,8 +426,7 @@ const OrdersPage = () => {
                             isHost={user?.role === 'HOST'}
                             isReadOnly={isReadOnly}
                           />
-                        </td>
-                      </tr>
+                        </td></tr>
                     </React.Fragment>
                     );
                   })}
@@ -572,6 +503,7 @@ const OrdersPage = () => {
           )).concat(loadMoreButton ? [<div key="load-more">{loadMoreButton}</div>] : [])
         )}
       </div></ResponsiveView>
+</section>
 
       {confirmCancel && (
         <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">

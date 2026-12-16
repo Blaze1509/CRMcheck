@@ -66,6 +66,7 @@ const CityAreaSelector = ({
       setShowCityDropdown(false);
     } else {
       onCityChange(city);
+      requestAnimationFrame(() => cityDropdownRef.current?.querySelector('[aria-label="Clear city"]')?.focus());
       setShowCityDropdown(false);
       setCitySearch('');
     }
@@ -81,6 +82,7 @@ const CityAreaSelector = ({
       setShowAreaDropdown(false);
     } else {
       onAreaChange(area);
+      requestAnimationFrame(() => areaDropdownRef.current?.querySelector('[aria-label="Clear area"]')?.focus());
       setShowAreaDropdown(false);
       setAreaSearch('');
     }
@@ -133,7 +135,7 @@ const CityAreaSelector = ({
           {selectedCity ? (
             <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
               <span className="font-bold text-charcoal">{selectedCity.name}</span>
-              <button
+              <button aria-label="Clear city"
                 type="button"
                 onClick={() => onCityChange(null)}
                 disabled={disabled}
@@ -160,24 +162,24 @@ const CityAreaSelector = ({
           )}
           {showCityDropdown && !disabled && !selectedCity && (
             <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
-              <div 
+              <button type="button"
                 onClick={() => handleCitySelect('ADD_NEW')}
-                className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
+                className="block w-full text-left sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
               >
                 + Add New City
-              </div>
+              </button>
               <div className="overflow-y-auto max-h-52">
                 {loading ? (
                   <div className="px-3.5 py-2.5 text-gray-400 text-xs">Loading...</div>
                 ) : filteredCities.length > 0 ? (
                   filteredCities.map((city) => (
-                    <div
+                    <button type="button"
                       key={city.id}
                       onClick={() => handleCitySelect(city)}
-                      className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
+                      className="block w-full text-left px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                     >
                       {city.name}
-                    </div>
+                    </button>
                   ))
                 ) : (
                   <div className="px-3.5 py-2.5 text-gray-400 text-xs">No cities found</div>
@@ -197,7 +199,7 @@ const CityAreaSelector = ({
           {selectedArea ? (
             <div className="w-full px-3.5 py-2.5 border border-brand/30 rounded-lg bg-brand-light/20 flex items-center justify-between text-sm">
               <span className="font-bold text-charcoal">{selectedArea.name}</span>
-              <button
+              <button aria-label="Clear area"
                 type="button"
                 onClick={() => onAreaChange(null)}
                 disabled={disabled}
@@ -207,7 +209,7 @@ const CityAreaSelector = ({
               </button>
             </div>
           ) : (
-            <input
+            <input aria-label="Area"
               type="text"
               value={areaSearch}
               onChange={(e) => {
@@ -224,24 +226,24 @@ const CityAreaSelector = ({
           )}
           {showAreaDropdown && !disabled && selectedCity && !selectedArea && (
             <div className="crm-panel absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-hidden">
-              <div 
+              <button type="button"
                 onClick={() => handleAreaSelect('ADD_NEW')}
-                className="sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
+                className="block w-full text-left sticky top-0 px-3.5 py-2.5 bg-brand-light/50 hover:bg-brand-light cursor-pointer font-bold text-xs uppercase tracking-wider text-brand border-b border-brand/20 z-10 transition-colors"
               >
                 + Add New Area
-              </div>
+              </button>
               <div className="overflow-y-auto max-h-52">
                 {loading ? (
                   <div className="px-3.5 py-2.5 text-gray-400 text-xs">Loading...</div>
                 ) : filteredAreas.length > 0 ? (
                   filteredAreas.map((area) => (
-                    <div
+                    <button type="button"
                       key={area.id}
                       onClick={() => handleAreaSelect(area)}
-                      className="px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
+                      className="block w-full text-left px-3.5 py-2 hover:bg-brand-light/20 cursor-pointer text-sm font-medium text-charcoal transition-colors"
                     >
                       {area.name}
-                    </div>
+                    </button>
                   ))
                 ) : (
                   <div className="px-3.5 py-2.5 text-gray-400 text-xs">No areas found</div>

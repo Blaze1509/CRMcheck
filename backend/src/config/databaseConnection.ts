@@ -9,8 +9,10 @@ export function isTransientDatabaseConnectionError(error: unknown): boolean {
 export function databaseConnectionUrl(raw: string): string {
     let url: URL;
     try { url = new URL(raw); } catch { throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL'); }
-    if (url.hostname.endsWith('.neon.tech') && !url.searchParams.has('connect_timeout')) {
-        url.searchParams.set('connect_timeout', '20');
+    if (url.hostname.endsWith('.neon.tech')) {
+        for (const [key, value] of Object.entries({ connect_timeout: '20', connection_limit: '5', pool_timeout: '20' })) {
+            if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+        }
     }
     return url.toString();
 }

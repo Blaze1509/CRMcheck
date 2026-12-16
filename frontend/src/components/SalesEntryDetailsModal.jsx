@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -75,21 +75,21 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-panel bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
-        <div className="flex justify-between items-start pb-4 mb-4 border-b border-stroke">
+      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
+        <DialogHeader className="flex justify-between items-start pb-4 mb-4 border-b border-stroke">
           <div>
             <span className="inline-block text-brand text-[10px] font-bold uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
               CLIENT DOSSIER
             </span>
             <h2 className="text-xl font-bold text-charcoal">{entry.firmName}</h2>
           </div>
-          <button 
+          <button aria-label="Close dialog"
             onClick={onClose} 
             className="w-8 h-8 rounded-lg bg-white text-gray-500 hover:text-charcoal hover:bg-gray-100 flex items-center justify-center text-sm transition-colors border border-gray-200"
           >
             ✕
           </button>
-        </div>
+        </DialogHeader>
 
         {loading ? (
           <div className="text-center py-12">
@@ -204,7 +204,7 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
                   ))}
                   {details.nextLogCursor && (
                     <button type="button" disabled={loadingOlder} onClick={loadOlderLogs}
-                      className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-[#E0E2E5] bg-white text-[#2C2C2C] hover:bg-[#F0F2F5] disabled:opacity-60">
+                      className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
                       {loadingOlder ? 'Loading…' : 'Load older activity'}
                     </button>
                   )}

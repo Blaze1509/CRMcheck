@@ -1,4 +1,4 @@
-import Dialog from './Dialog';
+import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useMemo } from 'react';
 
 const SalesEntrySelectionModal = ({ 
@@ -74,10 +74,10 @@ const SalesEntrySelectionModal = ({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="crm-panel bg-white rounded-lg shadow-2xl p-5 sm:p-6 w-full max-w-4xl max-h-[90vh] flex flex-col border border-stroke"
+        className="crm-dialog-surface crm-panel bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-stroke"
       >
         {/* Modal Header */}
-        <div className="flex justify-between items-start pb-4 border-b border-stroke">
+        <DialogHeader className="flex justify-between items-start pb-4 border-b border-stroke">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-block text-brand text-[10px] font-bold uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md mb-1 border border-brand/20">
@@ -101,14 +101,14 @@ const SalesEntrySelectionModal = ({
               )}
             </div>
           </div>
-          <button 
+          <button aria-label="Close dialog"
             onClick={onClose} 
             disabled={isAddingBatch}
             className="w-8 h-8 rounded-lg bg-white text-gray-500 hover:text-charcoal hover:bg-gray-100 flex items-center justify-center text-sm transition-colors border border-gray-200"
           >
             ✕
           </button>
-        </div>
+        </DialogHeader>
 
         {/* Toolbar */}
         <div className="my-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

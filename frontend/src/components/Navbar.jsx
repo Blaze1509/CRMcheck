@@ -37,13 +37,18 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
   const menuRef = useRef(null);
   const active = (path) => path === '/' ? pathname === '/' : pathname.startsWith(path);
   const items = [
-    ...(!HIDE_MAIN_DASHBOARD.includes(user?.role) ? [{ to: '/', label: 'Dashboard', icon: 'dashboard' }, { to: '/carry-in-service', label: 'Carry In Service', icon: 'service' }] : []),
-    ...(['HOST', 'ADMIN'].includes(user?.role) ? [{ to: '/dc', label: 'DC', icon: 'dc' }] : []),
-    ...(user?.role === 'HOST' ? [{ to: '/users', label: 'Role Management', icon: 'users' }, { to: '/customers', label: 'Customers', icon: 'customers' }, { to: '/analytics', label: 'Engineer Analytics', icon: 'analytics' }] : []),
-    ...(SALES_DASHBOARD_ROLES.includes(user?.role) ? [{ to: '/sales-dashboard', label: 'Sales Dashboard', icon: 'sales' }] : []),
+    ...(!HIDE_MAIN_DASHBOARD.includes(user?.role) ? [{ to: '/', label: 'Service calls', icon: 'dashboard' }, { to: '/carry-in-service', label: 'Workshop', icon: 'service' }] : []),
+    ...(['HOST', 'ADMIN'].includes(user?.role) ? [{ to: '/dc', label: 'Challans', icon: 'dc' }] : []),
+    ...(user?.role === 'HOST' ? [{ to: '/users', label: 'Team & access', icon: 'users' }, { to: '/customers', label: 'Customers', icon: 'customers' }, { to: '/analytics', label: 'Engineer performance', icon: 'analytics' }] : []),
+    ...(SALES_DASHBOARD_ROLES.includes(user?.role) ? [{ to: '/sales-dashboard', label: 'Sales activity', icon: 'sales' }] : []),
     ...(ORDERS_ROLES.includes(user?.role) ? [{ to: '/orders', label: 'Orders', icon: 'orders' }] : []),
   ];
   const settings = [{ to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const navigationGroups = [
+    { label: 'SERVICE OPERATIONS', paths: ['/', '/carry-in-service', '/dc'] },
+    { label: 'CUSTOMERS & SALES', paths: ['/customers', '/sales-dashboard', '/orders'] },
+    { label: 'ADMINISTRATION', paths: ['/users', '/analytics'] },
+  ];
   const title = [...items, ...settings, { to: '/profile', label: 'My Profile' }].find(item => item.to === pathname)?.label || 'CallFlow';
 
   useEffect(() => {
@@ -84,9 +89,14 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
         <span className="crm-brand-copy"><strong>CallFlow</strong><small>Deep Infotech</small></span>
       </Link>
       <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
-      <div className="crm-nav-section crm-nav-label">WORKSPACE</div>
       <nav className="crm-navigation" aria-label="Workspace">
-        {items.map(navLink)}
+        {navigationGroups.map(group => {
+          const destinations = group.paths.flatMap(path => items.filter(item => item.to === path));
+          return destinations.length > 0 && <div key={group.label} className="crm-navigation-group">
+            <div className="crm-nav-section crm-nav-label">{group.label}</div>
+            {destinations.map(navLink)}
+          </div>;
+        })}
         {user?.role === 'HOST' && <div className="crm-settings-group">
           <button className={`crm-nav-link ${active('/settings') ? 'is-active' : ''}`} onClick={() => setSettingsOpen(!settingsOpen)} aria-expanded={settingsOpen} aria-controls="settings-navigation" title={collapsed ? 'Settings' : undefined}>
             <Icon name="settings" /><span className="crm-nav-label">Settings</span><Icon name="chevron" className={`crm-nav-chevron ${settingsOpen ? 'is-expanded' : ''}`} />
@@ -96,12 +106,12 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
       </nav>
       <div className="crm-sidebar-bottom">
         {navLink({ to: '/profile', label: 'My Profile', icon: 'customers' })}
-        <button className="crm-nav-link crm-collapse-toggle" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="collapse" /><span className="crm-nav-label">Collapse sidebar</span></button>
-        <div className="crm-sidebar-note crm-nav-label"><strong>CallFlow Enterprise</strong><span>Since 2003 · 20+ Years of Trust</span><span>Unjha · Mehsana · Ahmedabad, Gujarat</span><span>Authorized Dell &amp; HP Dealer</span></div>
+        <details className="crm-sidebar-note crm-nav-label"><summary>Deep Infotech details</summary><strong>CallFlow Enterprise</strong><span>Since 2003 · 20+ Years of Trust</span><span>Unjha · Mehsana · Ahmedabad, Gujarat</span><span>Authorized Dell &amp; HP Dealer</span></details>
       </div>
     </aside>
     <header className="crm-topbar">
       <div className="crm-topbar-left">
+        <button className="crm-collapse-toggle crm-icon-button" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="collapse" /></button>
         <button ref={menuRef} className="crm-menu-toggle crm-icon-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="app-navigation"><Icon name="menu" /></button>
         <span className="crm-breadcrumb">Workspace<Icon name="chevron" /><strong>{title}</strong></span>
       </div>

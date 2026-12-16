@@ -1,6 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { Transporter } from 'nodemailer';
-import { deletionMail, serviceDeletionMail } from '../integrations/email.js';
+import { deletionMail, messageIdDomain, serviceDeletionMail, type MailTransport } from '../integrations/email.js';
 
 /**
  * A12: durable notification email outbox (enabled with EMAIL_OUTBOX=1; off by default, keeping the immediate send).
@@ -10,7 +9,7 @@ import { deletionMail, serviceDeletionMail } from '../integrations/email.js';
  * workers never send the same row concurrently. Retries are bounded (exponential backoff, then FAILED with the
  * error kept). Delivery is AT-LEAST-ONCE, not exactly-once: if a worker stops after the mail server accepted a
  * message but before the row is marked SENT, the lease expires and the message is sent again. Each message carries
- * a stable Message-ID (<outbox-<id>@callflow.local>) so mail clients may collapse such a duplicate. The business
+ * a stable Message-ID (<outbox-<id>@sender-domain>, see outboxMessageId) so mail clients may collapse such a duplicate. The business
  * change itself is never repeated.
  */
 export const outboxEnabled = () => process.env.EMAIL_OUTBOX === '1';
@@ -25,18 +24,21 @@ export function enqueueEmail(prisma: Pick<PrismaClient, 'emailOutbox'>, kind: Ou
     return prisma.emailOutbox.create({ data: { kind, payload } });
 }
 
+/** Stable per row, on the sender's own domain (callflow.local when no sender address is configured). */
+export const outboxMessageId = (id: number) => `<outbox-${id}@${messageIdDomain()}>`;
+
 export function buildOutboxMail(id: number, kind: string, payload: DeletionPayload) {
     const at = new Date(payload.deletedAt);
     const mail = kind === 'CALLS_BULK_DELETED' ? deletionMail(payload.to, payload.deletedBy, at, payload.count)
         : kind === 'SERVICES_BULK_DELETED' ? serviceDeletionMail(payload.to, payload.deletedBy, at, payload.count)
             : null;
     if (!mail) throw new Error(`Unknown outbox kind ${kind}`);
-    return { ...mail, messageId: `<outbox-${id}@callflow.local>` };
+    return { ...mail, messageId: outboxMessageId(id) };
 }
 
 export const retryDelayMs = (attempts: number) => Math.min(60 * 60 * 1000, 30_000 * 2 ** Math.max(0, attempts - 1));
 
-export async function processOutbox(prisma: PrismaClient, transporter: Pick<Transporter, 'sendMail'>, options: { now?: Date; batch?: number; maxAttempts?: number; leaseMs?: number } = {}) {
+export async function processOutbox(prisma: PrismaClient, transporter: MailTransport, options: { now?: Date; batch?: number; maxAttempts?: number; leaseMs?: number } = {}) {
     const now = options.now ?? new Date();
     const maxAttempts = options.maxAttempts ?? OUTBOX_MAX_ATTEMPTS;
     const leaseMs = options.leaseMs ?? OUTBOX_LEASE_MS;

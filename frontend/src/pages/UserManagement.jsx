@@ -1,4 +1,6 @@
-import Dialog from '../components/Dialog';
+import { TeamSummary } from '../components/RecordWorkspace';
+import { PageHeader } from '../components/WorkspaceUI';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -455,8 +457,8 @@ const UserManagement = () => {
                     setShowSecretModal(false);
                     navigate('/forgot-password');
                   }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <div ref={secretModalRef} className="crm-panel bg-white rounded-lg p-6 sm:p-8 w-full max-w-md shadow-lg border border-stroke">
-              <div className="text-center mb-6">
+            <div ref={secretModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+              <DialogHeader className="text-center mb-6">
                 <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
                   SECURITY GATE
                 </span>
@@ -464,7 +466,7 @@ const UserManagement = () => {
                 <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
                   Enter your HOST secret password to unlock staff administration
                 </p>
-              </div>
+              </DialogHeader>
 
               {/* Lockout Active Banner */}
               {secretLockoutSeconds > 0 && (
@@ -565,7 +567,7 @@ const UserManagement = () => {
                 >
                   Cancel
                 </button>
-                <button aria-label="Close dialog"
+                <button aria-label={secretLockoutSeconds > 0 ? "View countdown" : "Retry"}
                   onClick={() => {
                     setShowInitialWrongPassword(false);
                     setShowSecretModal(true);
@@ -593,7 +595,7 @@ const UserManagement = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <div className="crm-page-header crm-panel flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 sm:p-6 rounded-lg border border-stroke shadow-xs">
+      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
             TEAM & ACCESS CONTROL
@@ -623,10 +625,10 @@ const UserManagement = () => {
             Add Staff Member
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Users Table - Desktop */}
-      <div className="crm-panel hidden md:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
+      <section className="crm-record-workspace"><TeamSummary users={users} /><div className="crm-panel hidden md:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="overflow-x-auto">
           <table className="crm-table min-w-full divide-y divide-stroke">
             <thead className="bg-canvas-alt">
@@ -750,7 +752,7 @@ const UserManagement = () => {
             </div>
           </div>
         ))}
-      </div>
+      </div></section>
 
       {/* Add User Modal */}
       {showAddForm && (
@@ -758,10 +760,10 @@ const UserManagement = () => {
                   setShowAddForm(false);
                   setIsCreating(false);
                 }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={addModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+          <div ref={addModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Add New Staff Member</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowAddForm(false);
                   setIsCreating(false);
@@ -770,9 +772,9 @@ const UserManagement = () => {
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-usermanagement-35327" className="block text-xs font-medium text-charcoal mb-1">Username <span className="text-brand">*</span></label>
                 <input id="field-usermanagement-35327"
@@ -868,7 +870,7 @@ const UserManagement = () => {
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -890,8 +892,7 @@ const UserManagement = () => {
                 >
                   {isCreating ? 'Processing...' : 'Create Account'}
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -902,10 +903,10 @@ const UserManagement = () => {
                   setShowEditForm(false);
                   setIsEditing(false);
                 }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={editModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+          <div ref={editModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-lg shadow-lg border border-stroke max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Edit Staff Member</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowEditForm(false);
                   setIsEditing(false);
@@ -914,9 +915,9 @@ const UserManagement = () => {
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
 
-            <form onSubmit={handleEditSubmit} className="space-y-3.5">
+            <form onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-usermanagement-43333" className="block text-xs font-medium text-charcoal mb-1">Username</label>
                 <input id="field-usermanagement-43333"
@@ -1011,7 +1012,7 @@ const UserManagement = () => {
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-3 border-t border-stroke">
+              </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button
                   type="button"
                   onClick={() => {
@@ -1033,8 +1034,7 @@ const UserManagement = () => {
                 >
                   {isEditing ? 'Updating...' : 'Update Details'}
                 </button>
-              </div>
-            </form>
+              </div></div></form>
           </div>
         </Dialog>
       )}
@@ -1050,10 +1050,10 @@ const UserManagement = () => {
                   setIsDeleting({});
                   setIsConfirming(false);
                 }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div ref={actionSecretModalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
+          <div ref={actionSecretModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
+            <DialogHeader className="flex items-center justify-between pb-3 mb-3 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Security Confirmation</h2>
-              <button
+              <button aria-label="Close dialog"
                 onClick={() => {
                   setShowActionSecretModal(false);
                   setActionSecretPassword('');
@@ -1067,7 +1067,7 @@ const UserManagement = () => {
               >
                 ✕
               </button>
-            </div>
+            </DialogHeader>
             <p className="text-xs sm:text-sm text-charcoal-muted mb-4">
               Enter your HOST secret password to execute this user action:
             </p>

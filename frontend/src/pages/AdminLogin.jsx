@@ -1,4 +1,5 @@
-import Dialog from '../components/Dialog';
+import { AuthLayout } from '../components/WorkspaceUI';
+import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
@@ -176,7 +177,7 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="crm-auth flex items-center justify-center min-h-screen bg-canvas p-4">
+    <AuthLayout>
       <div className="crm-panel w-full max-w-md p-8 bg-white rounded-lg shadow-xs border border-stroke">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-charcoal text-white rounded-lg flex items-center justify-center text-xl font-extrabold mx-auto mb-3 shadow-xs">
@@ -239,8 +240,8 @@ const AdminLogin = () => {
                   resetForgotForm();
                   setForgotStep('secret');
                 }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div className="crm-panel bg-white rounded-lg p-6 sm:p-7 w-full max-w-md shadow-xl border border-stroke">
-            <div className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
+          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-xl border border-stroke">
+            <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
               <h2 className="text-base font-bold text-charcoal">Recover Admin Credentials</h2>
               <button aria-label="Close dialog"
                 onClick={() => {
@@ -254,7 +255,7 @@ const AdminLogin = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-            </div>
+            </DialogHeader>
 
             {forgotStep === 'secret' && (
               <div className="space-y-4">
@@ -396,7 +397,7 @@ const AdminLogin = () => {
           </div>
         </Dialog>
       )}
-    </div>
+    </AuthLayout>
   );
 };
 

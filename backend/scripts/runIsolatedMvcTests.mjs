@@ -87,6 +87,10 @@ try {
         const sizes = (process.argv[process.argv.indexOf('--scale') + 1] || '100,1000,5000').split(',').map(Number).filter(Boolean);
         await benchmarkScale({ backend, root, databaseUrl, env, runId, distDirectory, sizes, label: process.env.MVC_SCALE_LABEL || 'scale' });
     }
+    if (process.argv.includes('--load')) {
+        const { benchmarkLoad } = await import('./benchmarkLoad.mjs');
+        await benchmarkLoad({ backend, root, databaseUrl, env, runId, distDirectory, rows: Number(process.env.MVC_LOAD_ROWS || 5000), seconds: Number(process.env.MVC_LOAD_SECONDS || 8) });
+    }
     // Additional opt-in DB suites (comma-separated test files) run against the same owned cluster.
     for (const extra of (process.env.MVC_EXTRA_DB_TESTS || '').split(',').filter(Boolean)) {
         await execute(process.execPath, ['--import', 'tsx', '--test', extra], env);

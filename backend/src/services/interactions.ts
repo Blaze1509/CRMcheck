@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { serializable } from '../repositories/transaction.js';
+import { customerWriteTransaction } from '../repositories/transaction.js';
+export { isRetryableTransactionError } from '../repositories/transaction.js';
 export async function createCallWithCustomer(prisma: PrismaClient, data: Omit<Prisma.CallUncheckedCreateInput, 'customerId'>) {
-    return serializable(prisma, tx => createCallInTransaction(tx, data));
+    return customerWriteTransaction(prisma, tx => createCallInTransaction(tx, data));
 }
 /** Same work inside a caller's transaction (A28: share-link consumption joins it). */
 export async function createCallInTransaction(tx: Prisma.TransactionClient, data: Omit<Prisma.CallUncheckedCreateInput, 'customerId'>) {
@@ -19,7 +20,7 @@ export async function createCallInTransaction(tx: Prisma.TransactionClient, data
     }
 }
 export async function createServiceWithCustomer(prisma: PrismaClient, data: Omit<Prisma.CarryInServiceUncheckedCreateInput, 'customerId'>) {
-    return serializable(prisma, tx => createServiceInTransaction(tx, data));
+    return customerWriteTransaction(prisma, tx => createServiceInTransaction(tx, data));
 }
 /** Same work inside a caller's transaction (A28). */
 export async function createServiceInTransaction(tx: Prisma.TransactionClient, data: Omit<Prisma.CarryInServiceUncheckedCreateInput, 'customerId'>) {

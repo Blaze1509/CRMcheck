@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCarryInService } from '../services/carryIn.service.js';
-import { createServiceWithCustomer } from '../services/interactions.js';
+import { createServiceWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
 import { listServices, parseServiceListQuery } from '../services/serviceList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
@@ -58,6 +58,7 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
                 emitToAll('service_created', service);
                 res.status(201).json(service);
             } catch (err: any) {
+                if (isRetryableTransactionError(err)) return res.set('Retry-After', '1').status(503).json({ error: 'This customer is being updated by another request. Please try again.', retryable: true });
                 res.status(500).json({ error: String(err) });
             }
         },

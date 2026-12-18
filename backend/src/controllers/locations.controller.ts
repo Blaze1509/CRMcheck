@@ -1,12 +1,14 @@
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import type { ControllerDependencies } from '../types/dependencies.js';
+import { createLocationsService } from '../services/locations.service.js';
 
 
 
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
 export function createLocationsController(dependencies: Pick<ControllerDependencies, 'prisma' | 'capitalize' | 'emitToAll'>) {
     const { prisma, capitalize, emitToAll } = dependencies;
+    const locations = createLocationsService(prisma);
     return {
         /** API-103: GET /locations; original index.ts:4014. */
         getLocations: async (_req: Request, res: Response) => {
@@ -75,34 +77,14 @@ export function createLocationsController(dependencies: Pick<ControllerDependenc
                 if (!dbUser || !await bcrypt.compare(sp, dbUser.secretPassword)) {
                     return res.status(401).json({ error: 'Invalid secret password' });
                 }
-                const location = await prisma.location.findUnique({ where: { id: locationId } });
-                if (!location) return res.status(404).json({ error: 'Location not found' });
-                const updated = await prisma.location.update({ where: { id: locationId }, data: { isActive: false } });
-
-                // Remove this location from all orders' dispatchFrom
-                const ordersWithLocation = await prisma.order.findMany({
-                    where: { dispatchFrom: { contains: location.name } },
-                    include: {
-                        salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                        holds: { orderBy: { heldAt: 'asc' } }
-                    }
-                });
-                for (const order of ordersWithLocation) {
-                    const remaining = (order.dispatchFrom || '').split(',').filter(l => l.trim() !== location.name).join(',');
-                    const updatedOrder = await prisma.order.update({
-                        where: { id: order.id },
-                        data: { dispatchFrom: remaining || null },
-                        include: {
-                            salesEntry: { select: { id: true, firmName: true, city: true, area: true, contactPerson1Name: true, contactPerson1Number: true, gstNo: true } },
-                            holds: { orderBy: { heldAt: 'asc' } }
-                        }
-                    });
-                    emitToAll('order_updated', updatedOrder);
-                }
-
+                // Deactivation and dispatchFrom clean-up commit together; events are published only after commit.
+                const result = await locations.deactivate(locationId);
+                if (!result) return res.status(404).json({ error: 'Location not found' });
+                for (const updatedOrder of result.orders) emitToAll('order_updated', updatedOrder);
                 emitToAll('location_deleted', { id: locationId });
-                res.json({ success: true, location: updated });
+                res.json({ success: true, location: result.location });
             } catch (err: any) {
+                if (err.code === 'P2034') return res.status(409).json({ error: 'Location or orders changed concurrently. Refresh and try again.' });
                 res.status(500).json({ error: String(err) });
             }
         },

@@ -53,3 +53,29 @@ test('an active lock is returned without extending it or adding another failure'
     assert.equal(getLockoutDurationSeconds(5), 60);
     assert.equal(getLockoutDurationSeconds(14), 10800);
 });
+test('customer writes retry only safely replayable failures, a bounded number of times', async () => {
+    const { customerWriteTransaction, isRetryableTransactionError } = await import('../src/repositories/transaction.js');
+    assert.equal(isRetryableTransactionError({ code: 'P2034' }), true);
+    assert.equal(isRetryableTransactionError({ code: 'P2002', meta: { target: ['phone'] } }), true);
+    assert.equal(isRetryableTransactionError({ code: 'P2002', meta: { target: 'Customer_phone_key' } }), true);
+    assert.equal(isRetryableTransactionError({ code: 'P2002', meta: { target: ['gstNo'] } }), false);
+    assert.equal(isRetryableTransactionError({ message: 'deadlock detected' }), true);
+    assert.equal(isRetryableTransactionError(new Error('constraint failed')), false);
+    let attempts = 0;
+    const prisma = { $transaction: async (operation: any, options: any) => {
+        assert.equal(options.isolationLevel, 'ReadCommitted');
+        if (++attempts < 4) throw { code: attempts % 2 ? 'P2034' : 'P2002', meta: { target: ['phone'] } };
+        return operation({ value: 7 });
+    } } as any;
+    assert.equal(await customerWriteTransaction(prisma, async (tx: any) => tx.value), 7);
+    assert.equal(attempts, 4);
+    attempts = 0;
+    prisma.$transaction = async () => { attempts++; throw { code: 'P2034' }; };
+    await assert.rejects(customerWriteTransaction(prisma, async () => 0), (e: any) => e.code === 'P2034');
+    assert.equal(attempts, 5);
+    attempts = 0;
+    const other = new Error('validation');
+    prisma.$transaction = async () => { attempts++; throw other; };
+    await assert.rejects(customerWriteTransaction(prisma, async () => 0), e => e === other);
+    assert.equal(attempts, 1);
+});

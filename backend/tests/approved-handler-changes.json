@@ -164,6 +164,24 @@
     "change": "Array transaction accepts optional extra operations (the outbox row) appended after the original delete and audit operations; with none it is the original transaction."
   },
   {
+    "id": "API-020",
+    "fingerprint": "7335afe4a16542ede705621ad443239bffc73db31ee5264ae5132555f1041fd0",
+    "recommendation": "Phase1-concurrency",
+    "change": "POST /calls: customer upsert + call + counters run in one Read Committed transaction (atomic INSERT ON CONFLICT on Customer.phone, atomic increments) with up to 5 attempts and jittered backoff for write conflicts/deadlocks/lost phone-key race; exhausted retryable failures return 503 {error, retryable:true} with Retry-After: 1 instead of 500. Success response, call_created event and validation unchanged. Verified by tests/customerConcurrency.database.test.ts."
+  },
+  {
+    "id": "API-066",
+    "fingerprint": "e70b4e92e4dd96c8d8798045d11ad31492ab9c21e20e92025955f121eedd0c29",
+    "recommendation": "Phase1-concurrency",
+    "change": "POST /carry-in-services: same transaction/retry change as POST /calls (Read Committed, bounded jittered retries, 503 + Retry-After on exhaustion). Success response, service_created event and validation unchanged; other errors still 500 String(err)."
+  },
+  {
+    "id": "API-106",
+    "fingerprint": "37d93480b3993e489b017367e5944ff5a14b183ca54c04b49958386ca16779c3",
+    "recommendation": "Phase1-location-atomicity",
+    "change": "DELETE /locations/:id: deactivation and removal of the location from every order dispatchFrom run in one Serializable transaction (services/locations.service.ts); same substring candidate + exact trimmed-segment matching and same order include; order_updated events are emitted after commit followed by location_deleted (previously emitted per order before the transaction could fail); P2034 after retries -> 409. Secret-password check, 400/401/404 and response shape unchanged. Verified by tests/locationDeactivation.database.test.ts."
+  },
+  {
     "id": "API-008",
     "fingerprint": "dc794cbde5150f08debedd24c5c2c3e5a565dadbbbed654531becf9b84f4d35b",
     "recommendation": "EMAIL-SEC",

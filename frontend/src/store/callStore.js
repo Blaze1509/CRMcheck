@@ -107,7 +107,8 @@ const useCallStore = create((set, get) => ({
       toast.success('Call added successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to add call. Please try again.');
+      // 503 + retryable: nothing was saved (the transaction rolled back), so the same form can be resubmitted.
+      toast.error(error.response?.data?.retryable ? error.response.data.error : 'Failed to add call. Please try again.');
       throw error;
     }
   },

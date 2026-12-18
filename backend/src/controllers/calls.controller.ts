@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCallsService } from '../services/calls.service.js';
-import { createCallWithCustomer } from '../services/interactions.js';
+import { createCallWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
 import { listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
@@ -79,6 +79,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 emitToAll('call_created', call);
                 res.status(201).json(call);
             } catch (err: any) {
+                if (isRetryableTransactionError(err)) return res.set('Retry-After', '1').status(503).json({ error: 'This customer is being updated by another request. Please try again.', retryable: true });
                 res.status(500).json({ error: 'Failed to create call' });
             }
         },

@@ -6,6 +6,8 @@ import CityAreaSelector from './CityAreaSelector';
 import SalesEntrySelectionModal from './SalesEntrySelectionModal';
 import { downloadSalesEntryTemplate, parseSalesEntryExcel, ensureCityAndArea } from '../utils/salesExcelUtil';
 import toast from 'react-hot-toast';
+import apiClient from '../api/apiClient';
+import { createLocationResolver, runKeyedWithConcurrency } from '../utils/locationResolver';
 
 const AddSalesEntryForm = ({ onClose }) => {
   const [formData, setFormData] = useState({
@@ -165,13 +167,14 @@ const AddSalesEntryForm = ({ onClose }) => {
     setIsAddingBatch(true);
     const toastId = toast.loading(`Adding 0 of ${selectedList.length} entries...`);
     let addedCount = 0;
-
-    for (let i = 0; i < selectedList.length; i++) {
-      const item = selectedList[i];
-      toast.loading(`Adding ${i + 1} of ${selectedList.length}: ${item.firmName}...`, { id: toastId });
+    let doneCount = 0;
+    // A10: locations resolved once per import (shared lookups/creates); at most 4 rows in flight; rows with the same
+    // GST number stay in file order so the first still wins, as in the former sequential loop.
+    const ensureLocation = createLocationResolver(apiClient);
+    await runKeyedWithConcurrency(selectedList, { limit: 4, key: item => (item.gstNo ? String(item.gstNo).trim().toUpperCase() : null) }, async (item) => {
       try {
         if (item.city || item.area) {
-          await ensureCityAndArea(item.city, item.area);
+          await ensureLocation(item.city, item.area);
         }
 
         await addEntry({
@@ -194,8 +197,11 @@ const AddSalesEntryForm = ({ onClose }) => {
         addedCount++;
       } catch (err) {
         console.error(`Failed to add entry ${item.firmName}:`, err);
+      } finally {
+        doneCount++;
+        toast.loading(`Added ${doneCount} of ${selectedList.length} entries...`, { id: toastId });
       }
-    }
+    });
 
     setIsAddingBatch(false);
     if (addedCount > 0) {

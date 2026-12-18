@@ -1,10 +1,33 @@
 # Local configuration and credentials (keep shareable examples)
 .env
+.env.local
+.env.production
 .env.*
 !.env.example
 !.env.*.example
 .aws/
 .codex/
+
+# Secrets and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Temp / generated artifacts
+.tmp/
+.playwright-mcp/
+coverage/
+*.tsbuildinfo
+docs/performance-audit/
+docs/mvc-migration/*.json
+docs/mvc-migration/*.txt
+docs/mvc-migration/*.cjs
+
+# Database dumps/backups (may contain customer data)
+*.dump
+*.backup
+backup*.sql
 
 # Dependencies and generated output
 node_modules/

@@ -33,7 +33,7 @@ const DEFAULT_ENDPOINTS = [
     { path: '/notifications', as: 'host' }, { path: '/auth/me', as: 'host' },
 ];
 
-async function seed(prisma, n) {
+export async function seed(prisma, n) {
     await prisma.$executeRawUnsafe('TRUNCATE "OrderHold","Order","SalesLog","SalesEntry","Notification","CarryInService","Call","Customer","User" RESTART IDENTITY CASCADE');
     const password = await import('bcryptjs').then(m => m.default.hash('fixture-only', 4));
     const users = [

@@ -77,6 +77,7 @@ model Call {
   @@index([createdBy])
   @@index([phone, category, status])
   @@index([dcRequired, dcStatus])
+  @@index([customerId]) // A18: customer history (scanned every call per lookup)
 }
 
 model Customer {
@@ -94,6 +95,7 @@ model Customer {
   lastActivityDate  DateTime?
   calls             Call[]
   services          CarryInService[]
+  @@index([lastActivityDate(sort: Desc), id(sort: Desc)]) // A18: directory default order
 }
 
 model Notification {
@@ -181,6 +183,7 @@ model CarryInService {
   @@index([phone])
   @@index([status])
   @@index([createdBy])
+  @@index([customerId]) // A18: customer history
 }
 
 model OtpToken {

@@ -1,6 +1,4 @@
-import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
-import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
@@ -8,17 +6,22 @@ import useSalesStore from '../store/salesStore';
 import useAuthStore from '../store/authStore';
 import AddSalesEntryForm from '../components/AddSalesEntryForm';
 import EditSalesEntryForm from '../components/EditSalesEntryForm';
-import SalesEntryTable from '../components/SalesEntryTable';
-import SalesEntryCard from '../components/SalesEntryCard';
 import VisitLogModal from '../components/VisitLogModal';
 import CallLogModal from '../components/CallLogModal';
-import SalesEntryDetailsModal from '../components/SalesEntryDetailsModal';
 import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
+import SalesFirmDetail from '../components/SalesFirmDetail';
 import { exportSalesEntriesToExcel } from '../utils/excelExport';
-import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
+import { animatePageHeader } from '../utils/animations';
+import { useListMotion, useScrollReveal, useSwapMotion } from '../hooks/useMotion';
+import { SalesIcon, initials, sinceLabel } from '../utils/salesUi';
 import toast from 'react-hot-toast';
 import { filterSalesEntries, salesDateInstants } from '../utils/salesFilters';
+
+const SEARCH_FIELDS = [
+  ['firmName', 'Firm name'], ['anyName', 'Any contact name'], ['anyNumber', 'Any contact number'],
+  ['gstNo', 'GST number'], ['accountContactName', 'Account name'], ['accountContactNumber', 'Account number'],
+];
 
 const SalesDashboard = () => {
   // A05: live events refresh this list only while the page is mounted.
@@ -28,7 +31,6 @@ const SalesDashboard = () => {
   const [showEditForm, setShowEditForm] = useState(false);
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -49,15 +51,21 @@ const SalesDashboard = () => {
   });
 
   const headerRef = useRef(null);
-  const statsRef = useRef(null);
+  const pageRef = useRef(null);
+  const listRef = useRef(null);
+  const detailRef = useRef(null);
+  const [activeId, setActiveId] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [mobileDetail, setMobileDetail] = useState(false);
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
+  useScrollReveal(pageRef, '.sa-workspace');
 
   const { user, users, fetchUsers } = useAuthStore();
   const { entries, total, scopeTotal, stats, cities, areas, creators, options, loading, loadingMore, failed: listFailed, fetchEntryPage, fetchAllEntries, fetchAllSalesLogs } = useSalesStore();
+  const canEdit = user?.role === 'HOST' || user?.role === 'SALES_ADMIN';
   const salesUsernames = useMemo(() => users
     .filter(u => ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(u.role))
     .map(u => u.username).sort(), [users]);
@@ -99,19 +107,30 @@ const SalesDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
   }, [filterField, debouncedSearch, cityFilter, areaFilter, entryFilter, salesExecutiveFilter, dateRange.startDate, dateRange.endDate]);
 
-  const filteredEntries = entries;
-  const activityByEntry = useMemo(() => new Map(entries.map(e => [e.id, e.activity || { visitCount: 0, callCount: 0 }])), [entries]);
   const uniqueCities = cities;
   const uniqueAreas = areas;
   const salesExecutives = [...new Set([...salesUsernames, ...creators])].sort();
+  const filterCount = [cityFilter !== 'ALL', areaFilter !== 'ALL', salesExecutiveFilter !== 'ALL', entryFilter !== 'ALL', Boolean(dateRange.startDate || dateRange.endDate)].filter(Boolean).length;
+  const resetFilters = () => {
+    setSearchQuery(''); setCityFilter('ALL'); setAreaFilter('ALL'); setSalesExecutiveFilter('ALL'); setEntryFilter('ALL');
+    setDateRange({ startDate: '', endDate: '' });
+  };
+
+  // The detail panel follows the selected firm; the first firm is shown until another is picked.
+  const activeEntry = entries.find(e => e.id === activeId) || entries[0] || null;
+  useListMotion(listRef, '> li', entries.length);
+  useSwapMotion(detailRef, activeEntry?.id);
+  const openFirm = (entry) => {
+    setActiveId(entry.id);
+    setMobileDetail(true);
+    if (window.matchMedia('(max-width: 1099px)').matches) pageRef.current?.scrollIntoView({ block: 'start' });
+  };
   const loadMoreButton = entries.length < total && (
-    <div className="flex flex-col items-center gap-1 py-4 col-span-full">
-      <button type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
-        {loadingMore ? 'Loading…' : 'Load more'}
+    <li className="sa-firms-more">
+      <button type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}>
+        {loadingMore ? 'Loading…' : `Load more · ${entries.length} of ${total}`}
       </button>
-      <p className="text-[11px] text-charcoal-muted">Showing {entries.length} of {total}</p>
-    </div>
+    </li>
   );
 
   const handleVisitClick = (entry) => {
@@ -122,11 +141,6 @@ const SalesDashboard = () => {
   const handleCallClick = (entry) => {
     setSelectedEntry(entry);
     setShowCallModal(true);
-  };
-
-  const handleDetailsClick = (entry) => {
-    setSelectedEntry(entry);
-    setShowDetailsModal(true);
   };
 
   const handleEditClick = (entry) => {
@@ -183,269 +197,181 @@ const SalesDashboard = () => {
   };
 
   return (
-    <div className="crm-page ">
-      {/* Top Header & Actions */}
+    <div ref={pageRef} className="crm-page sa-page">
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>
           <span className="cf-eyebrow">Sales &amp; dealer network</span>
           <h1>Sales <em>activity</em></h1>
-          <p>Manage your firm directory, track field visits, and log client telecalling activity.</p>
+          <p>Manage your firm directory, track field visits and log client telecalling activity.</p>
         </div>
-
-
       </PageHeader>
 
-      {/* Enterprise Metric Cards */}
-      <RecordOverview ref={statsRef} title="Sales directory" total={stats.totalEntries} description="Firms in your current access scope" metrics={[{label:'Total visits',value:stats.totalVisits,tone:'teal'},{label:'Total calls',value:stats.totalCalls,tone:'brand'},{label:'Filtered visits',value:stats.filteredVisits,tone:'teal'},{label:'Filtered calls',value:stats.filteredCalls,tone:'brand'}]} />
+      <section className="sa-kpis" aria-label="Sales summary">
+        <div className="sa-kpi-hero">
+          <span className="sa-kpi-icon" aria-hidden="true"><SalesIcon name="building" size={18} /></span>
+          <span className="sa-kpi-tag">Your workspace</span>
+          <span className="sa-kpi-kicker">Sales directory</span>
+          <b>{(scopeTotal || total).toLocaleString('en-IN')}</b>
+          <small>Firms in your current access scope</small>
+        </div>
+        {[
+          ['pin', 'Total visits', stats.totalVisits, 'All activity', 'Overview'],
+          ['phone', 'Total calls', stats.totalCalls, 'All activity', 'Overview'],
+          ['pin', 'Filtered visits', stats.filteredVisits, 'Current filters', 'Filtered'],
+          ['phone', 'Filtered calls', stats.filteredCalls, 'Current filters', 'Filtered'],
+        ].map(([icon, label, value, note, tag]) => (
+          <div key={label} className={`cf-kpi sa-kpi ${tag === 'Filtered' ? 'is-filtered' : ''}`}>
+            <span className="sa-kpi-top"><span className="sa-kpi-chip" aria-hidden="true"><SalesIcon name={icon} size={16} /></span><em>{tag}</em></span>
+            <span>{label}</span>
+            <b>{(Number(value) || 0).toLocaleString('en-IN')}</b>
+            <small className="cf-kpi-change">{note}</small>
+          </div>
+        ))}
+      </section>
 
-      {/* Search & Filters */}
-      <section className="crm-record-workspace">
-<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+      <section className="sa-panel" aria-label="Firm directory">
+      <header className="sa-panel-head">
+        <h2>Firm directory <span>{total.toLocaleString('en-IN')} records</span></h2>
+        <div className="cf-header-actions">
           {user?.role === 'HOST' && (
-            <button
-              onClick={() => setShowExportModal(true)}
-              disabled={isExporting}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 shadow-xs transition-colors disabled:opacity-50"
-            >
-              <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
+            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+              <SalesIcon name="download" />{isExporting ? 'Exporting…' : 'Export Excel'}
             </button>
           )}
+          <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark"><SalesIcon name="share" />Share intake</button>
+          <button type="button" onClick={() => setShowAddForm(true)} className="cf-btn cf-btn--primary"><SalesIcon name="plus" />Add firm</button>
+        </div>
+      </header>
 
-          <button
-            onClick={() => setShowShareModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-charcoal/5 hover:bg-charcoal/10 text-charcoal border border-charcoal/20 shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            Share Intake
-          </button>
-
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-brand bg-brand/10 hover:bg-brand/20 border border-brand/25 shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-            </svg>
-            Add Firm Entry
-          </button>
-        </div> </>} title="Firm directory" total={total} loaded={entries.length}>
-<div className="crm-query-primary crm-query-primary--directory"><div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
-              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Search</p>
-              <select aria-label="Firm Name"
-                value={filterField}
-                onChange={(e) => { setFilterField(e.target.value); setSearchQuery(''); setHighlightedIndex(-1); }}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-              >
-                <option value="firmName">Firm Name</option>
-                <option value="anyName">Any Name (All Contacts)</option>
-                <option value="anyNumber">Any Number (All Contacts)</option>
-                <option value="gstNo">GST Number</option>
-                <option value="accountContactName">Account Name</option>
-                <option value="accountContactNumber">Account Number</option>
-              </select>
-              <div className="relative">
-                <input aria-label="Search sales directory"
-                  type="text"
-                  placeholder={`Search ${
-                    filterField === 'firmName' ? 'firm name'
-                    : filterField === 'anyName' ? 'contact name'
-                    : filterField === 'anyNumber' ? 'contact number'
-                    : filterField === 'gstNo' ? 'GST number'
-                    : filterField === 'accountContactName' ? 'account name'
-                    : filterField === 'accountContactNumber' ? 'account number'
-                    : filterField === 'city' ? 'city' : 'created by'
-                  }...`}
-                  value={searchQuery}
-                  onChange={(e) => { setSearchQuery(e.target.value); setHighlightedIndex(-1); }}
-                  onFocus={() => {
-                    if (searchInputRef.current) {
-                      const rect = searchInputRef.current.getBoundingClientRect();
-                      const spaceBelow = window.innerHeight - rect.bottom;
-                      setDropdownAbove(spaceBelow < 220);
-                    }
-                    setShowDropdown(true);
-                  }}
-                  onBlur={() => setShowDropdown(false)}
-                  ref={searchInputRef}
-                  onKeyDown={(e) => {
-                    if (!showDropdown || filteredOptions.length === 0) return;
-                    if (e.key === 'ArrowDown') { e.preventDefault(); setHighlightedIndex(i => Math.min(i + 1, filteredOptions.length - 1)); }
-                    else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlightedIndex(i => Math.max(i - 1, 0)); }
-                    else if (e.key === 'Enter') { e.preventDefault(); const idx = highlightedIndex >= 0 ? highlightedIndex : 0; setSearchQuery(filteredOptions[idx]); setShowDropdown(false); setHighlightedIndex(-1); }
-                    else if (e.key === 'Tab' && filteredOptions.length === 1) { e.preventDefault(); setSearchQuery(filteredOptions[0]); setShowDropdown(false); setHighlightedIndex(-1); }
-                    else if (e.key === 'Escape') { setShowDropdown(false); setHighlightedIndex(-1); }
-                  }}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                />
-                {searchQuery && (
-                  <button aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm font-bold">×</button>
-                )}
-                {showDropdown && filteredOptions.length > 0 && (
-                  <div className={`absolute z-50 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto ${
-                    dropdownAbove ? 'bottom-full mb-1' : 'top-full mt-1'
-                  }`}>
-                    {filteredOptions.map((option, index) => (
-                      <div
-                        key={index}
-                        onMouseDown={(e) => { e.preventDefault(); setSearchQuery(option); setShowDropdown(false); setHighlightedIndex(-1); }}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        className={`px-3 py-1.5 cursor-pointer text-xs text-gray-700 border-b border-gray-100 last:border-b-0 ${index === highlightedIndex ? 'bg-brand-light text-brand font-medium' : 'hover:bg-gray-50'}`}
-                      >
-                        {option}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div></div>
-<FilterDetails active={Boolean(cityFilter !== 'ALL' || areaFilter !== 'ALL' || salesExecutiveFilter !== 'ALL' || entryFilter !== 'ALL' || dateRange.startDate || dateRange.endDate)} label="Location, activity & date"><div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
-              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Location</p>
-              <div>
-                <select aria-label="All Cities"
-                  value={cityFilter}
-                  onChange={(e) => { setCityFilter(e.target.value); if (e.target.value === 'ALL') setAreaFilter('ALL'); }}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                >
-                  <option value="ALL">All Cities</option>
-                  {uniqueCities.map((city, i) => <option key={i} value={city}>{city}</option>)}
-                </select>
-              </div>
-              <div>
-                <select aria-label="Area"
-                  value={areaFilter}
-                  onChange={(e) => setAreaFilter(e.target.value)}
-                  disabled={cityFilter === 'ALL'}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                >
-                  <option value="ALL">{cityFilter === 'ALL' ? 'Select city first' : 'All Areas'}</option>
-                  {uniqueAreas.map((area, i) => <option key={i} value={area}>{area}</option>)}
-                </select>
-              </div>
-            </div>
-{(user?.role === 'HOST' || user?.role === 'SALES_ADMIN') ? (
-              <div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
-                <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Representative</p>
-                <select aria-label="All Sales Executives"
-                  value={salesExecutiveFilter}
-                  onChange={(e) => setSalesExecutiveFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                >
-                  <option value="ALL">All Sales Executives</option>
-                  {salesExecutives.map((ex, i) => <option key={i} value={ex}>{ex}</option>)}
-                </select>
-                <div>
-                  <select aria-label="All Activities"
-                    value={entryFilter}
-                    onChange={(e) => setEntryFilter(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                  >
-                    <option value="ALL">All Activities</option>
-                    <option value="CREATED_BY">Created By</option>
-                    <option value="VISITED_BY">Visited By</option>
-                    <option value="CALLED_BY">Called By</option>
-                  </select>
-                </div>
-              </div>
-            ) : (
-              <div className="hidden xl:block" />
-            )}
-<div className="bg-gray-50/50 rounded-lg border border-gray-200 p-3.5 flex flex-col gap-2">
-              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Date Period</p>
-              <div>
-                <input aria-label="Start date"
-                  type="date"
-                  value={dateRange.startDate}
-                  onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                />
-              </div>
-              <div>
-                <input aria-label="End date"
-                  type="date"
-                  value={dateRange.endDate}
-                  onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/15 focus:border-brand bg-white text-gray-800"
-                />
-              </div>
-            </div>{(searchQuery || cityFilter !== 'ALL' || areaFilter !== 'ALL' || salesExecutiveFilter !== 'ALL' || entryFilter !== 'ALL' || dateRange.startDate || dateRange.endDate) && (
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setCityFilter('ALL');
-                setAreaFilter('ALL');
-                setSalesExecutiveFilter('ALL');
-                setEntryFilter('ALL');
-                setDateRange({ startDate: '', endDate: '' });
+      <section className="sa-toolbar" aria-label="Search and filters">
+        <div className="sa-search">
+          <select aria-label="Search in" value={filterField} onChange={(e) => { setFilterField(e.target.value); setSearchQuery(''); setHighlightedIndex(-1); }}>
+            {SEARCH_FIELDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <div className="sa-search-input">
+            <SalesIcon name="search" />
+            <input aria-label="Search sales directory" type="text" ref={searchInputRef}
+              placeholder={`Search ${(SEARCH_FIELDS.find(([value]) => value === filterField)?.[1] || 'firms').toLowerCase()}`}
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setHighlightedIndex(-1); }}
+              onFocus={() => {
+                if (searchInputRef.current) setDropdownAbove(window.innerHeight - searchInputRef.current.getBoundingClientRect().bottom < 220);
+                setShowDropdown(true);
               }}
-              className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-md font-medium transition-colors"
-            >
-              Reset Filters
-            </button>
-          )}</FilterDetails>
-</QueryToolbar>
+              onBlur={() => setShowDropdown(false)}
+              onKeyDown={(e) => {
+                if (!showDropdown || filteredOptions.length === 0) return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); setHighlightedIndex(i => Math.min(i + 1, filteredOptions.length - 1)); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlightedIndex(i => Math.max(i - 1, 0)); }
+                else if (e.key === 'Enter') { e.preventDefault(); const idx = highlightedIndex >= 0 ? highlightedIndex : 0; setSearchQuery(filteredOptions[idx]); setShowDropdown(false); setHighlightedIndex(-1); }
+                else if (e.key === 'Tab' && filteredOptions.length === 1) { e.preventDefault(); setSearchQuery(filteredOptions[0]); setShowDropdown(false); setHighlightedIndex(-1); }
+                else if (e.key === 'Escape') { setShowDropdown(false); setHighlightedIndex(-1); }
+              }} />
+            {searchQuery && <button type="button" aria-label="Clear search" className="sa-clear" onClick={() => setSearchQuery('')}>×</button>}
+            {showDropdown && filteredOptions.length > 0 && (
+              <ul className={`sa-suggest ${dropdownAbove ? 'is-above' : ''}`} role="listbox">
+                {filteredOptions.slice(0, 50).map((option, index) => (
+                  <li key={option} role="option" aria-selected={index === highlightedIndex}
+                    onMouseDown={(e) => { e.preventDefault(); setSearchQuery(option); setShowDropdown(false); setHighlightedIndex(-1); }}
+                    onMouseEnter={() => setHighlightedIndex(index)}>{option}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+        <button type="button" className={`sa-filter-toggle ${showFilters ? 'is-open' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(v => !v)}>
+          <SalesIcon name="filter" />Location, activity &amp; date{filterCount > 0 && <b>{filterCount}</b>}
+        </button>
+      </section>
 
+      {showFilters && (
+        <section className="sa-filters" aria-label="Filters">
+          <label><span>City</span>
+            <select value={cityFilter} onChange={(e) => { setCityFilter(e.target.value); if (e.target.value === 'ALL') setAreaFilter('ALL'); }}>
+              <option value="ALL">All cities</option>
+              {uniqueCities.map(city => <option key={city} value={city}>{city}</option>)}
+            </select>
+          </label>
+          <label><span>Area</span>
+            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} disabled={cityFilter === 'ALL'}>
+              <option value="ALL">{cityFilter === 'ALL' ? 'Pick a city first' : 'All areas'}</option>
+              {uniqueAreas.map(area => <option key={area} value={area}>{area}</option>)}
+            </select>
+          </label>
+          {canEdit && <>
+            <label><span>Sales executive</span>
+              <select value={salesExecutiveFilter} onChange={(e) => setSalesExecutiveFilter(e.target.value)}>
+                <option value="ALL">Everyone</option>
+                {salesExecutives.map(ex => <option key={ex} value={ex}>{ex}</option>)}
+              </select>
+            </label>
+            <label><span>Activity</span>
+              <select value={entryFilter} onChange={(e) => setEntryFilter(e.target.value)}>
+                <option value="ALL">All activity</option>
+                <option value="CREATED_BY">Created by</option>
+                <option value="VISITED_BY">Visited by</option>
+                <option value="CALLED_BY">Called by</option>
+              </select>
+            </label>
+          </>}
+          <label><span>From</span><input type="date" value={dateRange.startDate} onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))} /></label>
+          <label><span>To</span><input type="date" value={dateRange.endDate} onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))} /></label>
+          {(filterCount > 0 || searchQuery) && <button type="button" className="sa-reset" onClick={resetFilters}>Reset filters</button>}
+        </section>
+      )}
 
-      {/* Desktop Table View */}
       <ListRefreshStatus refreshing={loading && entries.length > 0} failed={listFailed} onRetry={() => fetchEntryPage(pageQuery)} />
-      <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
-        {loading && entries.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading entries...</p>
-          </div>
-        ) : filteredEntries.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No entries found</p>
-          </div>
-        ) : (
-          <SalesEntryTable
-            entries={filteredEntries}
-            onVisitClick={handleVisitClick}
-            onCallClick={handleCallClick}
-            onDetailsClick={handleDetailsClick}
-            onEditClick={handleEditClick}
-            activityByEntry={activityByEntry}
-            salesExecutiveFilter={salesExecutiveFilter}
-            dateRange={dateRange}
-            entryFilter={entryFilter}
-          />
-        )}
-        {loadMoreButton}
-      </div></ResponsiveView>
 
-      {/* Mobile Card View */}
-      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className={`sa-workspace ${mobileDetail ? 'is-detail' : ''}`}>
+        <section className="sa-directory" aria-label="Firm directory">
+          <header className="sa-directory-head">
+            <h2>Firms <span>{total.toLocaleString('en-IN')}</span></h2>
+            <p>Select to view profile</p>
+          </header>
           {loading && entries.length === 0 ? (
-            <div className="col-span-full text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading entries...</p>
-            </div>
-          ) : filteredEntries.length === 0 ? (
-            <div className="col-span-full text-center py-12">
-              <p className="text-gray-500 text-lg">No entries found</p>
+            <ul className="sa-firms is-loading" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <li key={n}><span className="sa-skel" /></li>)}</ul>
+          ) : entries.length === 0 ? (
+            <div className="sa-empty-state">
+              <SalesIcon name="building" size={22} />
+              <p><b>No firms match</b>Try another search or reset the filters.</p>
+              {(filterCount > 0 || searchQuery) && <button type="button" className="cf-btn cf-btn--ghost" onClick={resetFilters}>Reset filters</button>}
             </div>
           ) : (
-            filteredEntries.map(entry => (
-              <SalesEntryCard
-                key={entry.id}
-                entry={entry}
-                onVisitClick={handleVisitClick}
-                onCallClick={handleCallClick}
-                onDetailsClick={handleDetailsClick}
-                onEditClick={handleEditClick}
-              />
-            ))
+            <ul className="sa-firms" ref={listRef}>
+              {entries.map(entry => {
+                const active = activeEntry?.id === entry.id;
+                return <li key={entry.id}>
+                  <button type="button" className={`sa-firm ${active ? 'is-active' : ''}`} aria-current={active ? 'true' : undefined} onClick={() => openFirm(entry)}>
+                    <span className="sa-firm-mark" aria-hidden="true">{initials(entry.firmName)}</span>
+                    <span className="sa-firm-main">
+                      <b>{entry.firmName}</b>
+                      <span>{entry.contactPerson1Name}</span>
+                      <span className="sa-firm-place">{[entry.area, entry.city].filter(Boolean).join(' · ')}</span>
+                      <span className="sa-firm-chips">
+                        <span><SalesIcon name="pin" size={12} />{entry.visitCount ?? 0} visits</span>
+                        <span><SalesIcon name="phone" size={12} />{entry.callCount ?? 0} calls</span>
+                      </span>
+                      <span className={`sa-firm-last ${entry.lastLoggedAt ? '' : 'is-none'}`}>{entry.lastLoggedAt ? `Last activity ${sinceLabel(entry.lastLoggedAt).replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : 'No activity recorded'}</span>
+                    </span>
+                    <span className="sa-firm-chevron" aria-hidden="true"><SalesIcon name="back" size={16} /></span>
+                  </button>
+                </li>;
+              })}
+              {loadMoreButton}
+            </ul>
           )}
-          {loadMoreButton}
+        </section>
+
+        <div className="sa-detail-wrap" ref={detailRef}>
+          {activeEntry ? (
+            <SalesFirmDetail key={activeEntry.id} entry={activeEntry} canEdit={canEdit}
+              onBack={() => setMobileDetail(false)} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} onShare={() => setShowShareModal(true)} />
+          ) : !loading && (
+            <div className="sa-empty-state sa-empty-state--panel"><SalesIcon name="building" size={22} /><p><b>Pick a firm</b>Its contacts and activity history show here.</p></div>
+          )}
         </div>
-      </div></ResponsiveView>
-</section>
+      </div>
+      </section>
 
       {showAddForm && <AddSalesEntryForm onClose={() => setShowAddForm(false)} />}
       {showEditForm && selectedEntry && (
@@ -471,15 +397,6 @@ const SalesDashboard = () => {
           entry={selectedEntry}
           onClose={() => {
             setShowCallModal(false);
-            setSelectedEntry(null);
-          }}
-        />
-      )}
-      {showDetailsModal && selectedEntry && (
-        <SalesEntryDetailsModal
-          entry={selectedEntry}
-          onClose={() => {
-            setShowDetailsModal(false);
             setSelectedEntry(null);
           }}
         />

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInsightMotion } from '../hooks/useMotion';
 import useCarryInServiceStore from '../store/carryInServiceStore';
 
 // Workshop analytics row: 7-day activity with headline numbers (left) and the repair-status
@@ -121,8 +122,10 @@ export default function WorkshopInsights({ counts, activeStatus, onFilterStatus,
   const { data, failed } = useWorkshopInsights(refreshKey);
   const late = data ? data.waiting.filter(row => daysSince(row.completedAt) >= 3).length : 0;
   const ready = counts?.COMPLETED_NOT_COLLECTED || 0;
+  const rootRef = useRef(null);
+  useInsightMotion(rootRef, Boolean(data));
 
-  return <>
+  return <div ref={rootRef} className={`cf-motion-root ${data ? '' : 'is-loading'}`}>
     <section className="ws-insights" aria-label="Workshop insights">
       <Activity data={data} />
       <Status counts={counts} activeStatus={activeStatus} onFilterStatus={onFilterStatus} waiting={data?.waiting} />
@@ -140,5 +143,5 @@ export default function WorkshopInsights({ counts, activeStatus, onFilterStatus,
         <button type="button" className="cf-btn cf-btn--ghost" onClick={onReviewPickups}>Review pickups</button>
       </div>
     )}
-  </>;
+  </div>;
 }

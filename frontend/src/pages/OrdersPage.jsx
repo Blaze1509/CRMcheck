@@ -1,14 +1,14 @@
-import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import ListRefreshStatus from '../components/ListRefreshStatus';
 import useOrderStore from '../store/orderStore';
 import useAuthStore from '../store/authStore';
 import AddOrderModal from '../components/AddOrderModal';
-import { RemarkSummary } from '../components/OrderRemarkDisplay';
+import { parseOrderRemark } from '../components/OrderRemarkDisplay';
 import OrderHoldModal from '../components/OrderHoldModal';
 import OrderBillModal from '../components/OrderBillModal';
 import OrderCompleteModal from '../components/OrderCompleteModal';
@@ -19,40 +19,78 @@ import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
 import { exportOrdersToExcel } from '../utils/excelExport';
 import { orderMatchesPage } from '../utils/orderFilters';
-import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
+import { animatePageHeader, animateTableRows } from '../utils/animations';
+import { SalesIcon, sinceLabel } from '../utils/salesUi';
 import toast from 'react-hot-toast';
 
 const ORDER_ACTION_ROLES = ['HOST', 'ACCOUNTANT', 'SALES_ADMIN'];
 const ALL_ORDER_ROLES = ['HOST', 'ACCOUNTANT', 'SALES_ADMIN'];
-const PERSONAL_ORDER_ROLES = ['SALES_EXECUTIVE', 'COMPANY_PAYROLL'];
 
 const STATUS_BUTTONS = [
-  { value: 'ALL', label: 'All' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'ON_HOLD', label: 'On Hold' },
-  { value: 'BILLED', label: 'Billed' },
-  { value: 'COMPLETED', label: 'Transported' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'ALL', label: 'All', stat: 'total' },
+  { value: 'PENDING', label: 'Pending', stat: 'pending' },
+  { value: 'ON_HOLD', label: 'On hold', stat: 'onHold' },
+  { value: 'BILLED', label: 'Billed', stat: 'billed' },
+  { value: 'COMPLETED', label: 'Transported', stat: 'completed' },
+  { value: 'CANCELLED', label: 'Cancelled', stat: 'cancelled' },
 ];
 
-const STATUS_BADGE = {
-  PENDING:   'bg-gray-100 text-gray-700',
-  ON_HOLD:   'bg-yellow-100 text-yellow-700',
-  BILLED:    'bg-blue-100 text-blue-700',
-  COMPLETED: 'bg-green-100 text-green-700',
-  CANCELLED: 'bg-red-100 text-red-700',
-};
-
 const STATUS_LABEL = {
-  PENDING:   'Pending',
-  ON_HOLD:   'On Hold',
-  BILLED:    'Billed',
+  PENDING: 'Pending',
+  ON_HOLD: 'On hold',
+  BILLED: 'Billed',
   COMPLETED: 'Transported',
   CANCELLED: 'Cancelled',
 };
 
-const formatDate = (d) =>
-  d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+// Workflow stages for the banner strip: one cobalt ramp validated on the navy surface (lightest = needs action).
+const PIPELINE = [
+  { key: 'pending', status: 'PENDING', label: 'Pending', fill: '#C9D4F7', ink: 'rgb(15 23 42)' },
+  { key: 'onHold', status: 'ON_HOLD', label: 'On hold', fill: '#9AAEF0', ink: 'rgb(15 23 42)' },
+  { key: 'billed', status: 'BILLED', label: 'Billed', fill: '#6684EA', ink: 'rgb(15 23 42)' },
+  { key: 'completed', status: 'COMPLETED', label: 'Transported', fill: '#3B66F0', ink: 'white' },
+];
+
+const inr = value => `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
+const num = value => (Number(value) || 0).toLocaleString('en-IN');
+const fullDate = d => (d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const DAY = 86400000;
+const daysSince = d => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / DAY));
+const relative = d => {
+  if (!d) return '—';
+  const mins = Math.floor((Date.now() - new Date(d).getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 24 * 60) return `${Math.floor(mins / 60)} h ago`;
+  return sinceLabel(d);
+};
+
+/** Value, units and item codes for one order; plain-text remarks have no itemised value. */
+function orderFigures(order) {
+  const parsed = parseOrderRemark(order.orderRemark);
+  if (!parsed) return { itemised: false, text: order.orderRemark || '' };
+  const units = parsed.items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const items = parsed.items.map(item => `${item.code || 'Item'} × ${num(item.qty)}`).join(', ');
+  return { itemised: true, value: Number(parsed.grandTotal) || 0, count: parsed.items.length, units, items };
+}
+
+/** The one action that moves an order forward for this user, plus the rest for the ⋯ menu (same rules as before). */
+function orderActions(order, { canAction, canCancel, isHost, isReadOnly }) {
+  if (isReadOnly) return { primary: null, more: [] };
+  const { status } = order;
+  const cancelled = status === 'CANCELLED';
+  const completed = status === 'COMPLETED';
+  const billed = status === 'BILLED';
+  const all = [];
+  if (canAction && ['PENDING', 'ON_HOLD'].includes(status)) all.push({ type: 'bill', label: 'Bill', icon: 'receipt' });
+  if (canAction && billed) all.push({ type: 'complete', label: 'Transport', icon: 'truck' });
+  if (isHost && cancelled) all.push({ type: 'revert', label: 'Revert', icon: 'undo' });
+  if (canAction && !cancelled && !completed && !billed) all.push({ type: 'hold', label: 'Hold', icon: 'pause' });
+  if (isHost) all.push({ type: 'edit', label: 'Edit', icon: 'edit' });
+  if (canCancel && !cancelled && !completed) all.push({ type: 'cancel', label: 'Cancel order', icon: 'close', danger: true });
+  const primary = all.find(a => ['bill', 'complete', 'revert'].includes(a.type)) || null;
+  return { primary, more: all.filter(a => a !== primary) };
+}
 
 const OrdersPage = () => {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -74,9 +112,11 @@ const OrdersPage = () => {
   const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
+  const [summary, setSummary] = useState(null);
+  const [activeStage, setActiveStage] = useState(null);
 
-  const { orders, total, scopeTotal, stats, creators, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder } = useOrderStore();
-  const { user, users, fetchUsers } = useAuthStore();
+  const { orders, total, scopeTotal, stats, creators, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder, fetchDispatchSummary } = useOrderStore();
+  const { user, fetchUsers } = useAuthStore();
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useOrderStore.getState().attachView(), []);
   useRealtimeRefresh(() => refreshOrders());
@@ -93,18 +133,41 @@ const OrdersPage = () => {
   };
 
   const headerRef = useRef(null);
-  const statsRef = useRef(null);
   const tbodyRef = useRef(null);
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
   const canAction = ORDER_ACTION_ROLES.includes(user?.role);
   const canSeeAll = ALL_ORDER_ROLES.includes(user?.role);
   const canCancel = user?.role !== 'COMPANY_BASED_ACCESS';
   const isReadOnly = user?.role === 'COMPANY_BASED_ACCESS';
+  const isHost = user?.role === 'HOST';
+  const roleFlags = { canAction, canCancel, isHost, isReadOnly };
+
+  // The banner reflects the live queue (not the filters); it refetches whenever the status counts move.
+  useEffect(() => {
+    let alive = true;
+    fetchDispatchSummary().then(result => { if (alive) setSummary(result); });
+    return () => { alive = false; };
+  }, [fetchDispatchSummary, stats.billed, stats.pending, stats.completed, stats.cancelled]);
+
+  const dispatch = useMemo(() => {
+    if (!summary) return null;
+    let units = 0, value = 0, itemised = 0;
+    for (const order of summary.billed) {
+      const f = orderFigures(order);
+      if (!f.itemised) continue;
+      itemised += 1;
+      units += f.units;
+      value += f.value;
+    }
+    return {
+      count: summary.billedTotal, sampled: summary.billed.length, itemised, units, value,
+      oldestDays: summary.oldestPending ? daysSince(summary.oldestPending.createdAt) : null,
+    };
+  }, [summary]);
 
   const handleExport = async (exportType, password) => {
     if (isExporting) return;
@@ -134,7 +197,7 @@ const OrdersPage = () => {
       } else {
         toast.error(data.error || 'Invalid secret password');
       }
-    } catch (error) {
+    } catch {
       toast.error('Failed to export data. Please try again.');
     } finally {
       setIsExporting(false);
@@ -143,6 +206,7 @@ const OrdersPage = () => {
 
   useEffect(() => {
     if (canSeeAll) fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load the user list once on mount, as before
   }, []);
 
   useEffect(() => {
@@ -151,6 +215,7 @@ const OrdersPage = () => {
   }, [statusFilter, createdByFilter, debouncedSearch, sortConfig.key, sortConfig.direction, dateRange.startDate, dateRange.endDate]);
 
   const openModal = (type, order) => {
+    if (type === 'cancel') { setConfirmCancel(order); return; }
     setSelectedOrder(order);
     if (type === 'hold') setShowHoldModal(true);
     else if (type === 'bill') setShowBillModal(true);
@@ -174,19 +239,12 @@ const OrdersPage = () => {
     setShowDetailModal(true);
   };
 
-  const closeDetail = () => {
-    setShowDetailModal(false);
-  };
-
   const handleCancel = async (order) => {
     setIsCancelling(true);
     await cancelOrder(order.id);
     setIsCancelling(false);
     setConfirmCancel(null);
   };
-
-  // Rows arrive filtered and sorted by the server (one or more loaded pages).
-  const filteredOrders = orders;
 
   const handleSort = (key) => {
     let direction = 'asc';
@@ -197,318 +255,285 @@ const OrdersPage = () => {
     setSortConfig({ key, direction });
   };
 
-  const getSortIcon = (key) => {
-    if (sortConfig.key !== key) return '↕';
-    if (sortConfig.direction === 'asc') return '↑';
-    if (sortConfig.direction === 'desc') return '↓';
-    return '↕';
+  const sortState = (key) => (sortConfig.key === key && sortConfig.direction ? sortConfig.direction : null);
+  const ariaSort = (...keys) => {
+    const state = keys.map(sortState).find(Boolean);
+    return state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none';
   };
-
-  const uniqueCreators = creators;
+  const sortProps = (id) => ({ id, state: sortState(id), onSort: handleSort });
 
   const clearFilters = () => {
     setStatusFilter('ALL');
     setCreatedByFilter('ALL');
     setDateRange({ startDate: '', endDate: '' });
     setSearchQuery('');
+    setSortConfig({ key: null, direction: null });
   };
 
-  const hasFilters = statusFilter !== 'ALL' || createdByFilter !== 'ALL' || dateRange.startDate || dateRange.endDate || searchQuery.trim();
+  const hasFilters = Boolean(statusFilter !== 'ALL' || createdByFilter !== 'ALL' || dateRange.startDate || dateRange.endDate || searchQuery.trim() || sortConfig.direction);
 
-  const sortedOrders = orders;
   const hasMore = orders.length < total;
   const loadMoreButton = hasMore && (
-    <div className="flex flex-col items-center gap-1 py-4">
-      <button type="button" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}
-        className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
+    <div className="od-more-rows">
+      <button type="button" className="cf-btn cf-btn--ghost" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}>
         {loadingMore ? 'Loading…' : 'Load more'}
       </button>
-      <p className="text-[11px] text-charcoal-muted">Showing {orders.length} of {total}</p>
+      <span>Showing {num(orders.length)} of {num(total)}</span>
     </div>
   );
 
   useEffect(() => {
-    if (!loading && sortedOrders.length > 0 && tbodyRef.current) {
+    if (!loading && orders.length > 0 && tbodyRef.current) {
       animateTableRows(tbodyRef.current);
     }
-  }, [loading, sortedOrders.length, statusFilter]);
+  }, [loading, orders.length, statusFilter]);
+
+  const pipelineTotal = PIPELINE.reduce((sum, stage) => sum + (stats[stage.key] || 0), 0);
+
+  const emptyState = (
+    <div className="od-empty">
+      <SalesIcon name="receipt" size={22} />
+      <p>{hasFilters ? 'No orders match these filters' : 'No orders yet'}</p>
+      {hasFilters && <button type="button" onClick={clearFilters}>Reset filters</button>}
+    </div>
+  );
 
   return (
-    <div className="crm-page ">
-      {/* Header */}
+    <div className="crm-page od-page">
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>
           <span className="cf-eyebrow">Operations &bull; Order fulfillment</span>
           <h1>Orders &amp; <em>dispatch</em></h1>
-          <p>Track customer purchase orders, manage billing, and update dispatch logistics.</p>
+          <p>Order register · {num(stats.total)} orders</p>
         </div>
-
+        <div className="cf-header-actions">
+          {isHost && (
+            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+              <SalesIcon name="download" />{isExporting ? 'Exporting…' : 'Export Excel'}
+            </button>
+          )}
+          {!isReadOnly && (
+            <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark"><SalesIcon name="share" />Share intake</button>
+          )}
+          {!isReadOnly && (
+            <button type="button" onClick={() => setShowAddModal(true)} className="cf-btn cf-btn--primary"><SalesIcon name="plus" />Add order</button>
+          )}
+        </div>
       </PageHeader>
 
-      {/* Stats */}
-      <RecordOverview ref={statsRef} title="Orders" total={stats.total} description="Order fulfillment across your current scope" distribution metrics={[{label:'Pending',value:stats.pending,tone:'brand'},{label:'On hold',value:stats.onHold,tone:'warning'},{label:'Billed',value:stats.billed,tone:'blue'},{label:'Transported',value:stats.completed,tone:'teal'},{label:'Cancelled',value:stats.cancelled,tone:'danger'}]} />
-
-      {/* Filters */}
-      <section className="crm-record-workspace">
-<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-          {user?.role === 'HOST' && (
-            <button
-              onClick={() => setShowExportModal(true)}
-              disabled={isExporting}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition-all ${
-                isExporting
-                  ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                  : 'bg-white border-stroke text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs'
-              }`}
-            >
-              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </button>
-          )}
-          {!isReadOnly && (
-            <button
-              onClick={() => setShowShareModal(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-charcoal hover:bg-charcoal-dark text-white shadow-xs transition-all"
-            >
-              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              Share Intake
-            </button>
-          )}
-          {!isReadOnly && (
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-white bg-brand hover:bg-brand-hover shadow-xs hover:shadow-sm transition-all"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-              </svg>
-              Add Order
-            </button>
-          )}
-        </div> </>} title="Order register" total={total} loaded={orders.length} tabs={<> <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-canvas-alt">
-          <span className="text-xs font-bold uppercase tracking-wider text-charcoal-muted mr-1">Status:</span>
-          {STATUS_BUTTONS.map(({ value, label }) => {
-            const active = statusFilter === value;
-            return (
-              <button aria-pressed={statusFilter === value}
-                key={value}
-                onClick={() => setStatusFilter(value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-brand text-white shadow-xs'
-                    : 'bg-canvas text-charcoal-muted border border-stroke hover:border-brand hover:text-brand'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-          {hasFilters && (
-            <button onClick={clearFilters} className="ml-auto text-xs text-brand hover:underline font-bold">
-              Reset Filters
-            </button>
-          )}
-        </div> </>}>
-<div className="crm-query-primary"><div className="lg:col-span-1">
-            <input aria-label="Search orders..."
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search orders..."
-              className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm bg-canvas focus:bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
-            />
+      {/* Dispatch banner: the live billed queue and how the whole order book is spread across the workflow. */}
+      <section className="od-banner" aria-label="Dispatch queue">
+        <div className="od-banner-main">
+          <span className="od-banner-mark"><SalesIcon name="truck" size={22} /></span>
+          <div className="od-banner-copy">
+            <span className="od-banner-kicker">Dispatch queue</span>
+            {dispatch ? (
+              <h2>
+                {dispatch.count > 0 ? <><b>{num(dispatch.count)}</b> awaiting transport</> : 'Nothing awaiting transport'}
+                {dispatch.itemised > 0 && <span> · {num(dispatch.units)} units · {inr(dispatch.value)} billed</span>}
+              </h2>
+            ) : <h2 className="od-banner-skel" aria-hidden="true">&nbsp;</h2>}
+            {dispatch && dispatch.count > 0 && (dispatch.sampled < dispatch.count || dispatch.itemised < dispatch.sampled) && (
+              <p>
+                {dispatch.itemised === 0
+                  ? 'These orders have text-only remarks, so no value is shown'
+                  : <>
+                    {dispatch.sampled < dispatch.count ? `Value covers the oldest ${num(dispatch.sampled)} billed orders` : 'Value covers itemised orders'}
+                    {dispatch.itemised < dispatch.sampled ? ` · ${num(dispatch.sampled - dispatch.itemised)} with a text-only remark` : ''}
+                  </>}
+              </p>
+            )}
           </div>
-{canSeeAll && (
-            <div>
-              <select aria-label="All Users"
-                value={createdByFilter}
-                onChange={e => setCreatedByFilter(e.target.value)}
-                className="w-full px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-              >
-                <option value="ALL">All Users</option>
-                {uniqueCreators.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+          {dispatch?.count > 0 && (
+            <button type="button" className="sa-btn-glass od-banner-cta" onClick={() => setStatusFilter('BILLED')}>
+              Review dispatch<SalesIcon name="arrow" />
+            </button>
+          )}
+          <dl className="od-banner-side">
+            <div><dt>Waiting to bill</dt><dd>{num((stats.pending || 0) + (stats.onHold || 0))}</dd></div>
+            <div><dt>Oldest pending</dt><dd>{dispatch?.oldestDays == null ? '—' : dispatch.oldestDays === 0 ? 'Today' : `${dispatch.oldestDays} d`}</dd></div>
+          </dl>
+        </div>
+        {pipelineTotal > 0 && (
+          <div className="od-pipeline">
+            <div className={`od-pipeline-bar ${activeStage ? 'has-focus' : ''}`} role="group" aria-label={PIPELINE.map(s => `${s.label} ${stats[s.key] || 0}`).join(', ')}>
+              {PIPELINE.filter(s => (stats[s.key] || 0) > 0).map(stage => {
+                const value = stats[stage.key] || 0;
+                const share = Math.round((value / pipelineTotal) * 100);
+                return (
+                  <button key={stage.key} type="button" className={`od-pipeline-part ${activeStage === stage.key ? 'is-active' : ''}`}
+                    style={{ flexGrow: value, '--fill': stage.fill, '--ink': stage.ink }}
+                    title={`${stage.label}: ${num(value)} (${share}%)`} aria-label={`${stage.label}: ${value} orders, ${share}%. Show these orders`}
+                    onMouseEnter={() => setActiveStage(stage.key)} onMouseLeave={() => setActiveStage(null)}
+                    onFocus={() => setActiveStage(stage.key)} onBlur={() => setActiveStage(null)}
+                    onClick={() => setStatusFilter(stage.status)}>{share >= 8 ? `${share}%` : ''}</button>
+                );
+              })}
             </div>
-          )}</div>
-<FilterDetails active={Boolean(dateRange.startDate || dateRange.endDate)} label="Date range"><div className={`flex items-center gap-2 ${canSeeAll ? 'sm:col-span-2 lg:col-span-2' : 'sm:col-span-1 lg:col-span-3'}`}>
-            <input aria-label="Start date"
-              type="date"
-              value={dateRange.startDate}
-              onChange={e => setDateRange(p => ({ ...p, startDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-            />
-            <span className="text-charcoal-muted text-xs font-medium">to</span>
-            <input aria-label="End date"
-              type="date"
-              value={dateRange.endDate}
-              onChange={e => setDateRange(p => ({ ...p, endDate: e.target.value }))}
-              className="flex-1 px-3 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal"
-            />
-          </div></FilterDetails>
-</QueryToolbar>
+            <ul className="od-pipeline-legend">
+              {PIPELINE.map(stage => (
+                <li key={stage.key} className={activeStage === stage.key ? 'is-active' : ''}>
+                  <span className="cf-key cf-key--block" style={{ '--key': stage.fill }} />{stage.label}<b>{num(stats[stage.key])}</b>
+                </li>
+              ))}
+              {stats.cancelled > 0 && <li className="is-muted">Cancelled<b>{num(stats.cancelled)}</b></li>}
+            </ul>
+          </div>
+        )}
+      </section>
 
-      {/* Desktop Table */}
-      <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
-      <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block">
-        {loading && orders.length === 0 ? (
-          <div className="crm-panel text-center py-16 bg-white rounded-lg border border-stroke">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
-            <p className="text-charcoal-muted font-medium text-sm">Loading orders...</p>
+      <section className="od-register" aria-label="Order register">
+        <div className="od-register-head">
+          <div className="cf-status-tabs od-tabs" role="group" aria-label="Filter by order status">
+            {STATUS_BUTTONS.map(({ value, label, stat }) => (
+              <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
+                {label}<b>{num(stats[stat])}</b>
+              </button>
+            ))}
           </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="crm-panel text-center py-16 bg-white rounded-lg border border-stroke">
-            <p className="text-charcoal-muted font-semibold text-sm">No orders found</p>
+        </div>
+
+        <div className="od-filters">
+          <label className="od-search">
+            <SalesIcon name="search" />
+            <input aria-label="Search orders" type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search firm, item, GST or remark" />
+            {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}><SalesIcon name="close" size={14} /></button>}
+          </label>
+          {canSeeAll && (
+            <select aria-label="Created by" value={createdByFilter} onChange={e => setCreatedByFilter(e.target.value)} className="od-select">
+              <option value="ALL">All users</option>
+              {creators.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )}
+          <div className={`od-dates ${dateRange.startDate || dateRange.endDate ? 'is-set' : ''}`}>
+            <SalesIcon name="clock" />
+            <input aria-label="Placed from" type="date" value={dateRange.startDate} onChange={e => setDateRange(p => ({ ...p, startDate: e.target.value }))} />
+            <span>to</span>
+            <input aria-label="Placed until" type="date" value={dateRange.endDate} onChange={e => setDateRange(p => ({ ...p, endDate: e.target.value }))} />
           </div>
-        ) : (
-          <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="crm-table crm-table--grouped min-w-full divide-y divide-stroke">
-                <thead><tr><th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold w-10 text-gray-600 border-b border-stroke hover:bg-gray-100">#</th><th scope="col" aria-sort={["firm"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>{user?.role === 'HOST' ? 'Firm & brand' : 'Firm'}</span><div><button type="button" className="crm-column-sort" aria-label="Sort by firm" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('firm')}>Firm {getSortIcon('firm')}</button></div></div></th><th scope="col" aria-sort={["remark"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Order details</span><div><button type="button" className="crm-column-sort" aria-label="Sort by order remark" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('remark')}>Order Remark {getSortIcon('remark')}</button></div></div></th><th scope="col" aria-sort={["calledBy"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Caller & dispatch</span><div><button type="button" className="crm-column-sort" aria-label="Sort by called by" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('calledBy')}>Called By {getSortIcon('calledBy')}</button></div></div></th><th scope="col" aria-sort={["status"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Status</span><div><button type="button" className="crm-column-sort" aria-label="Sort by status" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('status')}>Status {getSortIcon('status')}</button></div></div></th><th scope="col" aria-sort={["createdBy","date"].includes(sortConfig.key) && sortConfig.direction ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><div className="crm-column-heading"><span>Ownership & schedule</span><div><button type="button" className="crm-column-sort" aria-label="Sort by created by" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('createdBy')}>Created By {getSortIcon('createdBy')}</button><button type="button" className="crm-column-sort" aria-label="Sort by created at" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} onClick={() => handleSort('date')}>Created At {getSortIcon('date')}</button></div></div></th><th scope="col" className="px-3.5 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th></tr></thead>
-                <tbody ref={tbodyRef} className="bg-white divide-y divide-canvas-alt">
-                  {sortedOrders.map((order, index) => {
+          <button type="button" className="od-reset" onClick={clearFilters} disabled={!hasFilters}>Reset</button>
+        </div>
+
+        <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
+
+        <ResponsiveView desktop breakpoint={1280}>
+          {loading && orders.length === 0 ? (
+            <div className="od-loading" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div>
+          ) : orders.length === 0 ? emptyState : (
+            <div className="od-table-wrap">
+              <table className="od-table">
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort={ariaSort('firm')}><SortButton {...sortProps('firm')}>Order / firm</SortButton></th>
+                    <th scope="col" aria-sort={ariaSort('remark')}><SortButton {...sortProps('remark')}>Value / remark</SortButton></th>
+                    <th scope="col" aria-sort={ariaSort('calledBy')}><SortButton {...sortProps('calledBy')}>Caller / hub</SortButton></th>
+                    <th scope="col" aria-sort={ariaSort('date', 'createdBy')}>
+                      <span className="od-sort-pair"><SortButton {...sortProps('createdBy')}>Creator</SortButton><span aria-hidden="true">/</span><SortButton {...sortProps('date')}>Placed</SortButton></span>
+                    </th>
+                    <th scope="col" aria-sort={ariaSort('status')}><SortButton {...sortProps('status')}>Status</SortButton></th>
+                    <th scope="col" className="od-col-actions"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody ref={tbodyRef}>
+                  {orders.map(order => {
+                    const f = orderFigures(order);
+                    const actions = orderActions(order, roleFlags);
+                    const place = [order.salesEntry?.area, order.salesEntry?.city].filter(Boolean).join(' · ');
+                    const hubs = order.dispatchFrom ? order.dispatchFrom.split(',').map(h => h.trim()).filter(Boolean) : [];
                     return (
-                    <React.Fragment key={order.id}>
-                      <tr
-                      className={`cursor-pointer hover:bg-canvas transition-colors align-top ${order.status === 'CANCELLED' ? 'opacity-70 bg-gray-50/50' : ''}`}
-                      onClick={() => openDetail(order)}
-                    ><td className="px-3.5 py-2.5 text-xs font-medium text-gray-500">{index + 1}</td><td className="crm-grouped-cell"><div className="crm-cell-section" >
-                          <p className={`font-semibold text-xs sm:text-sm text-charcoal ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
-                          <p className="text-xs text-charcoal-muted mt-0.5">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
-                        </div>{user?.role === 'HOST' && (
-                          <div className="crm-cell-section" >
-                            {order.brandName || '—'}
+                      <tr key={order.id} className={order.status === 'CANCELLED' ? 'is-cancelled' : ''} onClick={() => openDetail(order)}>
+                        <td>
+                          <div className="od-firm">
+                            <span className="od-id">#{order.id}</span>
+                            <button type="button" className="od-firm-name" onClick={e => { e.stopPropagation(); openDetail(order); }}>{order.salesEntry?.firmName || '—'}</button>
                           </div>
-                        )}</td><td className="crm-grouped-cell"><div className="crm-cell-section" >
-                          <RemarkSummary remark={order.orderRemark} />
-                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >{order.calledBy || '—'}</div><div className="crm-cell-section" >
-                          {order.dispatchFrom ? (
-                            <div className="flex flex-wrap gap-1">
-                              {order.dispatchFrom.split(',').map(loc => (
-                                <span key={loc} className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                                  {loc.trim()}
-                                </span>
-                              ))}
-                            </div>
-                          ) : <span className="text-gray-400 text-xs">—</span>}
-                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
-                            order.status === 'PENDING' ? 'bg-gray-100 text-gray-700 border-gray-200' :
-                            order.status === 'ON_HOLD' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                            order.status === 'BILLED' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                            order.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                            'bg-red-50 text-red-700 border-red-200'
-                          }`}>
-                            {STATUS_LABEL[order.status] || order.status.replace('_', ' ')}
-                          </span>
-                        </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >{order.createdBy}</div><div className="crm-cell-section" >
-                          <div>{formatDate(order.createdAt)}</div>
-                        </div></td><td className="px-3.5 py-2.5">
-                          <ActionButtons
-                            order={order}
-                            canAction={canAction}
-                            canCancel={canCancel}
-                            onHold={() => openModal('hold', order)}
-                            onBill={() => openModal('bill', order)}
-                            onComplete={() => openModal('complete', order)}
-                            onCancel={() => setConfirmCancel(order)}
-                            onRevert={() => openModal('revert', order)}
-                            onEdit={() => openModal('edit', order)}
-                            isHost={user?.role === 'HOST'}
-                            isReadOnly={isReadOnly}
-                          />
-                        </td></tr>
-                    </React.Fragment>
+                          <p className="od-sub">{place || '—'}{isHost && order.brandName ? <> · <span className="od-brand">{order.brandName}</span></> : null}</p>
+                        </td>
+                        <td>
+                          {f.itemised ? (
+                            <>
+                              <p className="od-value">{inr(f.value)}<span>{num(f.count)} item{f.count === 1 ? '' : 's'} · {num(f.units)} units</span></p>
+                              <p className="od-sub od-clip" title={f.items}>{f.items}</p>
+                            </>
+                          ) : (
+                            <p className="od-remark od-clip" title={f.text}>{f.text || '—'}</p>
+                          )}
+                        </td>
+                        <td>
+                          <p className="od-strong">{order.calledBy || '—'}</p>
+                          {hubs.length > 0 ? <p className="od-hubs">{hubs.map(h => <span key={h}>{h}</span>)}</p> : <p className="od-sub">No hub</p>}
+                        </td>
+                        <td>
+                          <p className="od-strong">{order.createdBy || '—'} <span className="od-rel">· {relative(order.createdAt)}</span></p>
+                          <p className="od-sub od-mono">{fullDate(order.createdAt)}</p>
+                        </td>
+                        <td><StatusPill status={order.status} /></td>
+                        <td className="od-col-actions" onClick={e => e.stopPropagation()}>
+                          <RowActions order={order} actions={actions} onAction={type => openModal(type, order)} onView={() => openDetail(order)} />
+                        </td>
+                      </tr>
                     );
                   })}
                 </tbody>
               </table>
+              {loadMoreButton}
             </div>
-            {loadMoreButton}
-          </div>
-        )}
-      </div></ResponsiveView>
+          )}
+        </ResponsiveView>
 
-      {/* Mobile Cards */}
-      <ResponsiveView breakpoint={1280}><div className="xl:hidden space-y-3">
-        {loading && orders.length === 0 ? (
-          <div className="crm-panel text-center py-12 bg-white rounded-lg border border-stroke">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-3"></div>
-            <p className="text-charcoal-muted text-sm">Loading orders...</p>
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="crm-panel text-center py-12 bg-white rounded-lg border border-stroke">
-            <p className="text-charcoal-muted text-sm font-medium">No orders found</p>
-          </div>
-        ) : (
-          filteredOrders.map(order => (
-            <div
-              key={order.id}
-              onClick={() => openDetail(order)}
-              className={`cursor-pointer bg-white rounded-lg border p-4 ${order.status === 'CANCELLED' ? 'opacity-70 border-red-200 bg-red-50/20' : 'border-stroke'} hover:border-brand/40 shadow-xs transition`}
-            >
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <p className={`font-bold text-sm text-charcoal ${order.status === 'CANCELLED' ? 'line-through' : ''}`}>{order.salesEntry?.firmName}</p>
-                  <p className="text-xs text-charcoal-muted">{order.salesEntry?.city}{order.salesEntry?.area ? ` · ${order.salesEntry.area}` : ''}</p>
-                </div>
-                <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
-                  order.status === 'PENDING' ? 'bg-gray-100 text-gray-700 border-gray-200' :
-                  order.status === 'ON_HOLD' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                  order.status === 'BILLED' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                  order.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                  'bg-red-50 text-red-700 border-red-200'
-                }`}>
-                  {STATUS_LABEL[order.status] || order.status.replace('_', ' ')}
-                </span>
-              </div>
-
-              <div className="mb-1.5"><span className="font-semibold text-charcoal-muted text-xs">Remark: </span><RemarkSummary remark={order.orderRemark} /></div>
-              {order.brandName && user?.role === 'HOST' && <p className="text-xs text-brand font-semibold mb-1">Brand: {order.brandName}</p>}
-              {order.calledBy && <p className="text-xs text-charcoal-muted mb-1">Called by: {order.calledBy}</p>}
-              {order.dispatchFrom && (
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {order.dispatchFrom.split(',').map(loc => (
-                    <span key={loc} className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                      {loc.trim()}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="text-xs text-charcoal-muted mb-3">By {order.createdBy} · {formatDate(order.createdAt)}</p>
-
-              <ActionButtons
-                order={order}
-                canAction={canAction}
-                canCancel={canCancel}
-                onHold={() => openModal('hold', order)}
-                onBill={() => openModal('bill', order)}
-                onComplete={() => openModal('complete', order)}
-                onCancel={() => setConfirmCancel(order)}
-                onRevert={() => openModal('revert', order)}
-                onEdit={() => openModal('edit', order)}
-                isHost={user?.role === 'HOST'}
-                isReadOnly={isReadOnly}
-              />
+        <ResponsiveView breakpoint={1280}>
+          {loading && orders.length === 0 ? (
+            <div className="od-loading" aria-label="Loading orders">{[0, 1, 2].map(i => <span key={i} />)}</div>
+          ) : orders.length === 0 ? emptyState : (
+            <div className="od-cards">
+              {orders.map(order => {
+                const f = orderFigures(order);
+                const actions = orderActions(order, roleFlags);
+                const place = [order.salesEntry?.area, order.salesEntry?.city].filter(Boolean).join(' · ');
+                const hubs = order.dispatchFrom ? order.dispatchFrom.split(',').map(h => h.trim()).filter(Boolean) : [];
+                return (
+                  <article key={order.id} className={`od-card ${order.status === 'CANCELLED' ? 'is-cancelled' : ''}`} onClick={() => openDetail(order)}>
+                    <header>
+                      <div>
+                        <span className="od-id">#{order.id}</span>
+                        <h3 className="od-firm-name">{order.salesEntry?.firmName || '—'}</h3>
+                        <p className="od-sub">{place || '—'}{isHost && order.brandName ? ` · ${order.brandName}` : ''}</p>
+                      </div>
+                      <StatusPill status={order.status} />
+                    </header>
+                    {f.itemised ? (
+                      <p className="od-value">{inr(f.value)}<span>{num(f.count)} item{f.count === 1 ? '' : 's'} · {num(f.units)} units</span></p>
+                    ) : (
+                      <p className="od-remark od-clip">{f.text || '—'}</p>
+                    )}
+                    <dl className="od-card-meta">
+                      <div><dt>Caller</dt><dd>{order.calledBy || '—'}</dd></div>
+                      <div><dt>Hub</dt><dd>{hubs.length ? hubs.join(', ') : '—'}</dd></div>
+                      <div><dt>Placed</dt><dd>{order.createdBy} · {relative(order.createdAt)}</dd></div>
+                    </dl>
+                    <footer onClick={e => e.stopPropagation()}>
+                      <RowActions order={order} actions={actions} onAction={type => openModal(type, order)} onView={() => openDetail(order)} />
+                    </footer>
+                  </article>
+                );
+              })}
+              {loadMoreButton}
             </div>
-          )).concat(loadMoreButton ? [<div key="load-more">{loadMoreButton}</div>] : [])
-        )}
-      </div></ResponsiveView>
-</section>
+          )}
+        </ResponsiveView>
+      </section>
 
       {confirmCancel && (
         <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="crm-panel bg-white rounded-lg p-6 max-w-sm w-full shadow-lg border border-stroke">
-            <h3 className="text-base font-bold text-charcoal mb-1.5">Cancel Order?</h3>
+            <h3 className="text-base font-bold text-charcoal mb-1.5">Cancel order?</h3>
             <p className="text-xs sm:text-sm text-charcoal-muted mb-1">Firm: <strong className="text-charcoal">{confirmCancel.salesEntry?.firmName}</strong></p>
             <p className="text-xs text-charcoal-muted mb-5">The order will be marked as cancelled and remain visible in records.</p>
             <div className="flex gap-2.5">
-              <button onClick={() => setConfirmCancel(null)} disabled={isCancelling} className="flex-1 py-2 bg-gray-100 text-charcoal rounded-lg hover:bg-gray-200 text-xs sm:text-sm font-semibold transition-colors">Go Back</button>
+              <button onClick={() => setConfirmCancel(null)} disabled={isCancelling} className="flex-1 py-2 bg-gray-100 text-charcoal rounded-lg hover:bg-gray-200 text-xs sm:text-sm font-semibold transition-colors">Go back</button>
               <button onClick={() => handleCancel(confirmCancel)} disabled={isCancelling} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
-                {isCancelling ? 'Cancelling...' : 'Yes, Cancel'}
+                {isCancelling ? 'Cancelling…' : 'Yes, cancel'}
               </button>
             </div>
           </div>
@@ -527,7 +552,7 @@ const OrdersPage = () => {
           title="Export Orders to Excel"
         />
       )}
-      {showDetailModal && selectedOrder && <OrderDetailModal order={selectedOrder} onClose={closeDetail} />}
+      {showDetailModal && selectedOrder && <OrderDetailModal order={selectedOrder} onClose={() => setShowDetailModal(false)} />}
       {showHoldModal && selectedOrder && <OrderHoldModal order={selectedOrder} onClose={closeAll} />}
       {showBillModal && selectedOrder && <OrderBillModal order={selectedOrder} onClose={closeAll} />}
       {showCompleteModal && selectedOrder && <OrderCompleteModal order={selectedOrder} onClose={closeAll} />}
@@ -537,47 +562,88 @@ const OrdersPage = () => {
   );
 };
 
-const ActionButtons = ({ order, canAction, canCancel, onHold, onBill, onComplete, onCancel, onRevert, onEdit, isHost, isReadOnly }) => {
-  if (isReadOnly) return null;
-  const { status } = order;
-  const isCancelled = status === 'CANCELLED';
-  const isCompleted = status === 'COMPLETED';
-  const isBilled = status === 'BILLED';
+function SortButton({ id, state, onSort, children }) {
+  return (
+    <button type="button" className={`od-sort ${state ? 'is-sorted' : ''}`} onClick={() => onSort(id)}
+      aria-label={`Sort by ${children}${state ? ` (${state === 'asc' ? 'ascending' : 'descending'})` : ''}`}>
+      {children}<span aria-hidden="true">{state === 'asc' ? '↑' : state === 'desc' ? '↓' : '↕'}</span>
+    </button>
+  );
+}
+
+const StatusPill = ({ status }) => (
+  <span className={`od-pill od-pill--${String(status || '').toLowerCase()}`}>{STATUS_LABEL[status] || String(status || '').replace('_', ' ')}</span>
+);
+
+/** One primary button plus a ⋯ menu. The menu renders in a portal so the table's scroll box never clips it. */
+function RowActions({ order, actions, onAction, onView }) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState(null);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+  const { primary, more } = actions;
+
+  const toggle = () => {
+    if (open) { setOpen(false); return; }
+    const rect = buttonRef.current.getBoundingClientRect();
+    const height = 44 + (more.length + 1) * 38;
+    const up = rect.bottom + height + 8 > window.innerHeight;
+    setPlace({ right: Math.max(8, window.innerWidth - rect.right), top: up ? undefined : rect.bottom + 6, bottom: up ? window.innerHeight - rect.top + 6 : undefined });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (event.type === 'keydown' && event.key !== 'Escape') return;
+      if (event.type === 'pointerdown' && (menuRef.current?.contains(event.target) || buttonRef.current?.contains(event.target))) return;
+      setOpen(false);
+      if (event.type === 'keydown') buttonRef.current?.focus();
+    };
+    const dismiss = () => setOpen(false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    requestAnimationFrame(() => menuRef.current?.querySelector('button')?.focus());
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [open]);
+
+  const run = (type) => { setOpen(false); if (type === 'view') onView(); else onAction(type); };
 
   return (
-    <div className="crm-row-actions flex flex-wrap gap-1.5 min-w-[90px]">
-      {isHost && (
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-charcoal rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Edit
+    <div className="od-actions">
+      {primary ? (
+        <button type="button" className={`od-primary od-primary--${primary.type}`} onClick={() => onAction(primary.type)}>
+          <SalesIcon name={primary.icon} size={14} />{primary.label}
+        </button>
+      ) : (
+        <button type="button" className="od-primary od-primary--view" onClick={onView}>View</button>
+      )}
+      {more.length > 0 && (
+        <button type="button" ref={buttonRef} className={`od-more ${open ? 'is-open' : ''}`} aria-haspopup="menu" aria-expanded={open}
+          aria-label={`More actions for order ${order.id}`} onClick={toggle}>
+          <SalesIcon name="more" size={18} />
         </button>
       )}
-      {canAction && !isCancelled && !isCompleted && !isBilled && (
-        <button onClick={(e) => { e.stopPropagation(); onHold(); }} className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Hold
-        </button>
-      )}
-      {canAction && ['PENDING', 'ON_HOLD'].includes(status) && (
-        <button onClick={(e) => { e.stopPropagation(); onBill(); }} className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Bill
-        </button>
-      )}
-      {canAction && isBilled && (
-        <button onClick={(e) => { e.stopPropagation(); onComplete(); }} className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Transport
-        </button>
-      )}
-      {canCancel && !isCancelled && !isCompleted && (
-        <button onClick={(e) => { e.stopPropagation(); onCancel(); }} className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Cancel
-        </button>
-      )}
-      {isHost && isCancelled && (
-        <button onClick={(e) => { e.stopPropagation(); onRevert(); }} className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-md text-xs font-semibold text-left whitespace-nowrap transition-colors">
-          Revert
-        </button>
+      {open && place && createPortal(
+        <div ref={menuRef} className="od-menu" role="menu" style={{ right: place.right, top: place.top, bottom: place.bottom }}>
+          {primary && <button type="button" role="menuitem" onClick={() => run('view')}><SalesIcon name="eye" size={15} />View details</button>}
+          {more.map(item => (
+            <button key={item.type} type="button" role="menuitem" className={item.danger ? 'is-danger' : ''} onClick={() => run(item.type)}>
+              <SalesIcon name={item.icon} size={15} />{item.label}
+            </button>
+          ))}
+        </div>,
+        document.body
       )}
     </div>
   );
-};
+}
 
 export default OrdersPage;

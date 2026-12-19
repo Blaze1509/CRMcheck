@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useListMotion } from '../hooks/useMotion';
 // Card grid view of the loaded customer directory rows. Opening and editing call the page's own
 // handlers, so permissions and modals behave exactly as in the list view.
 const DAY = 86400000;
@@ -8,10 +10,12 @@ const lastSeen = value => {
 };
 
 export default function CustomerCards({ customers, getStatus, canEdit, onOpen, onEdit }) {
+  const listRef = useRef(null);
+  useListMotion(listRef, '> li', customers.length);
   if (customers.length === 0) {
     return <div className="dc-empty-state"><strong>No customers found</strong><span>Try adjusting your search or filters.</span></div>;
   }
-  return <ul className="cu-cards">
+  return <ul ref={listRef} className="cu-cards">
     {customers.map(customer => {
       const calls = Number(customer.outsideCalls) || 0;
       const shop = Number(customer.carryInServices) || 0;

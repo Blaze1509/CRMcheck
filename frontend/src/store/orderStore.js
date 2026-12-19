@@ -88,6 +88,20 @@ const useOrderStore = create((set, get) => ({
   },
 
   // Exports keep the complete legacy list for the date range; the page applies its own filter to it.
+  // Dispatch banner: the billed queue (first page, oldest first) and the oldest pending order, in the user's scope.
+  // Returns data without touching list state; failures resolve to null so the banner simply hides.
+  fetchDispatchSummary: async () => {
+    try {
+      const [billed, pending] = await Promise.all([
+        apiClient.get(`/orders?${orderParams({ status: 'BILLED', sort: 'date', dir: 'asc' }, 0, 100)}`),
+        apiClient.get(`/orders?${orderParams({ status: 'PENDING', sort: 'date', dir: 'asc' }, 0, 1)}`),
+      ]);
+      return { billed: billed.data.items || [], billedTotal: billed.data.total || 0, oldestPending: pending.data.items?.[0] || null };
+    } catch {
+      return null;
+    }
+  },
+
   fetchAllOrders: async ({ startDate, endDate } = {}) => {
     const params = new URLSearchParams();
     if (startDate) params.append('startDate', startDate);

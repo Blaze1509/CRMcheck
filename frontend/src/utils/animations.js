@@ -15,19 +15,20 @@ const selectElements = (target, selector) => {
 export const animatePageHeader = (target, options = {}) => {
   if (!target) return;
   try {
-    gsap.killTweensOf(target);
-    if (prefersReducedMotion()) return gsap.set(target, { opacity: 1, y: 0 });
-    return gsap.fromTo(
-      target,
-      { y: -4, opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.15,
-        ease: 'power3.out',
-        ...options,
-      }
-    );
+    const parts = selectElements(target, '.cf-eyebrow, h1, h1 + p, .cf-header-actions > *');
+    const items = parts.length ? parts : [target];
+    gsap.killTweensOf(items);
+    if (prefersReducedMotion()) return gsap.set(items, { clearProps: 'all' });
+    // Kicker, title, subtitle, then the action buttons: one smooth sequence.
+    return gsap.from(items, {
+      y: 14,
+      autoAlpha: 0,
+      duration: 0.6,
+      ease: 'power3.out',
+      stagger: 0.07,
+      clearProps: 'transform,opacity,visibility',
+      ...options,
+    });
   } catch (err) {
     console.warn('animatePageHeader error:', err);
   }
@@ -49,14 +50,15 @@ export const animateStaggerCascade = (container, childSelector = '> *', options 
     if (prefersReducedMotion()) return gsap.set(elements, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       elements,
-      { y: 4, opacity: 0, scale: 1 },
+      { y: 18, opacity: 0, scale: 1 },
       {
         y: 0,
         opacity: 1,
         scale: 1,
-        duration: 0.15,
-        stagger: { amount: 0.06 },
-        ease: 'power2.out',
+        duration: 0.55,
+        stagger: 0.07,
+        ease: 'power3.out',
+        clearProps: 'transform',
         ...options,
       }
     );
@@ -86,7 +88,8 @@ export const animateTableRows = (tbody, options = {}) => {
       {
         opacity: 1,
         y: 0,
-        duration: 0.35,
+        duration: 0.45,
+        clearProps: 'transform',
         stagger: { amount: 0.06 },
         ease: 'power2.out',
         ...options,
@@ -109,13 +112,14 @@ export const animateModalSpring = (modalElement, options = {}) => {
     if (prefersReducedMotion()) return gsap.set(modalElement, { opacity: 1, y: 0, scale: 1 });
     return gsap.fromTo(
       modalElement,
-      { scale: 1, opacity: 0, y: 4 },
+      { scale: 0.96, opacity: 0, y: 10 },
       {
         scale: 1,
         opacity: 1,
         y: 0,
-        duration: 0.15,
-        ease: 'power2.out',
+        duration: 0.32,
+        ease: 'back.out(1.6)',
+        clearProps: 'transform',
         ...options,
       }
     );

@@ -8,6 +8,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import useAuthStore from './store/authStore';
 import useSocket from './hooks/useSocket';
+import { installEffects } from './utils/effects';
 import { hasIndependentAuthentication } from './utils/routeAccess';
 
 // The small entry screen stays eager to avoid a suspense delay on first sign-in.
@@ -48,6 +49,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { pathname } = useLocation();
   const { user, token, isInitialized, authError, initializeAuth } = useAuthStore();
+  useEffect(() => installEffects(), []);
   useEffect(() => {
     const controller = new AbortController();
     useBrandingStore.getState().applyBranding({});

@@ -1,4 +1,5 @@
-import EngineerCharts from '../components/EngineerCharts';
+import EngineerCharts, { EngineerKpis, CleanupChart } from '../components/EngineerCharts';
+import { formatHours } from '../utils/formatHours';
 import { PageHeader } from '../components/WorkspaceUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
@@ -24,6 +25,8 @@ const EngineerAnalytics = () => {
     { value: '180', label: 'Last 6 months' },
     { value: 'all', label: 'All time' }
   ];
+
+  const periodLabel = (timeFilters.find(f => f.value === timeFilter)?.label || 'Selected period').toLowerCase();
 
   const fetchAnalytics = useCallback(async () => {
     try {
@@ -73,17 +76,6 @@ const EngineerAnalytics = () => {
       fetchServiceDeletionHistory();
     }
   }, [user?.id, user?.role, fetchDeletionHistory, fetchServiceDeletionHistory]);
-
-  const formatTime = (hours) => {
-    if (hours === 0) return 'N/A';
-    if (hours < 1) {
-      const minutes = Math.round(hours * 60);
-      return `${minutes}m`;
-    }
-    const wholeHours = Math.floor(hours);
-    const minutes = Math.round((hours - wholeHours) * 60);
-    return minutes > 0 ? `${wholeHours}h ${minutes}m` : `${wholeHours}h`;
-  };
 
   const handleSort = (field) => {
     if (sortField === field) {
@@ -138,9 +130,10 @@ const EngineerAnalytics = () => {
           <p>Compare engineer workload, completion and resolution times.</p>
         </div>
         <select
+          aria-label="Time period"
           value={timeFilter}
           onChange={(e) => setTimeFilter(e.target.value)}
-          className="px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs font-bold text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 shadow-xs cursor-pointer"
+          className="od-select ea-period"
         >
           {timeFilters.map(filter => (
             <option key={filter.value} value={filter.value}>
@@ -151,8 +144,8 @@ const EngineerAnalytics = () => {
       </PageHeader>
 
       {/* Summary Cards */}
-      {analytics.length > 0 && <dl className="crm-report-summary"><div><dt>Engineers</dt><dd>{analytics.length}</dd></div><div><dt>Average completion</dt><dd>{Math.round(analytics.reduce((sum, eng) => sum + eng.completionRate, 0) / analytics.length)}<small>%</small></dd></div><div><dt>Completed calls</dt><dd>{analytics.reduce((sum, eng) => sum + eng.completed, 0)}</dd></div><div><dt>Pending calls</dt><dd>{analytics.reduce((sum, eng) => sum + eng.pending, 0)}</dd></div></dl>}
-{!loading && <EngineerCharts engineers={sortedAnalytics} />}
+      {analytics.length > 0 && <EngineerKpis engineers={analytics} />}
+      {!loading && <EngineerCharts engineers={analytics} periodLabel={periodLabel} />}
 
       {loading ? (
         <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-12 text-center text-charcoal-muted">
@@ -196,7 +189,7 @@ const EngineerAnalytics = () => {
                       <div>Assigned: <span className="font-semibold text-charcoal">{engineer.totalAssigned}</span></div>
                       <div>Completed: <span className="font-semibold text-charcoal">{engineer.completed}</span></div>
                       <div>Pending: <span className="font-semibold text-brand">{engineer.pending}</span></div>
-                      <div>Avg Time: <span className="font-semibold text-charcoal">{formatTime(engineer.avgResolutionTime)}</span></div>
+                      <div>Avg Time: <span className="font-semibold text-charcoal">{formatHours(engineer.avgResolutionTime)}</span></div>
                     </div>
                   </div>
                 ))}
@@ -261,16 +254,10 @@ const EngineerAnalytics = () => {
                           {engineer.pending}
                         </td>
                         <td className="px-5 py-2.5 whitespace-nowrap">
-                          <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                            engineer.completionRate >= 80 ? 'bg-canvas-alt text-charcoal border border-stroke' :
-                            engineer.completionRate >= 60 ? 'bg-brand-light text-brand border border-brand/30' :
-                            'bg-canvas-alt text-charcoal-muted'
-                          }`}>
-                            {engineer.completionRate}%
-                          </span>
+                          <span className="ea-rate"><span className="ea-rate-track"><span style={{ width: `${Math.max(0, Math.min(100, engineer.completionRate))}%` }} /></span><b>{engineer.completionRate}%</b></span>
                         </td>
                         <td className="px-5 py-2.5 whitespace-nowrap text-right text-xs font-semibold text-charcoal-muted">
-                          {formatTime(engineer.avgResolutionTime)}
+                          {formatHours(engineer.avgResolutionTime)}
                         </td>
                       </tr>
                     ))}
@@ -283,6 +270,7 @@ const EngineerAnalytics = () => {
       )}
 
       {/* Deletion History Section */}
+      <CleanupChart callDeletes={deletionHistory} serviceDeletes={serviceDeletionHistory} />
       <div className="crm-audit-columns"><div className="crm-panel mt-8 bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="px-5 py-3.5 border-b border-stroke">
           <h2 className="text-sm font-bold text-charcoal flex items-center gap-2">
@@ -338,7 +326,7 @@ const EngineerAnalytics = () => {
             <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
-            Service Deletion History (Audit Trail)
+            Workshop Deletion History (Audit Trail)
           </h2>
         </div>
 

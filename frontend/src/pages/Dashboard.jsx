@@ -20,6 +20,7 @@ import BulkDeleteModal from '../components/BulkDeleteModal';
 import ShareModal from '../components/ShareModal';
 import { exportCallsToExcel } from '../utils/excelExport';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
+import { useScrollReveal } from '../hooks/useMotion';
 import toast from 'react-hot-toast';
 
 const Dashboard = () => {
@@ -40,6 +41,8 @@ const Dashboard = () => {
   const [selectedUser, setSelectedUser] = useState('ALL');
 
   const headerRef = useRef(null);
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
 
   useEffect(() => {
@@ -222,7 +225,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="crm-page ">
+    <div ref={pageRef} className="crm-page ">
       {/* Top Header & Action Controls */}
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>

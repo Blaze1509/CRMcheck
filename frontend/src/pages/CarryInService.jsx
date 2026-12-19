@@ -15,7 +15,9 @@ import ExportModal from '../components/ExportModal';
 import BulkDeleteModal from '../components/BulkDeleteModal';
 import ShareServiceModal from '../components/ShareServiceModal';
 import { exportCarryInServicesToExcel, exportDeletedServicesToExcel } from '../utils/excelExport';
-import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
+import { animatePageHeader, animateTableRows } from '../utils/animations';
+import { morphView } from '../utils/effects';
+import { useScrollReveal } from '../hooks/useMotion';
 import toast from 'react-hot-toast';
 import { createLatestRequest } from '../utils/latestRequest';
 import { serviceMatchesPage, dateRangeInstants } from '../utils/serviceFilters';
@@ -71,12 +73,13 @@ const CarryInService = () => {
   const { user, token } = useAuthStore();
 
   const headerRef = useRef(null);
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const tbodyRef = useRef(null);
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
   // A05: live events refresh this list only while the page is mounted.
@@ -322,7 +325,7 @@ const CarryInService = () => {
     if (tbodyRef.current && filteredServices.length > 0) {
       animateTableRows(tbodyRef.current);
     }
-  }, [filteredServices.length, filter, statusFilter, categoryFilter]);
+  }, [filteredServices.length, filter, statusFilter, categoryFilter, queueView]);
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -424,7 +427,7 @@ const CarryInService = () => {
   };
 
   return (
-    <div className="crm-page space-y-6">
+    <div ref={pageRef} className="crm-page space-y-6">
       {/* Top Header & Action Controls */}
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>
@@ -460,8 +463,8 @@ const CarryInService = () => {
       <section className="crm-record-workspace cf-queue" ref={queueRef}>
 <QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <div className="cf-view-toggle" role="group" aria-label="Queue view">
-            <button type="button" aria-pressed={queueView === 'list'} onClick={() => setQueueView('list')}>☷ List</button>
-            <button type="button" aria-pressed={queueView === 'pipeline'} onClick={() => setQueueView('pipeline')}>▥ Pipeline</button>
+            <button type="button" aria-pressed={queueView === 'list'} onClick={() => queueView !== 'list' && morphView(queueRef.current, () => setQueueView('list'))}>☷ List</button>
+            <button type="button" aria-pressed={queueView === 'pipeline'} onClick={() => queueView !== 'pipeline' && morphView(queueRef.current, () => setQueueView('pipeline'))}>▥ Pipeline</button>
           </div>
           {user?.role === 'HOST' && selectedServices.length > 0 && (
             <button

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInsightMotion } from '../hooks/useMotion';
 import apiClient from '../api/apiClient';
 
 // Customer analytics: who is active, who is drifting away, how loyal the base is, which
@@ -187,7 +188,9 @@ function TopCustomers({ a, onOpen }) {
 export default function CustomerInsights({ refreshKey, onSegment, onOpenCustomer }) {
   const { rows, failed } = useCustomerDirectory(refreshKey);
   const a = useMemo(() => (rows ? analyse(rows) : null), [rows]);
-  return <section className="cu-insights" aria-label="Customer insights">
+  const rootRef = useRef(null);
+  useInsightMotion(rootRef, Boolean(a));
+  return <section ref={rootRef} className={`cu-insights ${a ? '' : 'is-loading'}`} aria-label="Customer insights">
     <Ribbon a={a} />
     <div className="cu-bento">
       <Lifecycle a={a} onSegment={onSegment} />

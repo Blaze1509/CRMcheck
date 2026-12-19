@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useListMotion } from '../hooks/useMotion';
 // Board view of the loaded workshop tickets. Every button calls the page's own handlers,
 // so permission checks and confirm dialogs behave exactly as in the list view.
 const STAGES = [
@@ -36,7 +38,9 @@ function TicketCard({ service, canEdit, canSelect, selected, onSelect, onView, o
 }
 
 export default function WorkshopPipeline({ services, canEdit, canSelect, selectedIds, onSelect, onView, onEdit, onComplete, onDeliver }) {
-  return <div className="cf-pipeline cf-pipeline--three">
+  const boardRef = useRef(null);
+  useListMotion(boardRef, '.cf-pipeline-col, .cf-ticket', services.length);
+  return <div ref={boardRef} className="cf-pipeline cf-pipeline--three">
     {STAGES.map(stage => {
       const rows = services.filter(service => service.status === stage.key);
       return <section key={stage.key} className="cf-pipeline-col" aria-label={`${stage.label}: ${rows.length}`}>

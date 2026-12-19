@@ -9,6 +9,7 @@ import useDCStore from '../store/dcStore';
 import useAuthStore from '../store/authStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
+import { useScrollReveal } from '../hooks/useMotion';
 import toast from 'react-hot-toast';
 
 const shortDate = value => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
@@ -21,6 +22,8 @@ const DCPage = () => {
   const [isCompleting, setIsCompleting] = useState(false);
   
   const headerRef = useRef(null);
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const listRef = useRef(null);
   const queueRef = useRef(null);
@@ -46,7 +49,6 @@ const DCPage = () => {
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
   // Rows arrive filtered by the server (one or more loaded pages).
@@ -92,7 +94,7 @@ const DCPage = () => {
   };
 
   return (
-    <div className="crm-page ">
+    <div ref={pageRef} className="crm-page ">
       {/* Header */}
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>

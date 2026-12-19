@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInsightMotion } from '../hooks/useMotion';
 import useDCStore from '../store/dcStore';
 import { dcAgeDays } from '../utils/dcAge';
 
@@ -82,8 +83,10 @@ export default function DCInsights({ counts, onReviewOldest }) {
       overdue: ages.filter(d => d >= 8).length,
     };
   }, [data]);
+  const rootRef = useRef(null);
+  useInsightMotion(rootRef, Boolean(view));
 
-  return <>
+  return <div ref={rootRef} className={`cf-motion-root ${view ? '' : 'is-loading'}`}>
     <Backlog view={view} />
     {failed && <p className="ws-insights-error">Challan charts could not be loaded. The list below is up to date.</p>}
     {view && view.overdue > 0 && (
@@ -98,5 +101,5 @@ export default function DCInsights({ counts, onReviewOldest }) {
         <button type="button" className="cf-btn cf-btn--ghost" onClick={onReviewOldest}>Review pending</button>
       </div>
     )}
-  </>;
+  </div>;
 }

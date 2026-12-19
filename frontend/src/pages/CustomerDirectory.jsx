@@ -14,7 +14,9 @@ import { patchDirectoryRow, customerMatchesPage } from '../utils/customerDirecto
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
 import { dateRangeInstants } from '../utils/serviceFilters';
 import ExportModal from '../components/ExportModal';
-import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
+import { animatePageHeader } from '../utils/animations';
+import { morphView } from '../utils/effects';
+import { useScrollReveal } from '../hooks/useMotion';
 
 const CustomerDirectory = () => {
   const [customers, setCustomers] = useState([]);
@@ -33,6 +35,8 @@ const CustomerDirectory = () => {
   const { user } = useAuthStore();
 
   const headerRef = useRef(null);
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const directoryRef = useRef(null);
   const [directoryView, setDirectoryView] = useState(() => (localStorage.getItem('cf.customers.view') === 'cards' ? 'cards' : 'list'));
@@ -41,7 +45,6 @@ const CustomerDirectory = () => {
 
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
   // A01: bounded pages; search, status, date range, sort and the summary cards are computed by the server.
@@ -231,7 +234,7 @@ const CustomerDirectory = () => {
   }
 
   return (
-    <div className="crm-page ">
+    <div ref={pageRef} className="crm-page ">
       {/* Header */}
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>
@@ -251,8 +254,8 @@ const CustomerDirectory = () => {
       {/* Filters Section */}
       <section className="crm-record-workspace cu-directory" ref={directoryRef}>
 <QueryToolbar actions={<> <div className="cf-view-toggle" role="group" aria-label="Directory view">
-          <button type="button" aria-pressed={directoryView === 'list'} onClick={() => changeDirectoryView('list')}>☷ List</button>
-          <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => changeDirectoryView('cards')}>▦ Cards</button>
+          <button type="button" aria-pressed={directoryView === 'list'} onClick={() => directoryView !== 'list' && morphView(directoryRef.current, () => changeDirectoryView('list'))}>☷ List</button>
+          <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => directoryView !== 'cards' && morphView(directoryRef.current, () => changeDirectoryView('cards'))}>▦ Cards</button>
         </div> <button
           onClick={() => setIsExportModalOpen(true)}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm border border-stroke bg-white text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs transition-all"

@@ -1,3 +1,4 @@
+import useBrandingStore from '../store/brandingStore';
 import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -5,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
 
 const Login = () => {
+  const { name, logo } = useBrandingStore();
   const [username, setUsername] = useState(() => localStorage.getItem('cf_login_username') || '');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -140,7 +142,7 @@ const Login = () => {
       <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
-            <img src="/deep-logo.png" alt="Deep Infotech" width={290} height={120} className="h-10 w-auto object-contain" />
+            {logo && <img src={logo} alt={name} width={290} height={120} className="h-10 w-auto object-contain" />}
           </div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-3 border border-brand/20">
             Enterprise Portal
@@ -226,7 +228,7 @@ const Login = () => {
 
         <div className="mt-8 pt-5 border-t border-stroke text-center">
           <p className="text-[11px] text-charcoal-muted">
-            Deep Infotech • Unjha • Mehsana • Ahmedabad
+            {name}
           </p>
         </div>
       </div>

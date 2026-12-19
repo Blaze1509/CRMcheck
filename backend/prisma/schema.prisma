@@ -25,6 +25,9 @@ model WhatsAppMessage {
 }
 
 model User {
+  workspaceId Int @default(1)
+  workspace WorkspaceConfiguration @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  @@index([workspaceId])
   id                     Int                      @id @default(autoincrement())
   username               String                   @unique
   password               String
@@ -398,4 +401,22 @@ model EmailOutbox {
   sentAt        DateTime? @db.Timestamptz(6)
 
   @@index([status, nextAttemptAt])
+}
+
+model WorkspaceRole {
+  workspaceId Int
+  id String
+  name String
+  permissions Json
+  workspace WorkspaceConfiguration @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  @@id([workspaceId, id])
+}
+
+model WorkspaceConfiguration {
+  roles WorkspaceRole[]
+  members User[]
+  history Json @default("[]")
+  id       Int  @id @default(1)
+  revision Int  @default(0)
+  settings Json @default("{}")
 }

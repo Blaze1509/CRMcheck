@@ -1,3 +1,4 @@
+import useCustomRoles from '../hooks/useCustomRoles';
 import { TeamSummary } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
@@ -15,6 +16,7 @@ import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 
 const UserManagement = () => {
+  const customRoles = useCustomRoles();
   const navigate = useNavigate();
   const [showAddForm, setShowAddForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
@@ -669,7 +671,7 @@ const UserManagement = () => {
                       u.role === 'TALLY_CALLER' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                       'bg-gray-50 text-gray-700 border-gray-200'
                     }`}>
-                      {u.role.replace(/_/g, ' ')}
+                      {customRoles.find(role => role.id === u.role)?.name || u.role.replace(/_/g, ' ')}
                     </span>
                   </td>
                   <td className="hidden lg:table-cell px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">
@@ -719,7 +721,7 @@ const UserManagement = () => {
                     u.role === 'ADMIN' ? 'bg-charcoal text-white border-charcoal' :
                     'bg-gray-50 text-gray-700 border-gray-200'
                   }`}>
-                    {u.role.replace(/_/g, ' ')}
+                    {customRoles.find(role => role.id === u.role)?.name || u.role.replace(/_/g, ' ')}
                   </span>
                 </div>
               </div>
@@ -838,6 +840,7 @@ const UserManagement = () => {
                   {user?.role === 'HOST' && <option value="TALLY_CALLER">Tally Caller</option>}
                   {user?.role === 'HOST' && <option value="SALES_ADMIN">Sales Admin</option>}
                   {user?.role === 'HOST' && <option value="COMPANY_BASED_ACCESS">Company Based Access</option>}
+                  {customRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                 </select>
               </div>
 
@@ -980,6 +983,7 @@ const UserManagement = () => {
                   {user?.role === 'HOST' && <option value="TALLY_CALLER">Tally Caller</option>}
                   {user?.role === 'HOST' && <option value="SALES_ADMIN">Sales Admin</option>}
                   {user?.role === 'HOST' && <option value="COMPANY_BASED_ACCESS">Company Based Access</option>}
+                  {customRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                 </select>
               </div>
 

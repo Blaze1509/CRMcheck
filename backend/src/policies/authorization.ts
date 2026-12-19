@@ -5,6 +5,7 @@ export interface SessionUser {
     id: number;
     username: string;
     role: string;
+    workspaceId?: number;
     brandName?: string;
 }
 export function orderScope(user: SessionUser) {

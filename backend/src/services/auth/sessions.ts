@@ -41,13 +41,13 @@ export async function authenticateSession(prisma: PrismaClient, token: string, s
     if (payload.id <= 0) return null;
     const row = await retryDatabaseRead(() => prisma.user.findUnique({
         where: { id: payload.id },
-        select: { id: true, username: true, role: true, brandName: true, password: true, email: true, phone: true, createdAt: true }
+        select: { id: true, username: true, role: true, brandName: true, password: true, workspaceId: true, email: true, phone: true, createdAt: true }
     }), { attempts: 2 });
     if (!row) return null;
-    const user: SessionUser = { id: row.id, username: row.username, role: row.role, ...(row.brandName ? { brandName: row.brandName } : {}) };
+    const user: SessionUser = { id: row.id, username: row.username, role: row.role, ...(row.workspaceId != null ? { workspaceId: row.workspaceId } : {}), ...(row.brandName ? { brandName: row.brandName } : {}) };
     if (!sessionMatches(payload, user, row.password, secret)) return null;
     if (onAccountValidated) {
-        const { password: _password, ...profile } = row;
+        const { password: _password, workspaceId: _workspaceId, ...profile } = row;
         onAccountValidated(profile);
     }
     return user;

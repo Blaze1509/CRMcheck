@@ -39,6 +39,10 @@ const useSocket = () => {
       window.location.assign('/login');
     };
 
+    socket.on('workspace_configuration_changed', () => {
+      window.dispatchEvent(new Event('callflow:workspace-configuration-changed'));
+    });
+
     // User management events
     socket.on('user_deleted', (data) => {
       endSession(data?.message || 'Your account has been removed. Please sign in again.');

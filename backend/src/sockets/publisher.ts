@@ -4,6 +4,8 @@ import { canReceiveEvent } from '../policies/authorization.js';
 export function createEventPublisher(io: Server) {
     const emitToAll = (event: string, data: any) => {
         for (const socket of io.sockets.sockets.values()) {
+            if (socket.data.user?.role.startsWith('custom:')) continue;
+            if (event.startsWith('user_') && data.workspaceId !== (socket.data.user?.workspaceId ?? (socket.data.user?.role === 'SPECIAL_ADMIN' ? 1 : undefined))) continue;
             if (socket.data.user && canReceiveEvent(socket.data.user, event, data)) {
                 socket.emit(event, data);
             } else if (socket.data.user?.role === 'ENGINEER' && event.startsWith('call_') && data.id) {

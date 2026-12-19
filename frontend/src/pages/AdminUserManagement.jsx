@@ -1,3 +1,4 @@
+import useCustomRoles from '../hooks/useCustomRoles';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -6,6 +7,7 @@ import toast from 'react-hot-toast';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const AdminUserManagement = () => {
+  const customRoles = useCustomRoles(localStorage.getItem('adminToken'));
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -221,7 +223,7 @@ const AdminUserManagement = () => {
                         user.role === 'ADMIN' ? 'bg-charcoal text-white border-charcoal' :
                         'bg-gray-50 text-gray-700 border-gray-200'
                       }`}>
-                        {user.role}
+                        {customRoles.find(role => role.id === user.role)?.name || user.role}
                       </span>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-xs text-charcoal-muted">
@@ -282,6 +284,7 @@ const AdminUserManagement = () => {
                   <option value="ENGINEER">Engineer</option>
                   <option value="ADMIN">Admin</option>
                   <option value="HOST">Host</option>
+                  {customRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                 </select>
               </div>
               {formData.role === 'HOST' && (
@@ -329,6 +332,7 @@ const AdminUserManagement = () => {
                   <option value="ENGINEER">Engineer</option>
                   <option value="ADMIN">Admin</option>
                   <option value="HOST">Host</option>
+                  {customRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                 </select>
               </div>
               {editFormData.role === 'HOST' && editingUser.role !== 'HOST' && (

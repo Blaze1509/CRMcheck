@@ -10,11 +10,18 @@ import type { ControllerDependencies } from '../types/dependencies.js';
 export function createUsersController(dependencies: Pick<ControllerDependencies, 'prisma' | 'emitToAll' | 'revokeSockets'>) {
     const { prisma, emitToAll, revokeSockets } = dependencies;
     const workflows = createUsersService(prisma);
+    async function isAvailableRole(role: string, workspaceId: number) {
+        const builtIn = ['HOST', 'ADMIN', 'ENGINEER', 'SALES_EXECUTIVE', 'ACCOUNTANT', 'COMPANY_PAYROLL', 'TALLY_CALLER', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS'];
+        if (builtIn.includes(role)) return true;
+        const [match] = await prisma.$queryRaw<object[]>`SELECT id FROM "WorkspaceRole" WHERE "workspaceId" = ${workspaceId} AND id = ${role}`;
+        return Boolean(match);
+    }
     return {
         /** API-015: GET /users; original index.ts:1147. */
-        getUsers: async (_req: Request, res: Response) => {
+        getUsers: async (req: Request, res: Response) => {
             try {
                 const users = await prisma.user.findMany({
+                    where: { workspaceId: req.user!.workspaceId ?? 1 },
                     select: { id: true, username: true, email: true, phone: true, role: true, brandName: true, createdAt: true }
                 });
                 res.json(users);
@@ -31,7 +38,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 return res.status(400).json({ error: "username, password, email, phone, and role are required" });
             }
 
-            if (!['HOST', 'ADMIN', 'ENGINEER', 'SALES_EXECUTIVE', 'ACCOUNTANT', 'COMPANY_PAYROLL', 'TALLY_CALLER', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS'].includes(role)) {
+            if (!(await isAvailableRole(role, req.user!.workspaceId ?? 1))) {
                 return res.status(400).json({ error: "Invalid role" });
             }
 
@@ -49,7 +56,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 const hashedSecretPassword = await bcrypt.hash(secretPassword || 'DEFAULTSECRET', 10);
 
                 const user = await prisma.user.create({
-                    data: { username, password: hashed, email, phone, role, secretPassword: hashedSecretPassword, brandName: role === 'COMPANY_BASED_ACCESS' ? brandName!.trim() : null }
+                    data: { workspaceId: req.user!.workspaceId ?? 1, username, password: hashed, email, phone, role, secretPassword: hashedSecretPassword, brandName: role === 'COMPANY_BASED_ACCESS' ? brandName!.trim() : null }
                 });
 
                 const userResponse = {
@@ -62,7 +69,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                     createdAt: user.createdAt
                 };
 
-                emitToAll('user_created', userResponse);    //(eventname , Response)
+                emitToAll('user_created', { ...userResponse, workspaceId: req.user!.workspaceId ?? 1 });    //(eventname , Response)
                 res.status(201).json(userResponse);
             } catch (err: any) {
                 if (err.code === 'P2002') {
@@ -85,11 +92,14 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
             };
 
             try {
-                const currentUser = await prisma.user.findUnique({ where: { id: userId } });
+                const currentUser = await prisma.user.findUnique({ where: { id: userId, workspaceId: req.user!.workspaceId ?? 1 } });
                 if (!currentUser) {
                     return res.status(404).json({ error: 'User not found' });
                 }
 
+                if (role && !(await isAvailableRole(role, req.user!.workspaceId ?? 1))) {
+                    return res.status(400).json({ error: 'Invalid role' });
+                }
                 const updateData: any = {};
 
                 if (username && username !== currentUser.username) {
@@ -109,7 +119,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 }
 
                 const { brandName: updateBrandName } = req.body as { brandName?: string };
-                if (role && ['HOST', 'ADMIN', 'ENGINEER', 'SALES_EXECUTIVE', 'ACCOUNTANT', 'COMPANY_PAYROLL', 'TALLY_CALLER', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS'].includes(role)) {
+                if (role) {
                     updateData.role = role;
 
                     if (role === 'HOST' && currentUser.role !== 'HOST') {
@@ -136,7 +146,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 }
 
                 const user = await prisma.user.update({
-                    where: { id: userId },
+                    where: { id: userId, workspaceId: req.user!.workspaceId ?? 1 },
                     data: updateData,
                     select: { id: true, username: true, email: true, phone: true, role: true, brandName: true, createdAt: true }
                 });
@@ -144,7 +154,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 // Force logout the updated user via WebSocket
                 revokeSockets(userId);
 
-                emitToAll('user_updated', user);
+                emitToAll('user_updated', { ...user, workspaceId: req.user!.workspaceId ?? 1 });
                 res.json(user);
             } catch (err: any) {
                 if (err.code === 'P2002') {
@@ -159,12 +169,12 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
             const userId = Number(req.params.id);
             if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ error: 'Invalid user ID' });
             try {
-                const { currentUser, calls } = await workflows.deleteUser(userId);
+                const { currentUser, calls } = await workflows.deleteUser(userId, req.user!.workspaceId ?? 1);
                 revokeSockets(userId);
                 for (const call of calls) emitToAll('call_updated', {
                     ...call, assignedTo: null, status: 'PENDING', assignedAt: null, assignedBy: null, engineerRemark: null
                 });
-                emitToAll('user_deleted_broadcast', { id: userId, username: currentUser.username });
+                emitToAll('user_deleted_broadcast', { id: userId, username: currentUser.username, workspaceId: req.user!.workspaceId ?? 1 });
                 res.json({ success: true });
             } catch (error: any) {
                 if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });

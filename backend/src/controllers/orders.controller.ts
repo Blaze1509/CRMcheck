@@ -16,7 +16,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
     return {
         /** API-107: GET /orders; original index.ts:4114. */
         getOrders: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_PAGE_ROLES.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const { status, startDate, endDate } = req.query as { status?: string; startDate?: string; endDate?: string };
@@ -56,7 +56,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
 
         /** API-108: POST /orders; original index.ts:4150. */
         postOrders: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role) || req.user.role === 'COMPANY_BASED_ACCESS') {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_PAGE_ROLES.includes(req.user.role)) || req.user.role === 'COMPANY_BASED_ACCESS') {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const { salesEntryId, orderRemark, calledBy, dispatchFrom, brandName: orderBrandName } = req.body as {
@@ -133,7 +133,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
 
         /** API-110: POST /orders/:id/hold; original index.ts:4238. */
         postOrdersIdHold: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_ACTION_ROLES.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const orderId = Number(req.params.id);
@@ -155,7 +155,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
 
         /** API-111: POST /orders/:id/bill; original index.ts:4281. */
         postOrdersIdBill: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_ACTION_ROLES.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const orderId = Number(req.params.id);
@@ -177,7 +177,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
 
         /** API-112: POST /orders/:id/complete; original index.ts:4321. */
         postOrdersIdComplete: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_ACTION_ROLES.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_ACTION_ROLES.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const orderId = Number(req.params.id);
@@ -199,7 +199,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
 
         /** API-113: POST /orders/:id/cancel; original index.ts:4361. */
         postOrdersIdCancel: async (req: Request, res: Response) => {
-            if (!req.user || !ORDER_PAGE_ROLES.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !ORDER_PAGE_ROLES.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             const orderId = Number(req.params.id);

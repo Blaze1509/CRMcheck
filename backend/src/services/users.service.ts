@@ -5,10 +5,10 @@ import { serializable } from '../repositories/transaction.js';
 /** Transaction-owning use cases. HTTP validation, response mapping and post-commit publication stay in controllers. */
 export function createUsersService(prisma: PrismaClient) {
     return {
-        async deleteUser(userId: number) {
+        async deleteUser(userId: number, workspaceId = 1) {
 
             return serializable(prisma, async tx => {
-                const currentUser = await tx.user.findUnique({ where: { id: userId }, select: { id: true, username: true } });
+                const currentUser = await tx.user.findUnique({ where: { id: userId, workspaceId }, select: { id: true, username: true } });
                 if (!currentUser) throw new HttpError(404, 'User not found');
                 const calls = await tx.call.findMany({ where: { assignedTo: currentUser.username, status: { not: 'COMPLETED' } } });
                 await tx.call.updateMany({

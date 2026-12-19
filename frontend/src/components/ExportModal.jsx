@@ -1,9 +1,15 @@
+import { useLocation } from 'react-router-dom';
+import usePermissions, { pagesByPath, isCustomRole } from '../store/permissionsStore';
+import useAuthStore from '../store/authStore';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useClickOutside from '../hooks/useClickOutside';
 import { animateModalSpring } from '../utils/animations';
 
 const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, title = "Export Data" }) => {
+  const { pathname } = useLocation();
+  const role = useAuthStore(state => state.user?.role);
+  const canExport = usePermissions(state => state.permissions?.[pagesByPath[pathname]]?.includes('Export'));
   const [step, setStep] = useState(1);
   const [exportType, setExportType] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +23,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
     }
   }, [isOpen, step]);
 
-  if (!isOpen) return null;
+  if (!isOpen || (isCustomRole(role) && !canExport)) return null;
 
   const handleContinue = () => {
     if (!exportType) {

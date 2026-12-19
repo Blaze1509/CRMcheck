@@ -194,7 +194,7 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
                 return res.status(401).json({ error: 'User not authenticated' });
             }
 
-            if (!['HOST', 'ADMIN', 'ENGINEER'].includes(req.user.role)) {
+            if (!req.customPermissionGranted && !['HOST', 'ADMIN', 'ENGINEER'].includes(req.user.role)) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
 
@@ -292,7 +292,7 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
             }
 
             // Check if user is HOST
-            if (user?.role !== 'HOST') {
+            if (!req.customPermissionGranted && user?.role !== 'HOST') {
                 return res.status(403).json({ error: 'Only HOST users can delete services' });
             }
 

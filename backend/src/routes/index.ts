@@ -1,3 +1,5 @@
+import { getPermissions, guardCustomRole } from '../middleware/customPermissions.js';
+import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import type { RouteDependencies } from '../types/dependencies.js';
 import { analyticsRoutes } from './analytics.routes.js';
@@ -19,9 +21,74 @@ import { observesWhatsAppActivity, whatsappActivity } from '../middleware/whatsa
 import type { createWhatsAppService } from '../integrations/whatsapp.js';
 
 export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>) {
+    const { prisma, authMiddleware, requireRole } = dependencies;
+    // The current installation has one organisation. Publish branding only for sign-in screens.
+    app.get('/branding', async (_req, res, next) => {
+        try {
+            const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = 1`;
+            res.setHeader('Cache-Control', 'no-store');
+            res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
+        } catch (error) { next(error); }
+    });
+    app.get('/branding/me', authMiddleware, async (req, res, next) => {
+        try {
+            const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id})`;
+            res.setHeader('Cache-Control', 'no-store');
+            res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
+        } catch (error) { next(error); }
+    });
+    app.get('/roles', authMiddleware, requireRole(['HOST', 'ADMIN', 'SPECIAL_ADMIN', 'SALES_ADMIN', 'ACCOUNTANT']), async (req, res, next) => {
+        try {
+            const roles = await prisma.$queryRaw<{ id: string; name: string }[]>`SELECT id, name FROM "WorkspaceRole" WHERE "workspaceId" = ${req.user!.workspaceId ?? 1} ORDER BY name`;
+            res.setHeader('Cache-Control', 'no-store');
+            res.json(roles);
+        } catch (error) { next(error); }
+    });
+    app.get('/permissions/me', authMiddleware, async (req, res, next) => {
+        try {
+            res.setHeader('Cache-Control', 'no-store');
+            res.json(req.user!.role.startsWith('custom:') ? await getPermissions(prisma, req.user!) : {});
+        } catch (error) { next(error); }
+    });
+    const configurationAccess = [authMiddleware, requireRole(['HOST'])];
+    app.get('/configuration', ...configurationAccess, async (req, res, next) => {
+        try {
+            const [configuration] = await prisma.$queryRaw<object[]>`SELECT revision, settings, history FROM "WorkspaceConfiguration" WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id})`;
+            res.json(configuration);
+        } catch (error) { next(error); }
+    });
+    app.put('/configuration', ...configurationAccess, async (req, res, next) => {
+        const { revision, settings } = req.body;
+        if (!Number.isInteger(revision) || typeof settings?.name !== 'string' || !settings.name.trim() || settings.name.length > 160 || !Array.isArray(settings.roles)) {
+            res.status(400).json({ error: 'Enter an organisation name and valid roles.' });
+            return;
+        }
+        const roles = settings.roles;
+        if (roles.some((role: any) => !role || typeof role.name !== 'string' || !role.name.trim() ||
+            !role.permissions || typeof role.permissions !== 'object' ||
+            (role.id && !/^custom:[0-9a-f-]{36}$/.test(role.id)))) {
+            return res.status(400).json({ error: 'Invalid role definition' });
+        }
+        if (new Set(roles.map((role: any) => role.name.trim().toLowerCase())).size !== roles.length) {
+            return res.status(400).json({ error: 'Role names must be unique' });
+        }
+        settings.roles = roles.map((role: any) => ({ ...role, id: role.id || `custom:${randomUUID()}`, name: role.name.trim() }));
+        try {
+            const count = await prisma.$executeRaw`UPDATE "WorkspaceConfiguration" SET settings = ${JSON.stringify(settings)}::jsonb, history = history || jsonb_build_array(jsonb_build_object('actor', ${req.user!.username}::text, 'at', CURRENT_TIMESTAMP, 'revision', revision + 1)), revision = revision + 1 WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id}) AND revision = ${revision}`;
+            if (count) dependencies.io.to(`workspace:${req.user!.workspaceId}`).emit('workspace_configuration_changed');
+            res.sendStatus(count ? 204 : 409);
+        } catch (error) {
+            if (['23503', '23001'].includes((error as { meta?: { code?: string } }).meta?.code ?? '')) {
+                return res.status(409).json({ error: 'Reassign users before deleting this role.' });
+            }
+            next(error);
+        }
+    });
     const routes = [...healthRoutes(dependencies), ...authRoutes(dependencies), ...usersRoutes(dependencies), ...callsRoutes(dependencies), ...customersRoutes(dependencies), ...analyticsRoutes(dependencies), ...notificationsRoutes(dependencies), ...referenceRoutes(dependencies), ...carryInRoutes(dependencies), ...publicAccessRoutes(dependencies), ...shareRoutes(dependencies), ...salesRoutes(dependencies), ...brandsRoutes(dependencies), ...locationsRoutes(dependencies), ...ordersRoutes(dependencies)].sort((a, b) => a.order - b.order);
     for (const route of routes) {
         const handlers = [...route.handlers];
+        const authIndex = handlers.indexOf(authMiddleware);
+        if (authIndex >= 0) handlers.splice(authIndex + 1, 0, guardCustomRole(route, dependencies));
         if (whatsapp && observesWhatsAppActivity(route)) handlers.splice(handlers.length - 1, 0, whatsappActivity(dependencies.prisma, whatsapp, route));
         app[route.method](route.path, ...handlers);
     }

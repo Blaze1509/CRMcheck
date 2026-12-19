@@ -1,3 +1,5 @@
+import usePermissions, { pagesByPath, isCustomRole } from '../store/permissionsStore';
+import useBrandingStore from '../store/brandingStore';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -28,6 +30,7 @@ function Icon({ name, ...props }) {
 }
 
 export default function Navbar({ collapsed, onToggleCollapsed }) {
+  const { name, logo } = useBrandingStore();
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -36,14 +39,26 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
   const sidebarRef = useRef(null);
   const menuRef = useRef(null);
   const active = (path) => path === '/' ? pathname === '/' : pathname.startsWith(path);
-  const items = [
+  const permissions = usePermissions(state => state.permissions);
+  const custom = isCustomRole(user?.role);
+  const canView = path => permissions?.[pagesByPath[path]]?.includes('View');
+  const items = custom ? [
+    { to: '/', label: 'Service calls', icon: 'dashboard' },
+    { to: '/carry-in-service', label: 'Workshop', icon: 'service' },
+    { to: '/dc', label: 'Challans', icon: 'dc' },
+    { to: '/customers', label: 'Customers', icon: 'customers' },
+    { to: '/analytics', label: 'Engineer performance', icon: 'analytics' },
+    { to: '/sales-dashboard', label: 'Sales activity', icon: 'sales' },
+    { to: '/orders', label: 'Orders', icon: 'orders' },
+  ].filter(item => canView(item.to)) : [
     ...(!HIDE_MAIN_DASHBOARD.includes(user?.role) ? [{ to: '/', label: 'Service calls', icon: 'dashboard' }, { to: '/carry-in-service', label: 'Workshop', icon: 'service' }] : []),
     ...(['HOST', 'ADMIN'].includes(user?.role) ? [{ to: '/dc', label: 'Challans', icon: 'dc' }] : []),
     ...(user?.role === 'HOST' ? [{ to: '/users', label: 'Team & access', icon: 'users' }, { to: '/customers', label: 'Customers', icon: 'customers' }, { to: '/analytics', label: 'Engineer performance', icon: 'analytics' }] : []),
     ...(SALES_DASHBOARD_ROLES.includes(user?.role) ? [{ to: '/sales-dashboard', label: 'Sales activity', icon: 'sales' }] : []),
     ...(ORDERS_ROLES.includes(user?.role) ? [{ to: '/orders', label: 'Orders', icon: 'orders' }] : []),
   ];
-  const settings = [{ to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const allSettings = [{ to: '/settings/configuration', label: 'Configuration' }, { to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const settings = custom ? allSettings.filter(item => canView(item.to)) : allSettings;
   const navigationGroups = [
     { label: 'SERVICE OPERATIONS', paths: ['/', '/carry-in-service', '/dc'] },
     { label: 'CUSTOMERS & SALES', paths: ['/customers', '/sales-dashboard', '/orders'] },
@@ -84,9 +99,9 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
     <a className="crm-skip-link" href="#main-content">Skip to content</a>
     {mobileOpen && <button className="crm-nav-backdrop" onClick={closeMobile} aria-label="Close navigation" tabIndex={-1} />}
     <aside id="app-navigation" ref={sidebarRef} className={`crm-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Main navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined}>
-      <Link to="/" onClick={closeMobile} className="crm-brand" aria-label="Deep Infotech — CallFlow home">
-        <span className="crm-brand-logo"><img src="/deep.png" alt="Deep Infotech" /></span>
-        <span className="crm-brand-copy"><strong>CallFlow</strong><small>Deep Infotech</small></span>
+      <Link to="/" onClick={closeMobile} className="crm-brand" aria-label={name + " home"}>
+        {logo && <span className="crm-brand-logo"><img src={logo} alt={name} /></span>}
+        <span className="crm-brand-copy"><strong>CallFlow</strong><small>{name}</small></span>
       </Link>
       <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
       <nav className="crm-navigation" aria-label="Workspace">
@@ -97,7 +112,7 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
             {destinations.map(navLink)}
           </div>;
         })}
-        {user?.role === 'HOST' && <div className="crm-settings-group">
+        {(user?.role === 'HOST' || (custom && settings.length > 0)) && <div className="crm-settings-group">
           <button className={`crm-nav-link ${active('/settings') ? 'is-active' : ''}`} onClick={() => setSettingsOpen(!settingsOpen)} aria-expanded={settingsOpen} aria-controls="settings-navigation" title={collapsed ? 'Settings' : undefined}>
             <Icon name="settings" /><span className="crm-nav-label">Settings</span><Icon name="chevron" className={`crm-nav-chevron ${settingsOpen ? 'is-expanded' : ''}`} />
           </button>
@@ -106,7 +121,7 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
       </nav>
       <div className="crm-sidebar-bottom">
         {navLink({ to: '/profile', label: 'My Profile', icon: 'customers' })}
-        <details className="crm-sidebar-note crm-nav-label"><summary>Deep Infotech details</summary><strong>CallFlow Enterprise</strong><span>Since 2003 · 20+ Years of Trust</span><span>Unjha · Mehsana · Ahmedabad, Gujarat</span><span>Authorized Dell &amp; HP Dealer</span></details>
+
       </div>
     </aside>
     <header className="crm-topbar">

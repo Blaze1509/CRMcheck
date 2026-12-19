@@ -66,7 +66,7 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
         getSalesEntriesSearch: async (req: Request, res: Response) => {
             const { q } = req.query as { q?: string };
             const allowedRoles = ['HOST', 'SALES_EXECUTIVE', 'ACCOUNTANT', 'COMPANY_PAYROLL', 'TALLY_CALLER', 'SALES_ADMIN'];
-            if (!req.user || !allowedRoles.includes(req.user.role)) {
+            if (!req.user || (!req.customPermissionGranted && !allowedRoles.includes(req.user.role))) {
                 return res.status(403).json({ error: 'Insufficient permissions' });
             }
             if (!q || !q.trim()) {

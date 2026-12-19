@@ -22,6 +22,7 @@ export function registerSocketHandlers(io: Server, prisma: PrismaClient, JWT_SEC
 
     io.on('connection', (socket) => {
         socket.join(`user:${socket.data.user.id}`);
+        if (socket.data.user.workspaceId) socket.join(`workspace:${socket.data.user.workspaceId}`);
         const timer = setTimeout(() => {
             socket.emit('force_logout', { message: 'Your session has expired. Please log in again.' });
             socket.disconnect(true);

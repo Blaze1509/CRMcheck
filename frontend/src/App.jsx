@@ -1,3 +1,5 @@
+import usePermissions, { isCustomRole } from './store/permissionsStore';
+import useBrandingStore from './store/brandingStore';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -15,6 +17,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SalesDashboard = lazy(() => import('./pages/SalesDashboard'));
 const UserManagement = lazy(() => import('./pages/UserManagement'));
+const Configuration = lazy(() => import('./pages/Configuration'));
 const Profile = lazy(() => import('./pages/Profile'));
 const EngineerAnalytics = lazy(() => import('./pages/EngineerAnalytics'));
 const CategorySettings = lazy(() => import('./pages/CategorySettings'));
@@ -44,7 +47,42 @@ function RouteLoading() {
 function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { pathname } = useLocation();
-  const { user, isInitialized, authError, initializeAuth } = useAuthStore();
+  const { user, token, isInitialized, authError, initializeAuth } = useAuthStore();
+  useEffect(() => {
+    const controller = new AbortController();
+    useBrandingStore.getState().applyBranding({});
+    const refresh = () => {
+      if (!document.hidden) useBrandingStore.getState().loadBranding(user ? token : null, controller.signal);
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('callflow:workspace-configuration-changed', refresh);
+    window.addEventListener('callflow:reconnected', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('callflow:workspace-configuration-changed', refresh);
+      window.removeEventListener('callflow:reconnected', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [user?.id, token]);
+  useEffect(() => {
+    usePermissions.setState({ permissions: null });
+    if (!isInitialized || !token || !isCustomRole(user?.role)) return;
+    const controller = new AbortController();
+    const refresh = () => usePermissions.getState().refresh(controller.signal);
+    refresh();
+    window.addEventListener('callflow:workspace-configuration-changed', refresh);
+    window.addEventListener('callflow:reconnected', refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener('callflow:workspace-configuration-changed', refresh);
+      window.removeEventListener('callflow:reconnected', refresh);
+    };
+  }, [isInitialized, token, user?.role]);
   const showNavbar = isInitialized && user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share');
   
   // Initialize auth on app startup
@@ -105,6 +143,7 @@ function App() {
           } />
           <Route path="/sales-dashboard" element={<ProtectedRoute allowedRoles={['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN']}><SalesDashboard /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute allowedRoles={['HOST', 'ACCOUNTANT', 'SALES_EXECUTIVE', 'COMPANY_PAYROLL', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS']}><OrdersPage /></ProtectedRoute>} />
+          <Route path="/settings/configuration" element={<ProtectedRoute allowedRoles={['HOST']}><Configuration /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute allowedRoles={['HOST']}><UserManagement /></ProtectedRoute>} />
           <Route path="/analytics" element={<ProtectedRoute allowedRoles={['HOST']}><EngineerAnalytics /></ProtectedRoute>} />

@@ -104,13 +104,11 @@ const LocationSettings = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
-            DISPATCH HUBS
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">Location Settings</h1>
-          <p className="text-charcoal-muted text-xs sm:text-sm mt-1">Manage dispatch hubs and branches for orders and logistics</p>
+          <span className="cf-eyebrow">Dispatch hubs</span>
+          <h1>Location <em>settings</em></h1>
+          <p>Manage dispatch hubs and branches for orders and logistics</p>
         </div>
         <button
           onClick={openAdd}

@@ -122,13 +122,11 @@ const CategorySettings = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
-            SYSTEM TAXONOMY
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">Category Settings</h1>
-          <p className="text-charcoal-muted text-sm mt-1">Configure service and support categories for smooth workflow routing</p>
+          <span className="cf-eyebrow">System taxonomy</span>
+          <h1>Category <em>settings</em></h1>
+          <p>Configure service and support categories for smooth workflow routing</p>
         </div>
       </PageHeader>
 

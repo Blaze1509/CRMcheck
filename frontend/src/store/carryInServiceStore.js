@@ -76,6 +76,30 @@ const useCarryInServiceStore = create((set, get) => ({
     return get().fetchServicePage(lastQuery, { limit: Math.min(100, Math.max(SERVICE_PAGE_SIZE, shown)) });
   },
 
+  // Workshop insights: tickets received / completed in the last `days` days and every ticket
+  // waiting for pickup. Pages through the bounded list API (100 per request, capped at 10 pages).
+  fetchWorkshopInsights: async (days = 7) => {
+    const pageAll = async (query) => {
+      const rows = [];
+      for (let offset = 0, page = 0; page < 10; page += 1, offset += 100) {
+        const params = new URLSearchParams({ limit: '100', offset: String(offset), ...query });
+        const { data } = await apiClient.get(`/carry-in-services?${params}`);
+        rows.push(...data.items);
+        if (rows.length >= data.total || data.items.length === 0) break;
+      }
+      return rows;
+    };
+    const to = new Date();
+    const from = new Date(to); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
+    const range = { from: from.toISOString(), to: to.toISOString() };
+    const [received, completed, waiting] = await Promise.all([
+      pageAll({ dateField: 'createdAt', ...range }),
+      pageAll({ dateField: 'completedAt', ...range }),
+      pageAll({ status: 'COMPLETED_NOT_COLLECTED' }),
+    ]);
+    return { from, days, received, completed, waiting };
+  },
+
   // Exports keep the complete legacy list; the page applies its own filter to it.
   fetchAllServices: async () => (await apiClient.get('/carry-in-services')).data,
 

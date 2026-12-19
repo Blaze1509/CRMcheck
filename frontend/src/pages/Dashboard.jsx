@@ -1,7 +1,10 @@
-import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ServiceOverview, ServicePriorities, ServiceAnalytics } from '../components/ServiceInsights';
+import { computeInsights } from '../utils/serviceInsights';
+import CallPipeline from '../components/CallPipeline';
 import ListRefreshStatus from '../components/ListRefreshStatus';
 import useCallStore from '../store/callStore';
 import { callMatchesPage, todayInstants } from '../utils/callFilters';
@@ -47,6 +50,26 @@ const Dashboard = () => {
   const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
+  const [queueView, setQueueView] = useState('list');
+  const queueRef = useRef(null);
+
+  // Overview charts read the user's whole call scope once, then again whenever the server counters move
+  // (counters change on every create/assign/visit/complete/delete event this page receives).
+  const [insightCalls, setInsightCalls] = useState([]);
+  const [insightsLoading, setInsightsLoading] = useState(true);
+  const [insightsUpdatedAt, setInsightsUpdatedAt] = useState(null);
+  const counterKey = `${counters.total}|${counters.today}|${counters.pending}|${counters.completed}`;
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      fetchAllCalls()
+        .then(rows => { if (alive) { setInsightCalls(rows); setInsightsUpdatedAt(new Date()); } })
+        .catch(() => {})
+        .finally(() => { if (alive) setInsightsLoading(false); });
+    }, 250);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [counterKey, fetchAllCalls]);
+  const insights = useMemo(() => computeInsights(insightCalls), [insightCalls]);
 
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useCallStore.getState().attachView(), []);
@@ -90,6 +113,22 @@ const Dashboard = () => {
     fetchCallPage(pageQuery);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
   }, [filter, debouncedSearch, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter.type, appliedDateFilter.start, appliedDateFilter.end, sortConfig.key, sortConfig.direction]);
+
+  // Overview tiles and chart legends narrow the queue with the same server-side filters as the toolbar.
+  const applyQuickFilter = ({ tab, status, date, sort } = {}) => {
+    const options = getFilterOptions();
+    setFilter(tab && options.includes(tab) ? tab : options[0]);
+    setStatusFilter(status || 'ALL_STATUS');
+    setCategoryFilter('ALL_CATEGORIES');
+    setUserFilterType('ALL_USERS');
+    setSelectedUser('ALL');
+    setSearchQuery('');
+    const nextDate = date || { type: '', start: '', end: '' };
+    setDateFilter(nextDate);
+    setAppliedDateFilter(nextDate);
+    setSortConfig(sort || { key: null, direction: null });
+    queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Rows arrive filtered and sorted by the server (one or more loaded pages).
   const filteredCalls = calls;
@@ -185,30 +224,43 @@ const Dashboard = () => {
   return (
     <div className="crm-page ">
       {/* Top Header & Action Controls */}
-      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
-              Service Operations
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            Service calls
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Coordinate incoming calls, assign engineers and follow service work.
-          </p>
+          <span className="cf-eyebrow">Service operations</span>
+          <h1>Service <em>calls</em></h1>
+          <p>Coordinate incoming calls, assign engineers and keep service work moving.</p>
         </div>
-
-
+        <div className="cf-header-actions">
+          {user?.role === 'HOST' && (
+            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+              {isExporting ? 'Exporting…' : 'Export Excel'}
+            </button>
+          )}
+          <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark">
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
+            Share form
+          </button>
+          <button type="button" onClick={() => setShowAddForm(true)} className="cf-btn cf-btn--primary">
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" d="M12 5v14M5 12h14" /></svg>
+            New call
+          </button>
+        </div>
       </PageHeader>
 
-      {/* Enterprise Stats Cards */}
-      <RecordOverview ref={statsRef} title="Service calls" total={getTotalCalls()} description="Registered across your current access scope" metrics={[{label:"Today's inflow",value:getTodaysCalls(),tone:'brand'},{label:'Pending / open',value:getPendingCalls(),tone:'warning'},{label:'Completed',value:getCompletedCalls(),tone:'teal'}]} />
+      <div ref={statsRef}>
+        <ServiceOverview insights={insights} counters={{ total: getTotalCalls(), today: getTodaysCalls(), pending: getPendingCalls(), completed: getCompletedCalls() }} loading={insightsLoading} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} calls={insightCalls} />
+      </div>
+      <ServicePriorities insights={insights} onFilter={applyQuickFilter} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} canAssign={['HOST', 'ADMIN'].includes(user?.role)} />
+      <ServiceAnalytics insights={insights} calls={insightCalls} onFilter={applyQuickFilter} updatedAt={insightsUpdatedAt} />
 
-      {/* Filters Section */}
-      <section className="crm-record-workspace">
+      {/* Service queue */}
+      <section className="crm-record-workspace cf-queue" ref={queueRef}>
 <QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div className="cf-view-toggle" role="group" aria-label="Queue view">
+            <button type="button" aria-pressed={queueView === 'list'} onClick={() => setQueueView('list')}>☷ List</button>
+            <button type="button" aria-pressed={queueView === 'pipeline'} onClick={() => setQueueView('pipeline')}>▥ Pipeline</button>
+          </div>
           {user?.role === 'HOST' && selectedCalls.length > 0 && (
             <button
               onClick={() => setShowBulkDeleteModal(true)}
@@ -221,38 +273,6 @@ const Dashboard = () => {
             </button>
           )}
 
-          {user?.role === 'HOST' && (
-            <button
-              onClick={() => setShowExportModal(true)}
-              disabled={isExporting}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 shadow-xs transition-colors disabled:opacity-50"
-            >
-              <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </button>
-          )}
-
-          <button
-            onClick={() => setShowShareModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-xs sm:text-sm bg-charcoal hover:bg-black text-white shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            Share Form
-          </button>
-
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-xs sm:text-sm text-white bg-brand hover:bg-brand-hover shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-            </svg>
-            Add New Call
-          </button>
         </div> </>} title="Service queue" total={total} loaded={calls.length} tabs={<> <div className="pt-3 border-t border-gray-100">
           <div className="flex overflow-x-auto scrollbar-hide gap-1.5 py-1 bg-gray-100/70 p-1 rounded-lg border border-gray-200/60">
             {getFilterOptions().map(f => {
@@ -429,6 +449,10 @@ const Dashboard = () => {
       {callsLoading && calls.length === 0 && (
         <div className="text-center py-12 text-sm text-gray-500">Loading calls...</div>
       )}
+      {queueView === 'pipeline' ? <>
+        <CallPipeline calls={filteredCalls} selectedCalls={selectedCalls} onSelectCall={handleSelectCall} showCheckboxes={user?.role === 'HOST'} />
+        {loadMoreButton}
+      </> : <>
       <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
@@ -517,7 +541,12 @@ const Dashboard = () => {
         </div>
         {loadMoreButton}
       </div></ResponsiveView>
+      </>}
 </section>
+
+      <button type="button" className="cf-fab" onClick={() => setShowAddForm(true)} aria-label="Add new call" title="Add new call">
+        <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" d="M12 5v14M5 12h14" /></svg>
+      </button>
 
       {showAddForm && <AddCallForm onClose={() => setShowAddForm(false)} />}
       {showShareModal && (

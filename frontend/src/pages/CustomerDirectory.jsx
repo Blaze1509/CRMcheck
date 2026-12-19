@@ -1,4 +1,6 @@
-import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import CustomerInsights from '../components/CustomerInsights';
+import CustomerCards from '../components/CustomerCards';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -32,6 +34,9 @@ const CustomerDirectory = () => {
 
   const headerRef = useRef(null);
   const statsRef = useRef(null);
+  const directoryRef = useRef(null);
+  const [directoryView, setDirectoryView] = useState(() => (localStorage.getItem('cf.customers.view') === 'cards' ? 'cards' : 'list'));
+  const changeDirectoryView = (view) => { setDirectoryView(view); localStorage.setItem('cf.customers.view', view); };
   const tbodyRef = useRef(null);
 
   useEffect(() => {
@@ -228,27 +233,27 @@ const CustomerDirectory = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-1 rounded-md mb-2">
-            Central Directory &bull; Customer Accounts
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">
-            Customer Directory
-          </h1>
-          <p className="text-sm text-charcoal-muted mt-1">
-            Manage comprehensive client profiles, transaction history, and service interaction logs.
-          </p>
+          <span className="cf-eyebrow">Central directory &bull; Customer accounts</span>
+          <h1>Customer <em>directory</em></h1>
+          <p>Who your customers are, how often they come back and who needs a follow-up.</p>
         </div>
 
       </PageHeader>
 
       {/* Stats Cards */}
-      <RecordOverview ref={statsRef} title="Customer directory" total={summary.customers} description="Customers and their service interactions" metrics={[{label:'Outside calls',value:summary.outsideCalls,tone:'brand'},{label:'Carry-in services',value:summary.carryInServices,tone:'teal'},{label:'Total touchpoints',value:summary.totalInteractions,tone:'blue'}]} />
+      <div ref={statsRef}>
+        <CustomerInsights refreshKey={`${summary.customers}-${summary.totalInteractions}`} onOpenCustomer={handleCustomerClick}
+          onSegment={(segment) => { setActivityFilter(segment === 'active' ? '1_MONTH' : '3_MONTHS'); setStatusFilter(segment === 'active' ? 'ACTIVE' : 'INACTIVE'); directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+      </div>
 
       {/* Filters Section */}
-      <section className="crm-record-workspace">
-<QueryToolbar actions={<> <button
+      <section className="crm-record-workspace cu-directory" ref={directoryRef}>
+<QueryToolbar actions={<> <div className="cf-view-toggle" role="group" aria-label="Directory view">
+          <button type="button" aria-pressed={directoryView === 'list'} onClick={() => changeDirectoryView('list')}>☷ List</button>
+          <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => changeDirectoryView('cards')}>▦ Cards</button>
+        </div> <button
           onClick={() => setIsExportModalOpen(true)}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm border border-stroke bg-white text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs transition-all"
         >
@@ -365,6 +370,10 @@ const CustomerDirectory = () => {
 
       {/* Desktop Table View */}
       <ListRefreshStatus refreshing={refreshing && customers.length > 0} failed={listFailed} onRetry={() => fetchCustomers()} />
+      {directoryView === 'cards' ? (<>
+        <CustomerCards customers={filteredCustomers} getStatus={getCustomerStatus} canEdit={user?.role === 'HOST' || user?.role === 'ADMIN'} onOpen={handleCustomerClick} onEdit={handleEditCustomer} />
+        {loadMoreButton}
+      </>) : (<>
       <ResponsiveView desktop breakpoint={1280}><div className="crm-panel hidden xl:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="overflow-x-auto">
           <table className="crm-table crm-table--grouped min-w-full divide-y divide-stroke">
@@ -577,6 +586,7 @@ const CustomerDirectory = () => {
         )}
         {loadMoreButton}
       </div></ResponsiveView>
+      </>)}
 </section>
 
       {/* Customer Details Modal */}

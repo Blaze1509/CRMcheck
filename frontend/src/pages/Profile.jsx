@@ -17,15 +17,11 @@ const Profile = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
-              Account Overview
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">User Profile</h1>
-          <p className="text-gray-500 text-sm mt-0.5">Review your account details and service activity.</p>
+          <span className="cf-eyebrow">Account overview</span>
+          <h1>User <em>profile</em></h1>
+          <p>Review your account details and service activity.</p>
         </div>
       </PageHeader>
       

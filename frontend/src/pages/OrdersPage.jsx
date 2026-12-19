@@ -236,17 +236,11 @@ const OrdersPage = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-1 rounded-md mb-2">
-            Operations &bull; Order Fulfillment
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">
-            Orders &amp; Dispatch
-          </h1>
-          <p className="text-sm text-charcoal-muted mt-1">
-            Track customer purchase orders, manage billing, and update dispatch logistics.
-          </p>
+          <span className="cf-eyebrow">Operations &bull; Order fulfillment</span>
+          <h1>Orders &amp; <em>dispatch</em></h1>
+          <p>Track customer purchase orders, manage billing, and update dispatch logistics.</p>
         </div>
 
       </PageHeader>

@@ -4,17 +4,21 @@ import express from 'express';
 import { createHttpCors } from '../config/cors.js';
 
 export function registerHttpMiddleware(app: Express) {
+    app.use(createHttpCors());
+    app.use('/configuration', express.json({ limit: '1mb' }));
     app.use(express.json());
     app.use(cookieParser());
     app.use((_req: Request, res: Response, next: NextFunction) => {
         res.setHeader('Cache-Control', 'private, no-store');
         next();
     });
-    app.use(createHttpCors());
 }
 
 export function registerErrorHandlers(app: Express) {
     app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+        if ((err as Error & { type?: string }).type === 'entity.too.large') {
+            return res.status(413).json({ error: 'The request is too large.' });
+        }
         console.error('Unhandled error:', err);
 
         // Don't leak error details in production

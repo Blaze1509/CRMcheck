@@ -1,6 +1,7 @@
 import useBrandingStore from '../store/brandingStore';
 import { useEffect, useState } from 'react';
 import api from '../api/apiClient';
+import { prepareOrganisationImage } from '../utils/organisationImage';
 
 const pages = ['Dashboard', 'Sales dashboard', 'Orders', 'Profile', 'Team & access', 'Engineer performance', 'Customers', 'Carry-in service', 'Challans', 'Categories', 'Brands', 'Locations'];
 const actions = ['View', 'Create', 'Edit', 'Delete', 'Export'];
@@ -14,6 +15,7 @@ export default function Configuration() {
   const [permissions, setPermissions] = useState({});
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [importingImage, setImportingImage] = useState(false);
   useEffect(() => {
     api.get('/configuration').then(({ data }) => {
       setSettings(previous => ({ ...previous, ...data.settings, name: data.settings?.name || previous.name }));
@@ -22,6 +24,22 @@ export default function Configuration() {
     }).catch(() => setMessage('Could not load configuration. Refresh to retry.'));
   }, []);
   function update(fields) { setSettings(previous => ({ ...previous, ...fields })); }
+  async function importImage(event) {
+    const file = event.currentTarget.files[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    setImportingImage(true);
+    setMessage('Preparing image…');
+    try {
+      update({ logo: await prepareOrganisationImage(file) });
+      setMessage('Image ready. Save configuration to apply it.');
+    } catch (error) {
+      setMessage(error.message || 'Could not import the image.');
+    } finally {
+      setImportingImage(false);
+    }
+  }
   function saveRole() {
     const name = role.trim();
     if (!name) return;
@@ -53,15 +71,8 @@ export default function Configuration() {
     <section className="crm-panel space-y-4 rounded-lg p-5">
       <h2 className="font-bold">Organisation details</h2>
       <label className="block">Organisation name<input className="block w-full rounded border p-2" maxLength={160} value={settings.name} onChange={e => update({ name: e.target.value })}/></label>
-      <label className="block">Import image<input className="block" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        if (file.size > 65536 || !['image/png','image/jpeg','image/webp'].includes(file.type)) return setMessage('Choose a PNG, JPEG or WebP under 64 KB.');
-        const reader = new FileReader();
-        reader.onload = () => update({ logo: reader.result });
-        reader.readAsDataURL(file);
-      }}/></label>
-      {settings.logo && <><img className="h-16 object-contain" src={settings.logo} alt="Organisation logo"/><button type="button" onClick={() => update({ logo: '' })}>Remove image</button></>}
+      <label className="block">Import image<input className="block" type="file" accept="image/*" onChange={importImage} disabled={importingImage || saving || revision === null}/></label>
+      {settings.logo && <><img className="h-16 object-contain" src={settings.logo} alt="Organisation logo"/><button type="button" disabled={importingImage || saving} onClick={() => update({ logo: '' })}>Remove image</button></>}
     </section>
     <section className="crm-panel space-y-4 rounded-lg p-5">
       <h2 className="font-bold">User roles</h2>
@@ -134,7 +145,7 @@ export default function Configuration() {
         <button onClick={saveRole}>Apply role</button>
       </>}
     </section>
-    <button className="rounded bg-brand px-4 py-2 text-white" disabled={saving || revision === null || !settings.name.trim() || Boolean(role.trim())} onClick={save}>Save configuration</button>
+    <button className="rounded bg-brand px-4 py-2 text-white" disabled={saving || importingImage || revision === null || !settings.name.trim() || Boolean(role.trim())} onClick={save}>Save configuration</button>
     <section className="crm-panel rounded-lg p-5"><h2 className="font-bold">Change history</h2>{history.length ? [...history].reverse().map(entry => <p key={entry.revision}>{entry.actor} saved configuration · {new Date(entry.at).toLocaleString()}</p>) : <p>No changes recorded yet.</p>}</section>
     <p role="status">{message}</p>
   </div>;

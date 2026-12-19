@@ -67,7 +67,7 @@ export default function Configuration() {
     } finally { setSaving(false); }
   }
   return <div className="mx-auto max-w-4xl space-y-5 p-6">
-    <h1 className="text-2xl font-bold">Configuration</h1>
+    <header className="crm-page-header cf-page-header"><div><span className="cf-eyebrow">Organisation setup</span><h1>Workspace <em>configuration</em></h1><p>Set your organisation details, roles and permissions.</p></div></header>
     <section className="crm-panel space-y-4 rounded-lg p-5">
       <h2 className="font-bold">Organisation details</h2>
       <label className="block">Organisation name<input className="block w-full rounded border p-2" maxLength={160} value={settings.name} onChange={e => update({ name: e.target.value })}/></label>

@@ -131,13 +131,11 @@ const EngineerAnalytics = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
-            PERFORMANCE & METRICS
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">Engineer Analytics</h1>
-          <p className="text-charcoal-muted text-sm mt-1">Compare engineer workload, completion and resolution times.</p>
+          <span className="cf-eyebrow">Performance &amp; metrics</span>
+          <h1>Engineer <em>analytics</em></h1>
+          <p>Compare engineer workload, completion and resolution times.</p>
         </div>
         <select
           value={timeFilter}

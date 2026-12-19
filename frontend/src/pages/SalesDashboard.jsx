@@ -185,19 +185,11 @@ const SalesDashboard = () => {
   return (
     <div className="crm-page ">
       {/* Top Header & Actions */}
-      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold text-brand uppercase tracking-wider bg-brand-light px-2.5 py-0.5 rounded-md border border-brand/15">
-              Sales &amp; Dealer Network
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            Sales activity
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Manage your firm directory, track field visits, and log client telecalling activity.
-          </p>
+          <span className="cf-eyebrow">Sales &amp; dealer network</span>
+          <h1>Sales <em>activity</em></h1>
+          <p>Manage your firm directory, track field visits, and log client telecalling activity.</p>
         </div>
 
 

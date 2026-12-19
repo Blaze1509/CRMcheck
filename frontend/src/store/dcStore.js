@@ -52,6 +52,23 @@ const useDCStore = create((set, get) => ({
     return get().fetchDCPage(lastQuery, { limit: Math.min(100, Math.max(DC_PAGE_SIZE, shown)) });
   },
 
+  // DC insights: every pending challan (for backlog aging and per-engineer counts) and the most
+  // recent completed ones (for closing speed and the 7-day trend). Bounded: 100 per request.
+  fetchDCInsights: async () => {
+    const pageAll = async (tab, maxPages) => {
+      const rows = [];
+      for (let page = 0; page < maxPages; page += 1) {
+        const params = new URLSearchParams({ tab, limit: '100', offset: String(page * 100) });
+        const { data } = await apiClient.get(`/calls/dc?${params}`);
+        rows.push(...data.items);
+        if (rows.length >= data.total || data.items.length === 0) break;
+      }
+      return rows;
+    };
+    const [pending, completed] = await Promise.all([pageAll('PENDING', 10), pageAll('COMPLETED', 3)]);
+    return { pending, completed };
+  },
+
   fetchDCCalls: async (status = 'all') => {
     set({ loading: true });
     try {

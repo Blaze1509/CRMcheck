@@ -1,9 +1,11 @@
-import { RecordOverview, QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
+import WorkshopPipeline from '../components/WorkshopPipeline';
+import WorkshopInsights from '../components/WorkshopInsights';
 import useCarryInServiceStore from '../store/carryInServiceStore';
 import useServiceCategoryStore from '../store/serviceCategoryStore';
 import useAuthStore from '../store/authStore';
@@ -26,6 +28,8 @@ const CarryInService = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
   const [filter, setFilter] = useState('ALL');
+  const [queueView, setQueueView] = useState('list');
+  const queueRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL_CATEGORIES');
   const [statusFilter, setStatusFilter] = useState('ALL_STATUS');
@@ -422,28 +426,43 @@ const CarryInService = () => {
   return (
     <div className="crm-page space-y-6">
       {/* Top Header & Action Controls */}
-      <PageHeader ref={headerRef} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
-            Workshop &bull; Hardware Service Desk
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">
-            Carry-In Service
-          </h1>
-          <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
-            Manage repairs, track progress and prepare devices for customer collection.
-          </p>
+          <span className="cf-eyebrow">Workshop &bull; Hardware service desk</span>
+          <h1>Carry-in <em>service</em></h1>
+          <p>Manage repairs, track progress and prepare devices for customer collection.</p>
         </div>
-
-
+        <div className="cf-header-actions">
+          {user?.role === 'HOST' && (
+            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+              {isExporting ? 'Exporting…' : 'Export Excel'}
+            </button>
+          )}
+          <button type="button" onClick={() => setShowShareServiceModal(true)} className="cf-btn cf-btn--dark">
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
+            Share intake
+          </button>
+          <button type="button" onClick={() => setShowAddForm(true)} className="cf-btn cf-btn--primary">
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" d="M12 5v14M5 12h14" /></svg>
+            New ticket
+          </button>
+        </div>
       </PageHeader>
 
-      {/* Enterprise Stats Cards Grid */}
-      <RecordOverview ref={statsRef} title="Workshop services" total={counts.ALL} description="Repairs from intake through customer collection" distribution metrics={[{label:'In progress / pending',value:counts.PENDING,tone:'warning'},{label:'Ready for pickup',value:counts.COMPLETED_NOT_COLLECTED,tone:'brand'},{label:'Delivered / closed',value:counts.COMPLETED_AND_COLLECTED,tone:'teal'}]} />
+      {/* Workshop insights: activity, repair status, pickup waiting time and follow-up */}
+      <div ref={statsRef}>
+        <WorkshopInsights counts={counts} activeStatus={statusFilter} onFilterStatus={setStatusFilter}
+          onReviewPickups={() => { setStatusFilter('COMPLETED_NOT_COLLECTED'); queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+      </div>
 
       {/* Filter & Search Toolbar Card */}
-      <section className="crm-record-workspace">
-<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+      <section className="crm-record-workspace cf-queue" ref={queueRef}>
+<QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div className="cf-view-toggle" role="group" aria-label="Queue view">
+            <button type="button" aria-pressed={queueView === 'list'} onClick={() => setQueueView('list')}>☷ List</button>
+            <button type="button" aria-pressed={queueView === 'pipeline'} onClick={() => setQueueView('pipeline')}>▥ Pipeline</button>
+          </div>
           {user?.role === 'HOST' && selectedServices.length > 0 && (
             <button
               onClick={() => setShowBulkDeleteModal(true)}
@@ -455,40 +474,13 @@ const CarryInService = () => {
               Delete ({selectedServices.length})
             </button>
           )}
-
-          {user?.role === 'HOST' && (
-            <button
-              onClick={() => setShowExportModal(true)}
-              disabled={isExporting}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-white border border-stroke text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs transition-all disabled:opacity-50"
-            >
-              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </button>
-          )}
-
-          <button
-            onClick={() => setShowShareServiceModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-charcoal/5 hover:bg-charcoal/10 text-charcoal border border-charcoal/20 shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            Share Intake
-          </button>
-
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm text-brand bg-brand/10 hover:bg-brand/20 border border-brand/25 shadow-xs transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-            </svg>
-            Add Service Ticket
-          </button>
-        </div> </>} title="Workshop queue" total={total} loaded={services.length}>
+        </div> </>} title="Workshop queue" total={total} loaded={services.length} tabs={
+          <div className="cf-status-tabs" role="group" aria-label="Filter by status">
+            {[['ALL_STATUS', 'All tickets', counts.ALL], ['PENDING', 'In repair', counts.PENDING], ['COMPLETED_NOT_COLLECTED', 'Ready for pickup', counts.COMPLETED_NOT_COLLECTED], ['COMPLETED_AND_COLLECTED', 'Delivered', counts.COMPLETED_AND_COLLECTED]].map(([value, label, count]) => (
+              <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}<b>{count ?? 0}</b></button>
+            ))}
+          </div>
+        }>
 <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[220px] relative">
             <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
@@ -657,6 +649,13 @@ const CarryInService = () => {
             <p className="text-base font-bold text-charcoal">No service tickets found</p>
             <p className="text-xs text-gray-400 mt-1">Try adjusting your search query or filters</p>
           </div>
+        ) : queueView === 'pipeline' ? (
+          <>
+            <WorkshopPipeline services={filteredServices} canEdit={['HOST', 'ADMIN'].includes(user?.role)} canSelect={user?.role === 'HOST'}
+              selectedIds={selectedServices} onSelect={handleSelectService} onView={setSelectedService} onEdit={openEditModal}
+              onComplete={(id) => { setCompleteAction('complete'); setShowCompleteConfirm(id); }} onDeliver={(id) => setShowDeliverConfirm(id)} />
+            {loadMoreButton}
+          </>
         ) : (
           <>
             {/* Mobile/Tablet Card View */}

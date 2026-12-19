@@ -110,13 +110,11 @@ const BrandSettings = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
-            COMPANY PARTNERS
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">Brand Settings</h1>
-          <p className="text-charcoal-muted text-xs sm:text-sm mt-1">Manage partner brands and their product catalogs.</p>
+          <span className="cf-eyebrow">Company partners</span>
+          <h1>Brand <em>settings</em></h1>
+          <p>Manage partner brands and their product catalogs.</p>
         </div>
         <button
           onClick={openAdd}

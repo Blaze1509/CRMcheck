@@ -597,13 +597,11 @@ const UserManagement = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
-            TEAM & ACCESS CONTROL
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">Role Management</h1>
-          <p className="text-charcoal-muted text-xs sm:text-sm mt-1">Manage team members, roles, credentials, and access permissions</p>
+          <span className="cf-eyebrow">Team &amp; access control</span>
+          <h1>Role <em>management</em></h1>
+          <p>Manage team members, roles, credentials, and access permissions</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           {user?.role === 'HOST' && (

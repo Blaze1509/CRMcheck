@@ -3,6 +3,7 @@ import useBrandingStore from '../store/brandingStore';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
+import useCallStore from '../store/callStore';
 import NotificationBell from './NotificationBell';
 
 const SALES_DASHBOARD_ROLES = ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'];
@@ -23,6 +24,9 @@ const ICONS = {
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   close: 'M6 6l12 12 M6 18L18 6',
   collapse: 'M9 3H3v18h18V3H9z M9 3v18 M17 8l-4 4 4 4',
+  search: 'M11 18a7 7 0 100-14 7 7 0 000 14z M21 21l-4.3-4.3',
+  building: 'M4 21V5l8-3 8 3v16 M9 9h1 M14 9h1 M9 13h1 M14 13h1 M10 21v-4h4v4',
+  calendar: 'M4 6h16v15H4z M4 10h16 M8 3v4 M16 3v4',
 };
 
 function Icon({ name, ...props }) {
@@ -65,6 +69,32 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
     { label: 'ADMINISTRATION', paths: ['/users', '/analytics'] },
   ];
   const title = [...items, ...settings, { to: '/profile', label: 'My Profile' }].find(item => item.to === pathname)?.label || 'CallFlow';
+  const [jump, setJump] = useState('');
+  const jumpTerm = jump.trim().toLowerCase();
+  const jumpMatches = jumpTerm ? [...items, ...settings.map(s => ({ ...s, icon: 'settings' })), { to: '/profile', label: 'My Profile', icon: 'customers' }].filter(item => item.label.toLowerCase().includes(jumpTerm)) : [];
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const openCalls = useCallStore(state => state.counters?.pending || 0);
+  const badges = { '/': openCalls };
+  const jumpRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+  const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform);
+
+  // Ctrl/⌘ + K jumps to the sidebar search; a shadow appears under the top bar once the page scrolls.
+  useEffect(() => {
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (window.matchMedia('(max-width: 1023px)').matches) setMobileOpen(true);
+        if (collapsed) onToggleCollapsed?.();
+        setTimeout(() => jumpRef.current?.focus(), 0);
+      }
+    };
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll); };
+  }, [collapsed, onToggleCollapsed]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -92,6 +122,7 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
   const navLink = ({ to, label, icon }) => (
     <Link key={to} to={to} onClick={closeMobile} className={`crm-nav-link ${active(to) ? 'is-active' : ''}`} aria-current={active(to) ? 'page' : undefined} title={collapsed ? label : undefined}>
       <Icon name={icon} /><span className="crm-nav-label">{label}</span>
+      {badges[to] > 0 && <span className="cf-nav-badge" aria-label={`${badges[to]} open`}>{badges[to] > 99 ? '99+' : badges[to]}</span>}
     </Link>
   );
 
@@ -104,7 +135,16 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
         <span className="crm-brand-copy"><strong>CallFlow</strong><small>{name}</small></span>
       </Link>
       <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
+      <form className="cf-jump" role="search" onSubmit={(event) => { event.preventDefault(); if (jumpMatches[0]) { navigate(jumpMatches[0].to); setJump(''); closeMobile(); } }}>
+        <Icon name="search" />
+        <input ref={jumpRef} type="search" value={jump} onChange={(event) => setJump(event.target.value)} placeholder="Jump to page…" aria-label="Search pages or jump to" onKeyDown={(event) => { if (event.key === 'Escape') { setJump(''); event.currentTarget.blur(); } }} />
+        {!jump && <kbd className="cf-kbd" aria-hidden="true">{isMac ? '⌘' : 'Ctrl'} K</kbd>}
+      </form>
       <nav className="crm-navigation" aria-label="Workspace">
+        {jumpTerm ? <div className="crm-navigation-group">
+          <div className="crm-nav-section crm-nav-label">{jumpMatches.length ? 'JUMP TO' : 'NO MATCHING PAGES'}</div>
+          {jumpMatches.map(item => <Link key={item.to} to={item.to} onClick={() => { setJump(''); closeMobile(); }} className={`crm-nav-link ${active(item.to) ? 'is-active' : ''}`}><Icon name={item.icon} /><span className="crm-nav-label">{item.label}</span></Link>)}
+        </div> : <>
         {navigationGroups.map(group => {
           const destinations = group.paths.flatMap(path => items.filter(item => item.to === path));
           return destinations.length > 0 && <div key={group.label} className="crm-navigation-group">
@@ -118,19 +158,26 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
           </button>
           {settingsOpen && <div id="settings-navigation" className="crm-subnav">{settings.map(item => <Link key={item.to} to={item.to} onClick={closeMobile} className={active(item.to) ? 'is-active' : ''} aria-current={active(item.to) ? 'page' : undefined} title={item.label}>{item.label}</Link>)}</div>}
         </div>}
+        </>}
       </nav>
       <div className="crm-sidebar-bottom">
-        {navLink({ to: '/profile', label: 'My Profile', icon: 'customers' })}
+        <Link to="/profile" onClick={closeMobile} className={`cf-user-card ${active('/profile') ? 'is-active' : ''}`} title={collapsed ? 'My Profile' : undefined} aria-current={active('/profile') ? 'page' : undefined}>
+          <span className="cf-user-card-avatar">{user?.username?.slice(0, 2).toUpperCase()}<i aria-hidden="true" /></span>
+          <span className="cf-user-card-copy crm-nav-label"><strong>{user?.username}</strong><small>{user?.role?.replaceAll('_', ' ').toLowerCase()} · My profile</small></span>
+          <Icon name="chevron" className="crm-nav-chevron" />
+        </Link>
 
       </div>
     </aside>
-    <header className="crm-topbar">
+    <header className={`crm-topbar ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="crm-topbar-left">
         <button className="crm-collapse-toggle crm-icon-button" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="collapse" /></button>
         <button ref={menuRef} className="crm-menu-toggle crm-icon-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="app-navigation"><Icon name="menu" /></button>
-        <span className="crm-breadcrumb">Workspace<Icon name="chevron" /><strong>{title}</strong></span>
+        <span className="cf-workspace-chip" title="Workspace"><Icon name="building" />{name}</span>
+        <span className="crm-breadcrumb"><span className="cf-crumb-root">Workspace</span><Icon name="chevron" /><strong>{title}</strong></span>
       </div>
       <div className="crm-topbar-actions">
+        <span className="cf-date-chip"><Icon name="calendar" />{today}</span>
         <NotificationBell />
         <span className="crm-topbar-divider" />
         <Link to="/profile" className="crm-user-link" aria-label={`Profile: ${user?.username}`}>

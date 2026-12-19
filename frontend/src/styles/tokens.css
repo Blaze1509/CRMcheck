@@ -28,7 +28,7 @@
   --crm-success: 21 128 61;
   --crm-warning: 180 83 9;
   --crm-danger: 185 28 28;
-  --crm-font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --crm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --crm-font-xs: 0.75rem;
   --crm-font-sm: 0.8125rem;
   --crm-font-base: 0.875rem;

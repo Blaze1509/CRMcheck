@@ -1,14 +1,17 @@
-import { RecordOverview, QueryToolbar } from '../components/RecordWorkspace';
+import { QueryToolbar } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
-import ResponsiveView from '../components/ResponsiveView';
+import DCInsights from '../components/DCInsights';
+import { dcAgeDays } from '../utils/dcAge';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
 import useDCStore from '../store/dcStore';
 import useAuthStore from '../store/authStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
-import { animatePageHeader, animateStaggerCascade, animateTableRows } from '../utils/animations';
+import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import toast from 'react-hot-toast';
+
+const shortDate = value => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
 
 const DCPage = () => {
   const [filter, setFilter] = useState('ALL');
@@ -19,7 +22,8 @@ const DCPage = () => {
   
   const headerRef = useRef(null);
   const statsRef = useRef(null);
-  const tbodyRef = useRef(null);
+  const listRef = useRef(null);
+  const queueRef = useRef(null);
 
   const { dcCalls, total, counts, loading, loadingMore, failed: listFailed, fetchDCPage, refreshDCCalls, completeDC } = useDCStore();
   const { user } = useAuthStore();
@@ -58,8 +62,8 @@ const DCPage = () => {
   );
 
   useEffect(() => {
-    if (tbodyRef.current && filteredCalls.length > 0) {
-      animateTableRows(tbodyRef.current);
+    if (listRef.current && filteredCalls.length > 0) {
+      animateStaggerCascade(listRef.current, '> li');
     }
   }, [filteredCalls.length, filter]);
 
@@ -90,157 +94,86 @@ const DCPage = () => {
   return (
     <div className="crm-page ">
       {/* Header */}
-      <PageHeader ref={headerRef} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <span className="inline-block text-brand text-xs font-bold uppercase tracking-widest bg-brand-light px-2.5 py-0.5 rounded-md mb-2 border border-brand/20">
-            DOCUMENTATION & DISPATCH
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">DC Management</h1>
-          <p className="text-charcoal-muted text-sm mt-1">Track physical delivery challan paperwork and documentation completion</p>
+          <span className="cf-eyebrow">Documentation &amp; dispatch</span>
+          <h1>Delivery <em>challans</em></h1>
+          <p>Close the paperwork for completed calls and keep the backlog short.</p>
         </div>
       </PageHeader>
 
-      {/* Stats Cards */}
-      <RecordOverview ref={statsRef} title="DC records" total={counts.ALL} description="Pending and completed delivery challans" distribution metrics={[{label:'Pending DC',value:counts.PENDING,tone:'warning'},{label:'Completed DC',value:counts.COMPLETED,tone:'teal'}]} />
+      {/* Insights: backlog age, who holds papers, status split, closures this week */}
+      <div ref={statsRef}>
+        <DCInsights counts={counts}
+          onReviewOldest={() => { setFilter('PENDING'); queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+      </div>
 
-      {/* Filters */}
-      <section className="crm-record-workspace">
-<QueryToolbar title="DC queue" total={total} loaded={dcCalls.length} tabs={<> <div className="border-t border-stroke pt-3">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'ALL', label: 'All Records' },
-              { id: 'PENDING', label: 'Pending Papers' },
-              { id: 'COMPLETED', label: 'Completed' }
-            ].map(f => (
-              <button aria-pressed={filter === f.id}
-                key={f.id}
-                onClick={() => setFilter(f.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  filter === f.id
-                    ? 'bg-brand text-white shadow-xs'
-                    : 'bg-canvas-alt text-charcoal hover:bg-stroke'
-                }`}
-              >
-                {f.label} ({counts[f.id]})
-              </button>
+      {/* Challan register */}
+      <section className="crm-record-workspace cf-queue dc-register" ref={queueRef}>
+<QueryToolbar title="Challan register" total={total} loaded={dcCalls.length} tabs={
+          <div className="cf-status-tabs" role="group" aria-label="Filter by DC status">
+            {[['ALL', 'All challans'], ['PENDING', 'Pending papers'], ['COMPLETED', 'Completed']].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<b>{counts[id] ?? 0}</b></button>
             ))}
           </div>
-        </div> </>}>
-<div className="flex flex-wrap items-center gap-3 mb-4">
-          <div className="relative flex-1 min-w-[240px]">
-            <span className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-charcoal-muted">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input aria-label="Search by customer, phone, email..."
-              type="text"
-              placeholder="Search by customer, phone, email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 bg-canvas border border-stroke rounded-lg text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 focus:bg-white transition-all"
-            />
-            {searchQuery && (
-              <button aria-label="Clear search"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-charcoal-muted hover:text-charcoal text-sm font-bold"
-              >
-                ✕
-              </button>
-            )}
+        }>
+          <div className="dc-search">
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <input aria-label="Search by customer, phone or email" type="text" placeholder="Search by customer, phone or email…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}>✕</button>}
           </div>
-        </div>
-
 </QueryToolbar>
 
-      {/* Desktop Table View */}
       <ListRefreshStatus refreshing={loading && dcCalls.length > 0} failed={listFailed} onRetry={() => fetchDCPage(pageQuery)} />
-      <ResponsiveView desktop breakpoint={1024}><div className="crm-panel hidden lg:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
-        {filteredCalls.length === 0 ? (
-          <div className="px-6 py-12 text-center text-charcoal-muted">
-            <p className="text-sm font-semibold text-charcoal">No DC records found</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="crm-table crm-table--grouped min-w-full divide-y divide-stroke">
-              <thead><tr><th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold w-16 text-gray-600 border-b border-stroke hover:bg-gray-100">Sr.No</th><th scope="col"><div className="crm-column-heading"><span>Customer & contact</span></div></th><th scope="col"><div className="crm-column-heading"><span>Completion details</span></div></th><th scope="col"><div className="crm-column-heading"><span>DC status</span></div></th><th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold text-gray-600 border-b border-stroke hover:bg-gray-100">Actions</th></tr></thead>
-              <tbody ref={tbodyRef} className="bg-white divide-y divide-stroke">
-                {filteredCalls.map((call, index) => (
-                  <tr 
-                    key={call.id} 
-                    onClick={() => setSelectedDC(call)} 
-                    className="cursor-pointer hover:bg-canvas transition-colors"
-                  ><td className="px-4 py-2.5 whitespace-nowrap text-xs font-semibold text-charcoal-muted">{index + 1}</td><td className="crm-grouped-cell"><div className="crm-cell-section" >{call.customerName}</div><div className="crm-cell-section" >{call.phone}</div><div className="crm-cell-section" >{call.address}</div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >{call.completedBy}</div><div className="crm-cell-section" >{call.dcRemark || '-'}</div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
-                      <span className={`inline-block px-2 py-0.5 text-[11px] font-semibold rounded-md ${getDCStatusBadge(call.dcStatus)}`}>
-                        {call.dcStatus === 'PENDING' ? 'Pending' : 'Completed'}
-                      </span>
-                    </div></td><td className="px-4 py-2.5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
-                      {call.dcStatus === 'PENDING' && (
-                        <button
-                          onClick={() => setShowCompleteConfirm(call.id)}
-                          className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-md text-xs font-semibold transition-colors"
-                        >
-                          Complete DC
-                        </button>
-                      )}
-                    </td></tr>
-                ))}
-              </tbody>
-            </table>
-            {loadMoreButton}
-          </div>
-        )}
-      </div></ResponsiveView>
-
-      {/* Mobile Card View */}
-      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
-        {filteredCalls.length === 0 ? (
-          <div className="crm-panel text-center py-10 bg-white rounded-lg border border-stroke">
-            <p className="text-sm font-semibold text-charcoal">No DC records found</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredCalls.map((call, index) => (
-              <div key={call.id} className="crm-panel bg-white rounded-lg shadow-xs p-4 border border-stroke">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[11px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-md">#{index + 1}</span>
-                      <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${getDCStatusBadge(call.dcStatus)}`}>
-                        {call.dcStatus === 'PENDING' ? 'Pending' : 'Completed'}
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-sm text-charcoal">{call.customerName}</h3>
-                    <p className="text-charcoal-muted text-xs">{call.phone}</p>
+      {loading && filteredCalls.length === 0 ? (
+        <p className="dc-empty-state">Loading challans…</p>
+      ) : filteredCalls.length === 0 ? (
+        <div className="dc-empty-state">
+          <strong>{searchQuery ? 'No challans match your search' : filter === 'PENDING' ? 'No pending paperwork' : filter === 'COMPLETED' ? 'No completed challans yet' : 'No challans yet'}</strong>
+          <span>{searchQuery ? 'Try a different name, phone or email.' : 'Challans appear here when a completed call needs a DC.'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="dc-list-head" aria-hidden="true"><span>Customer</span><span>Service</span><span>Completed by</span><span>Paperwork</span><span /></div>
+          <ul className="dc-list" ref={listRef}>
+            {filteredCalls.map(call => {
+              const pending = call.dcStatus === 'PENDING';
+              const age = dcAgeDays(call);
+              const ageTone = age >= 15 ? 'is-stale' : age >= 8 ? 'is-old' : age >= 3 ? 'is-week' : 'is-fresh';
+              return (
+                <li key={call.id} className={`dc-row ${pending ? 'is-pending' : 'is-done'}`}>
+                  <button type="button" className="dc-row-customer" onClick={() => setSelectedDC(call)}>
+                    <strong>{call.customerName}</strong>
+                    <span>{call.phone}</span>
+                    {call.address && <small>{call.address}</small>}
+                  </button>
+                  <div className="dc-row-service">
+                    <span className="dc-chip">{call.category || 'Service'}</span>
+                    {call.problem && <p>{call.problem}</p>}
                   </div>
-                  <button
-                    onClick={() => setSelectedDC(call)}
-                    className="text-brand hover:text-brand-dark text-xs font-semibold"
-                  >
-                    Details →
-                  </button>
-                </div>
-
-                <div className="text-xs text-charcoal-muted space-y-1 mb-3">
-                  <div><span className="font-semibold text-charcoal">Address:</span> {call.address}</div>
-                  <div><span className="font-semibold text-charcoal">Completed By:</span> {call.completedBy}</div>
-                  {call.dcRemark && <div><span className="font-semibold text-charcoal">Remark:</span> {call.dcRemark}</div>}
-                </div>
-
-                {call.dcStatus === 'PENDING' && (
-                  <button
-                    onClick={() => setShowCompleteConfirm(call.id)}
-                    className="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-2 rounded-lg text-xs font-semibold transition-colors"
-                  >
-                    Complete DC
-                  </button>
-                )}
-              </div>
-            ))}
-            {loadMoreButton}
-          </div>
-        )}
-      </div></ResponsiveView>
+                  <div className="dc-row-engineer">
+                    <span className="dc-avatar">{(call.completedBy || '?').slice(0, 1).toUpperCase()}</span>
+                    <div><strong>{call.completedBy || 'Not recorded'}</strong><small>{shortDate(call.completedAt)}</small></div>
+                  </div>
+                  <div className="dc-row-paper">
+                    {pending
+                      ? <span className={`dc-age-chip ${ageTone}`}>Pending · {age === 0 ? 'today' : `${age} ${age === 1 ? 'day' : 'days'}`}</span>
+                      : <span className="dc-age-chip is-done">Closed {shortDate(call.dcCompletedAt)}{call.dcCompletedBy ? ` · ${call.dcCompletedBy}` : ''}</span>}
+                    {call.dcRemark && <small title={call.dcRemark}>{call.dcRemark}</small>}
+                  </div>
+                  <div className="dc-row-actions">
+                    {pending && <button type="button" className="dc-complete" onClick={() => setShowCompleteConfirm(call.id)}>Complete DC</button>}
+                    <button type="button" className="dc-view" onClick={() => setSelectedDC(call)} aria-label={`View challan for ${call.customerName}`}>
+                      <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {loadMoreButton}
+        </>
+      )}
 </section>
 
       {/* Complete Confirmation Modal */}

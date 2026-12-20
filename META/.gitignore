@@ -1,0 +1,15 @@
+# Local inbox, reply queue, and SQLite journal files.
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Local pilot controls and command notes.
+/.meta-stop
+/commands
+
+# Local Python environments and test cache.
+/.venv/
+/.pytest_cache/

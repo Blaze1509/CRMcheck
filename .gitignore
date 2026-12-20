@@ -55,6 +55,7 @@ pnpm-debug.log*
 # Local documentation and reports; these JSON files are test fixtures
 *.md
 !/README.md
+!/META/README.md
 /docs/*
 !/docs/mvc-migration/
 /docs/mvc-migration/*

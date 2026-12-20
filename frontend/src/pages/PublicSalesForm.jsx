@@ -276,7 +276,7 @@ const PublicSalesForm = () => {
           </div>
           <h1 className="text-xl font-bold text-charcoal mb-2">Invalid or Expired Link</h1>
           <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-            This share link is either invalid, has expired after 1 hour, or has already been used.
+            This share link is either invalid, has expired after 24 hours, or has already been used.
           </p>
           <div className="bg-canvas rounded-lg p-3 text-xs text-gray-500 border border-stroke">
             Please contact Deep Infotech to request a new dealer onboarding link.

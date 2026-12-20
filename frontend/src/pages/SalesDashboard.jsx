@@ -1,3 +1,4 @@
+import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -210,6 +211,7 @@ const SalesDashboard = () => {
         </div>
       </PageHeader>
 
+      <InsightsPanel>
       <section className="sa-kpis" aria-label="Sales summary">
         <div className="sa-kpi-hero">
           <span className="sa-kpi-icon" aria-hidden="true"><SalesIcon name="building" size={18} /></span>
@@ -232,6 +234,7 @@ const SalesDashboard = () => {
           </div>
         ))}
       </section>
+      </InsightsPanel>
 
       <section className="sa-panel" aria-label="Firm directory">
       <header className="sa-panel-head">

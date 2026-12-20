@@ -1,4 +1,6 @@
 import Dialog, { DialogHeader } from './Dialog';
+import { challanState } from '../utils/challan';
+import { CallDetails } from './RecordDetails';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -114,7 +116,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       setShowDCSelection(false);
       setRemark('');
       setVisitedRemark('');
-      setDcRequired(false);
+      setDcRequired(true);
       setDcRemark('');
       setCompleteAction('complete');
       setIsActionModalOpen(false);
@@ -174,13 +176,8 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       tags.push({ label: 'VISITED', className: 'bg-brand-light text-brand' });
     } else if (call.status === 'COMPLETED') {
       tags.push({ label: 'COMPLETED', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200' });
-      if (call.dcRequired) {
-        if (call.dcStatus === 'COMPLETED') {
-          tags.push({ label: 'DC✓', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200' });
-        } else {
-          tags.push({ label: 'DC⏳', className: 'bg-brand-light text-brand border border-brand/30' });
-        }
-      }
+      const challan = challanState(call);
+      if (challan) tags.push({ label: challan.label.toUpperCase(), className: challan.done ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' });
     }
     return tags;
   };
@@ -233,7 +230,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       </div>
 
       <div className="text-[11px] text-charcoal-muted mb-4 space-y-0.5 pt-2 border-t border-stroke/50">
-        <p>Created by: {call.createdBy} • {new Date(call.createdAt).toLocaleDateString()}</p>
+        <p>Created by: {call.createdBy} • {new Date(call.createdAt).toLocaleDateString('en-GB')}</p>
         {call.assignedTo && (
           <p>Assigned: <strong className="text-charcoal">{call.assignedTo}</strong></p>
         )}
@@ -564,7 +561,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                   onChange={() => setDcRequired(true)}
                   className="mr-2 text-brand focus:ring-brand"
                 />
-                DC Required
+                Delivery challan
               </label>
               <label className="flex items-center cursor-pointer text-xs font-medium text-charcoal">
                 <input
@@ -575,13 +572,13 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                   onChange={() => setDcRequired(false)}
                   className="mr-2 text-brand focus:ring-brand"
                 />
-                No DC
+                No delivery challan
               </label>
             </div>
             
             {dcRequired && (
               <div className="mb-4">
-                <label htmlFor="field-callcard-25149" className="block text-xs font-medium text-charcoal mb-1.5">DC Notes (optional)</label>
+                <label htmlFor="field-callcard-25149" className="block text-xs font-medium text-charcoal mb-1.5">Delivery challan remark (optional)</label>
                 <textarea  id="field-callcard-25149"
                   value={dcRemark}
                   onChange={(e) => setDcRemark(e.target.value)}
@@ -615,54 +612,8 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
         </Dialog>
       )}
 
-      {/* Details Modal */}
-      {showDetails && (
-        <Dialog onClose={() => setShowDetails(false)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => e.target === e.currentTarget && setShowDetails(false)}>
-          <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke">
-            <DialogHeader className="flex justify-between items-center pb-4 mb-6 border-b border-stroke">
-              <h2 className="text-xl font-bold text-charcoal">Service Call Details</h2>
-              <button aria-label="Close dialog"
-                onClick={() => setShowDetails(false)} 
-                className="text-charcoal-muted hover:text-charcoal text-xl font-bold leading-none p-1"
-              >
-                ✕
-              </button>
-            </DialogHeader>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div className="bg-canvas p-4 rounded-lg border border-stroke">
-                <label className="block text-xs font-medium text-charcoal-muted mb-1">Customer</label>
-                <div className="font-bold text-charcoal">{call.customerName}</div>
-              </div>
-              <div className="bg-canvas p-4 rounded-lg border border-stroke">
-                <label className="block text-xs font-medium text-charcoal-muted mb-1">Phone</label>
-                <div className="font-bold text-charcoal">{call.phone}</div>
-              </div>
-              <div className="bg-canvas p-4 rounded-lg border border-stroke">
-                <label className="block text-xs font-medium text-charcoal-muted mb-1">Category</label>
-                <div className="font-semibold text-charcoal">{call.category}</div>
-              </div>
-              <div className="bg-canvas p-4 rounded-lg border border-stroke">
-                <label className="block text-xs font-medium text-charcoal-muted mb-1">Status</label>
-                <div className="font-bold text-brand">{call.status}</div>
-              </div>
-              <div className="bg-canvas p-4 rounded-lg border border-stroke sm:col-span-2">
-                <label className="block text-xs font-medium text-charcoal-muted mb-1">Problem</label>
-                <div className="text-charcoal">{call.problem}</div>
-              </div>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-stroke flex justify-end">
-              <button
-                onClick={() => setShowDetails(false)}
-                className="bg-charcoal hover:bg-charcoal-dark text-white px-6 py-2.5 rounded-full text-xs font-semibold transition-all"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </Dialog>
-      )}
+      {/* Details Modal: clicks inside must not reach the card, which would open it again */}
+      {showDetails && <div onClick={(e) => e.stopPropagation()}><CallDetails call={call} onClose={() => setShowDetails(false)} /></div>}
     </div>
   );
 };

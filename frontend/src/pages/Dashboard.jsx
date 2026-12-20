@@ -1,4 +1,5 @@
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
+import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -73,6 +74,9 @@ const Dashboard = () => {
     return () => { alive = false; clearTimeout(timer); };
   }, [counterKey, fetchAllCalls]);
   const insights = useMemo(() => computeInsights(insightCalls), [insightCalls]);
+  // Tiles that open the queue count what the queue will show: an engineer's tabs list only calls assigned to them.
+  const isEngineer = user?.role === 'ENGINEER';
+  const queueInsights = useMemo(() => isEngineer ? computeInsights(insightCalls.filter(call => call.assignedTo === user.username)) : insights, [isEngineer, insightCalls, insights, user?.username]);
 
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useCallStore.getState().attachView(), []);
@@ -120,7 +124,9 @@ const Dashboard = () => {
   // Overview tiles and chart legends narrow the queue with the same server-side filters as the toolbar.
   const applyQuickFilter = ({ tab, status, date, sort } = {}) => {
     const options = getFilterOptions();
-    setFilter(tab && options.includes(tab) ? tab : options[0]);
+    // Engineers have no "assigned & pending" tab; their PENDING tab is the same set (own calls still open).
+    const target = tab === 'ASSIGNED_AND_PENDING' && isEngineer ? 'PENDING' : tab;
+    setFilter(target && options.includes(target) ? target : options[0]);
     setStatusFilter(status || 'ALL_STATUS');
     setCategoryFilter('ALL_CATEGORIES');
     setUserFilterType('ALL_USERS');
@@ -130,8 +136,17 @@ const Dashboard = () => {
     setDateFilter(nextDate);
     setAppliedDateFilter(nextDate);
     setSortConfig(sort || { key: null, direction: null });
+    scrollAfterInsights.current = insightsLoading;
     queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // A tile clicked while the charts above are still loading: they grow and push the queue down, so go to it again.
+  const scrollAfterInsights = useRef(false);
+  useEffect(() => {
+    if (insightsLoading || !scrollAfterInsights.current) return;
+    scrollAfterInsights.current = false;
+    queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [insightsLoading]);
 
   // Rows arrive filtered and sorted by the server (one or more loaded pages).
   const filteredCalls = calls;
@@ -251,11 +266,13 @@ const Dashboard = () => {
         </div>
       </PageHeader>
 
+      <InsightsPanel>
       <div ref={statsRef}>
         <ServiceOverview insights={insights} counters={{ total: getTotalCalls(), today: getTodaysCalls(), pending: getPendingCalls(), completed: getCompletedCalls() }} loading={insightsLoading} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} calls={insightCalls} />
       </div>
-      <ServicePriorities insights={insights} onFilter={applyQuickFilter} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} canAssign={['HOST', 'ADMIN'].includes(user?.role)} />
-      <ServiceAnalytics insights={insights} calls={insightCalls} onFilter={applyQuickFilter} updatedAt={insightsUpdatedAt} />
+      <ServicePriorities insights={queueInsights} onFilter={applyQuickFilter} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} canAssign={['HOST', 'ADMIN'].includes(user?.role)} />
+      <ServiceAnalytics insights={insights} queueInsights={queueInsights} calls={insightCalls} onFilter={applyQuickFilter} updatedAt={insightsUpdatedAt} />
+      </InsightsPanel>
 
       {/* Service queue */}
       <section className="crm-record-workspace cf-queue" ref={queueRef}>
@@ -456,7 +473,7 @@ const Dashboard = () => {
         <CallPipeline calls={filteredCalls} selectedCalls={selectedCalls} onSelectCall={handleSelectCall} showCheckboxes={user?.role === 'HOST'} />
         {loadMoreButton}
       </> : <>
-      <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block">
+      <ResponsiveView desktop breakpoint={1360}><div className="hidden min-[1360px]:block">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -503,7 +520,7 @@ const Dashboard = () => {
       </div></ResponsiveView>
 
       {/* Mobile Card View */}
-      <ResponsiveView breakpoint={1024}><div className="lg:hidden">
+      <ResponsiveView breakpoint={1360}><div className="min-[1360px]:hidden">
         {user?.role === 'HOST' && completedCalls.length > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">

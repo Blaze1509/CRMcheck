@@ -1,6 +1,10 @@
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
+import InsightsPanel from '../components/InsightsPanel';
+import WorkTags from '../components/WorkTags';
+import { ticketRowClass } from '../utils/ticketWork';
+import { TicketDetails } from '../components/RecordDetails';
 import ResponsiveView from '../components/ResponsiveView';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
@@ -345,12 +349,6 @@ const CarryInService = () => {
     }
   };
 
-  const getRowColor = (service) => {
-    if (service.warrantyRemark) return 'bg-blue-200 hover:bg-blue-200';
-    if (service.repairingRemark) return 'bg-green-200 hover:bg-green-200';
-    return '';
-  };
-
   // Counters over all services and the user dropdown come from the server with each page.
   const counts = serverCounts;
   const uniqueUsers = serverUsers;
@@ -454,10 +452,10 @@ const CarryInService = () => {
       </PageHeader>
 
       {/* Workshop insights: activity, repair status, pickup waiting time and follow-up */}
-      <div ref={statsRef}>
+      <InsightsPanel><div ref={statsRef}>
         <WorkshopInsights counts={counts} activeStatus={statusFilter} onFilterStatus={setStatusFilter}
           onReviewPickups={() => { setStatusFilter('COMPLETED_NOT_COLLECTED'); queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
-      </div>
+      </div></InsightsPanel>
 
       {/* Filter & Search Toolbar Card */}
       <section className="crm-record-workspace cf-queue" ref={queueRef}>
@@ -625,16 +623,16 @@ const CarryInService = () => {
       {/* Services - Responsive Layout */}
       <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-stroke bg-canvas">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h2 className="text-base font-bold text-charcoal flex items-center gap-2">
               <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
               Service Records
             </h2>
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-blue-200"></span> Warranty</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-sm bg-green-200"></span> Repairing</span>
+            <div className="flex items-center gap-x-3 text-xs font-semibold">
+              {[['check', 'Checked'], ['warranty', 'Warranty'], ['repairing', 'Repairing']].map(([tone, label]) =>
+                <span key={tone} className={`ws-key ws-${tone}`}>{label}</span>)}
             </div>
           </div>
         </div>
@@ -662,7 +660,7 @@ const CarryInService = () => {
         ) : (
           <>
             {/* Mobile/Tablet Card View */}
-            <ResponsiveView breakpoint={1024}><div className="lg:hidden">
+            <ResponsiveView breakpoint={1280}><div className="xl:hidden">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
                 <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -683,7 +681,7 @@ const CarryInService = () => {
               )}
               <div className="divide-y divide-gray-200">
                 {filteredServices.map((service, index) => (
-                  <div key={service.id} className={`p-4 transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}>
+                  <div key={service.id} className={`p-4 transition-colors ${ticketRowClass(service) || 'hover:bg-gray-50'}`}>
                     {user?.role === 'HOST' && service.status === 'COMPLETED_AND_COLLECTED' && (
                       <div className="flex justify-end mb-2">
                         <input aria-label="Select record"
@@ -696,11 +694,12 @@ const CarryInService = () => {
                     )}
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
                           <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
                           <span className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${getStatusColor(service.status)}`}>
                             {getStatusLabel(service.status)}
                           </span>
+                          <WorkTags service={service} />
                         </div>
                         <div className="flex items-center gap-2 mb-2">
                           <div className="w-6 h-6 rounded-md bg-brand-light text-brand flex items-center justify-center text-xs">
@@ -764,11 +763,6 @@ const CarryInService = () => {
                       )}
                       {service.status === 'PENDING' && (
                         <>
-                          {service.checkRemark && (
-                            <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-800 self-center">
-                              Checks: {service.checkRemark.split('\n').length}
-                            </span>
-                          )}
                           <button
                             onClick={() => { setCompleteAction('complete'); setShowCompleteConfirm(service.id); }}
                             className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex-1 sm:flex-none"
@@ -792,7 +786,7 @@ const CarryInService = () => {
             </div></ResponsiveView>
 
             {/* Desktop Table View */}
-            <ResponsiveView desktop breakpoint={1024}><div className="hidden lg:block overflow-x-auto">
+            <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block overflow-x-auto">
               {user?.role === 'HOST' && deliveredServices.length > 0 && (
                 <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -823,7 +817,7 @@ const CarryInService = () => {
                     </th></tr></thead>
                 <tbody ref={tbodyRef} className="bg-white divide-y divide-gray-200">
                   {filteredServices.map((service, index) => (
-                    <tr key={service.id} onClick={() => setSelectedService(service)} className={`cursor-pointer transition-colors ${getRowColor(service) || 'hover:bg-gray-50'}`}><td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-500 w-16">
+                    <tr key={service.id} onClick={() => setSelectedService(service)} className={`cursor-pointer transition-colors ${ticketRowClass(service) || 'hover:bg-gray-50'}`}><td className="px-2 py-2.5 whitespace-nowrap text-sm text-gray-500 w-16">
                         {index + 1}
                       </td>{user?.role === 'HOST' && (
                         <td className="px-1 py-2.5 border-gray-200 text-center w-12" onClick={(e) => e.stopPropagation()}>
@@ -863,10 +857,11 @@ const CarryInService = () => {
                            service.status === 'COMPLETED_NOT_COLLECTED' ? 'Completed' :
                            'Delivered'}
                         </span>
+                      </div><div className="crm-cell-section ws-tags"><WorkTags service={service} />
                       </div></td><td className="crm-grouped-cell"><div className="crm-cell-section" >
                         <div className="space-y-1">
                           <div className="truncate" title={`Created: ${service.createdBy || 'N/A'}`}>C: {service.createdBy || 'N/A'}</div>
-                          {service.checkedBy && <div className="truncate text-purple-600" title={`Checked: ${service.checkedBy}`}>✓: {service.checkedBy}</div>}
+                          {service.checkedBy && <div className="truncate text-violet-700" title={`Checked: ${service.checkedBy}`}>✓: {service.checkedBy}</div>}
                           {service.completedBy && <div className="truncate" title={`Completed: ${service.completedBy}`}>✓: {service.completedBy}</div>}
                           {service.deliveredBy && <div className="truncate" title={`Delivered: ${service.deliveredBy}`}>D: {service.deliveredBy}</div>}
                         </div>
@@ -887,11 +882,6 @@ const CarryInService = () => {
                           )}
                           {service.status === 'PENDING' && (
                             <>
-                              {service.checkRemark && (
-                                <span className="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-800">
-                                  {service.checkRemark.split('\n').length}✓
-                                </span>
-                              )}
                               <button
                                 onClick={() => { setCompleteAction('complete'); setShowCompleteConfirm(service.id); }}
                                 className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
@@ -1145,31 +1135,12 @@ const CarryInService = () => {
           <div ref={completeConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Service Action</h2>
 
-            <div className="flex flex-wrap gap-4 mb-4">
-              <label className="flex items-center cursor-pointer">
-                <input type="radio" name="completeAction" value="complete"
-                  checked={completeAction === 'complete'}
-                  onChange={(e) => setCompleteAction(e.target.value)} className="mr-2" />
-                Complete
-              </label>
-              <label className="flex items-center cursor-pointer">
-                <input type="radio" name="completeAction" value="check"
-                  checked={completeAction === 'check'}
-                  onChange={(e) => setCompleteAction(e.target.value)} className="mr-2" />
-                Check
-              </label>
-              <label className="flex items-center cursor-pointer">
-                <input type="radio" name="completeAction" value="warranty"
-                  checked={completeAction === 'warranty'}
-                  onChange={(e) => setCompleteAction(e.target.value)} className="mr-2" />
-                <span className="text-amber-700 font-medium">Warranty</span>
-              </label>
-              <label className="flex items-center cursor-pointer">
-                <input type="radio" name="completeAction" value="repairing"
-                  checked={completeAction === 'repairing'}
-                  onChange={(e) => setCompleteAction(e.target.value)} className="mr-2" />
-                <span className="text-rose-700 font-medium">Repairing</span>
-              </label>
+            <div className="ws-choices" role="radiogroup" aria-label="Service action">
+              {[['complete', 'Complete'], ['check', 'Check'], ['warranty', 'Warranty'], ['repairing', 'Repairing']].map(([value, label]) =>
+                <label key={value} className={`ws-choice ws-${value}`}>
+                  <input type="radio" name="completeAction" value={value} checked={completeAction === value} onChange={(e) => setCompleteAction(e.target.value)} />
+                  {label}
+                </label>)}
             </div>
 
             <div className="mb-4">
@@ -1192,11 +1163,7 @@ const CarryInService = () => {
                   else if (completeAction === 'warranty') setWarrantyRemark(e.target.value);
                   else setRepairingRemark(e.target.value);
                 }}
-                className={`w-full p-2 border rounded focus:ring-2 text-sm ${
-                  completeAction === 'warranty' ? 'focus:ring-amber-500 border-amber-200'
-                  : completeAction === 'repairing' ? 'focus:ring-rose-500 border-rose-200'
-                  : 'focus:ring-blue-500'
-                }`}
+                className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm"
                 rows="3"
                 placeholder={
                   completeAction === 'complete' ? 'Add any notes about the completion...'
@@ -1286,165 +1253,7 @@ const CarryInService = () => {
       )}
 
       {/* Service Detail Modal */}
-      {selectedService && (
-        <Dialog onClose={() => setSelectedService(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={detailModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="flex justify-between items-center mb-4">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900">Service Details</h2>
-              <button aria-label="Close dialog"
-                onClick={() => setSelectedService(null)}
-                className="text-gray-400 hover:text-gray-600 text-2xl font-bold"
-              >
-                ×
-              </button>
-            </DialogHeader>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
-                  <div className="p-3 bg-gray-50 rounded-lg border text-sm sm:text-base">{selectedService.customerName}</div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                  <div className="p-3 bg-blue-50 rounded-lg border text-sm sm:text-base">{selectedService.phone}</div>
-                </div>
-
-                {selectedService.email && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <div className="p-3 bg-green-50 rounded-lg border break-all text-sm sm:text-base">{selectedService.email}</div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                  <div className="p-3 bg-indigo-50 rounded-lg border text-sm sm:text-base">{selectedService.category}</div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                  <div className="mt-1">
-                    <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-md border ${getStatusColor(selectedService.status)}`}>
-                      {getStatusLabel(selectedService.status)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {selectedService.address && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                    <div className="p-3 bg-gray-50 rounded-lg border text-sm sm:text-base">{selectedService.address}</div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Created By</label>
-                  <div className="p-3 bg-gray-100 rounded-lg border text-sm sm:text-base">{selectedService.createdBy}</div>
-                </div>
-
-                {selectedService.completedBy && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Completed By</label>
-                    <div className="p-3 bg-blue-100 rounded-lg border text-sm sm:text-base">{selectedService.completedBy}</div>
-                  </div>
-                )}
-
-                {selectedService.deliveredBy && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivered By</label>
-                    <div className="p-3 bg-green-100 rounded-lg border text-sm sm:text-base">{selectedService.deliveredBy}</div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Created At</label>
-                  <div className="p-3 bg-gray-100 rounded-lg border text-sm sm:text-base">
-                    {new Date(selectedService.createdAt).toLocaleString()}
-                  </div>
-                </div>
-
-                {selectedService.completedAt && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Completed At</label>
-                    <div className="p-3 bg-blue-100 rounded-lg border text-sm sm:text-base">
-                      {new Date(selectedService.completedAt).toLocaleString()}
-                    </div>
-                  </div>
-                )}
-
-                {selectedService.deliveredAt && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivered At</label>
-                    <div className="p-3 bg-green-100 rounded-lg border text-sm sm:text-base">
-                      {new Date(selectedService.deliveredAt).toLocaleString()}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {selectedService.serviceDescription && (
-              <div className="mt-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Service Description</label>
-                <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-sm sm:text-base">{selectedService.serviceDescription}</div>
-              </div>
-            )}
-
-            {(selectedService.completeRemark || selectedService.deliverRemark || selectedService.checkRemark || selectedService.warrantyRemark || selectedService.repairingRemark) && (
-              <div className="mt-6 space-y-4">
-                {selectedService.checkRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Check History</label>
-                    <div className="p-3 bg-purple-50 rounded-lg border border-purple-200 max-h-32 overflow-y-auto">
-                      {selectedService.checkRemark.split('\n').map((entry, index) => (
-                        <div key={index} className="text-sm text-purple-800 mb-1 last:mb-0">{entry}</div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {selectedService.warrantyRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Warranty Remark</label>
-                    <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-sm">
-                      <p>{selectedService.warrantyRemark}</p>
-                      {selectedService.warrantyBy && (
-                        <p className="text-xs text-amber-600 mt-1">By {selectedService.warrantyBy}{selectedService.warrantyAt ? ` on ${new Date(selectedService.warrantyAt).toLocaleString()}` : ''}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-                {selectedService.repairingRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Repairing Remark</label>
-                    <div className="p-3 bg-rose-50 rounded-lg border border-rose-200 text-sm">
-                      <p>{selectedService.repairingRemark}</p>
-                      {selectedService.repairingBy && (
-                        <p className="text-xs text-rose-600 mt-1">By {selectedService.repairingBy}{selectedService.repairingAt ? ` on ${new Date(selectedService.repairingAt).toLocaleString()}` : ''}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-                {selectedService.completeRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Complete Remark</label>
-                    <div className="p-3 bg-blue-50 rounded-lg border text-sm sm:text-base">{selectedService.completeRemark}</div>
-                  </div>
-                )}
-                {selectedService.deliverRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Deliver Remark</label>
-                    <div className="p-3 bg-green-50 rounded-lg border text-sm sm:text-base">{selectedService.deliverRemark}</div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </Dialog>
-      )}
+      {selectedService && <TicketDetails service={selectedService} surfaceRef={detailModalRef} onClose={() => setSelectedService(null)} />}
 
       {showShareServiceModal && (
         <ShareServiceModal

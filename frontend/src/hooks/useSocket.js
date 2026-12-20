@@ -99,6 +99,7 @@ const useSocket = () => {
     socket.on('calls_bulk_deleted', (data) => {
       useCallStore.getState().handleCallsBulkDeleted(data);
       useDCStore.getState().handleCallsBulkDeleted(data);
+      window.dispatchEvent(new CustomEvent('notification_update')); // the other HOSTs get a saved notification
     });
 
     socket.on('customer_updated', (customer) => {
@@ -108,6 +109,7 @@ const useSocket = () => {
 
     socket.on('services_bulk_deleted', (data) => {
       useCarryInServiceStore.getState().handleServicesBulkDeleted(data);
+      window.dispatchEvent(new CustomEvent('notification_update')); // the other HOSTs get a saved notification
     });
 
     // Carry-in service events

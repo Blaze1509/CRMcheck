@@ -8,6 +8,9 @@ import { serializable } from '../repositories/transaction.js';
 
 
 
+/** Base URL for share links; a trailing slash in the setting would give "//share/...", which the app cannot open. */
+const frontendOrigin = () => (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
 export function createShareController(dependencies: Pick<ControllerDependencies, 'prisma' | 'JWT_SECRET' | 'emitToAll'>) {
     const { prisma, JWT_SECRET, emitToAll } = dependencies;
@@ -27,7 +30,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     JWT_SECRET
                 );
 
-                const shareUrl = `${process.env.FRONTEND_ORIGIN || 'http://localhost:5173'}/share/${token}`;
+                const shareUrl = `${frontendOrigin()}/share/${token}`;
 
                 res.json({
                     success: true,
@@ -55,7 +58,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     JWT_SECRET
                 );
 
-                const shareUrl = `${process.env.FRONTEND_ORIGIN || 'http://localhost:5173'}/share-service/${token}`;
+                const shareUrl = `${frontendOrigin()}/share-service/${token}`;
 
                 res.json({
                     success: true,
@@ -84,7 +87,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     JWT_SECRET
                 );
 
-                const shareUrl = `${process.env.FRONTEND_ORIGIN || 'http://localhost:5173'}/share/sales/${token}`;
+                const shareUrl = `${frontendOrigin()}/share/sales/${token}`;
 
                 res.json({
                     success: true,

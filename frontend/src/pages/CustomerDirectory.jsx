@@ -1,6 +1,7 @@
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import CustomerInsights from '../components/CustomerInsights';
 import CustomerCards from '../components/CustomerCards';
+import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -246,10 +247,10 @@ const CustomerDirectory = () => {
       </PageHeader>
 
       {/* Stats Cards */}
-      <div ref={statsRef}>
+      <InsightsPanel><div ref={statsRef}>
         <CustomerInsights refreshKey={`${summary.customers}-${summary.totalInteractions}`} onOpenCustomer={handleCustomerClick}
           onSegment={(segment) => { setActivityFilter(segment === 'active' ? '1_MONTH' : '3_MONTHS'); setStatusFilter(segment === 'active' ? 'ACTIVE' : 'INACTIVE'); directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
-      </div>
+      </div></InsightsPanel>
 
       {/* Filters Section */}
       <section className="crm-record-workspace cu-directory" ref={directoryRef}>

@@ -1,3 +1,4 @@
+import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog from '../components/Dialog';
 import ResponsiveView from '../components/ResponsiveView';
@@ -322,6 +323,7 @@ const OrdersPage = () => {
       </PageHeader>
 
       {/* Dispatch banner: the live billed queue and how the whole order book is spread across the workflow. */}
+      <InsightsPanel>
       <section className="od-banner" aria-label="Dispatch queue">
         <div className="od-banner-main">
           <span className="od-banner-mark"><SalesIcon name="truck" size={22} /></span>
@@ -374,6 +376,7 @@ const OrdersPage = () => {
           </div>
         )}
       </section>
+      </InsightsPanel>
 
       <section className="od-register" aria-label="Order register">
         <div className="od-register-head">

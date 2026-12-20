@@ -222,5 +222,23 @@
     "fingerprint": "d4a8e21218c377eb79b4162e36f676b09a66e56e4485b669e965d0103cf5c5b2",
     "recommendation": "EMAIL-SEC",
     "change": "Email/OTP security: purpose-checked lookup and constant-time comparison; the code is consumed before the password write (single use under concurrency); errors are logged."
+  },
+  {
+    "id": "API-077",
+    "fingerprint": "ec5eb376058b3ad9dc8f67d61b08c091f7028a0b68114e8c312aa5ed687f8d30",
+    "recommendation": "SHARE-URL",
+    "change": "POST /share/create-link: shareUrl is built from FRONTEND_ORIGIN without its trailing slash, so a setting like \"https://host/\" no longer yields \"https://host//share/...\" (not routable by the app). Token, expiry, response shape and URLs for settings without a trailing slash are unchanged."
+  },
+  {
+    "id": "API-078",
+    "fingerprint": "c17e23d30475b2837a846394d2a03705409e5075a70385d974f85e957d9e1ef6",
+    "recommendation": "SHARE-URL",
+    "change": "POST /share/create-service-link: shareUrl is built from FRONTEND_ORIGIN without its trailing slash, so a setting like \"https://host/\" no longer yields \"https://host//share/...\" (not routable by the app). Token, expiry, response shape and URLs for settings without a trailing slash are unchanged."
+  },
+  {
+    "id": "API-079",
+    "fingerprint": "bcc1f6d08d34c8569d39695a2cd123ee811a5c5ba35edb7408476e3b781a7768",
+    "recommendation": "SHARE-URL",
+    "change": "POST /share/create-sales-link: shareUrl is built from FRONTEND_ORIGIN without its trailing slash, so a setting like \"https://host/\" no longer yields \"https://host//share/...\" (not routable by the app). Token, expiry, response shape and URLs for settings without a trailing slash are unchanged."
   }
 ]

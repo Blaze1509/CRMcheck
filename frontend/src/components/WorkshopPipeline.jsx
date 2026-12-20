@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useListMotion } from '../hooks/useMotion';
+import WorkTags from './WorkTags';
 // Board view of the loaded workshop tickets. Every button calls the page's own handlers,
 // so permission checks and confirm dialogs behave exactly as in the list view.
 const STAGES = [
@@ -17,8 +18,7 @@ function TicketCard({ service, canEdit, canSelect, selected, onSelect, onView, o
     <header>
       {canSelect && <input type="checkbox" aria-label="Select ticket" checked={selected} onChange={onSelect} />}
       <span className="cf-ticket-date">{shortDate(service.createdAt)}</span>
-      {service.warrantyRemark && <span className="cf-ticket-tag is-warranty">Warranty</span>}
-      {service.repairingRemark && <span className="cf-ticket-tag is-repairing">Repairing</span>}
+      <WorkTags service={service} />
       {waiting >= 3 && <span className="cf-ticket-tag is-late">Waiting {waiting}d</span>}
     </header>
     <button type="button" className="cf-ticket-name" onClick={onView}>{service.customerName}</button>

@@ -460,15 +460,10 @@ const UserManagement = () => {
                     navigate('/forgot-password');
                   }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <div ref={secretModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
-              <DialogHeader className="text-center mb-6">
-                <span className="inline-block text-brand text-[11px] font-bold uppercase tracking-widest bg-brand-light px-2.5 py-1 rounded-md mb-2 border border-brand/20">
-                  SECURITY GATE
-                </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-charcoal">User Management Access</h2>
-                <p className="text-xs sm:text-sm text-charcoal-muted mt-1">
-                  Enter your HOST secret password to unlock staff administration
-                </p>
+              <DialogHeader>
+                <h2>User Management Access</h2>
               </DialogHeader>
+              <p className="text-sm text-charcoal-muted">Enter your HOST secret password to unlock staff administration</p>
 
               {/* Lockout Active Banner */}
               {secretLockoutSeconds > 0 && (

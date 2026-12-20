@@ -11,7 +11,7 @@ CASES={
  '/orders':['Add Order','Export Excel','Hold','Bill','Transport','Revert','Edit','Cancel'],
  '/sales-dashboard':['Add Firm Entry','Export Excel','Log Visit','Log Call','Edit Entry','Audit Firm'],
  '/carry-in-service':['Add Service Ticket','Edit','Complete','Deliver'],
- '/dc':['Complete DC'],
+ '/dc':['Complete challan'],
  '/settings/categories':['Add Call Category','Add Service Category','Edit'],
  '/settings/brands':['Add Brand','Edit','Products'],
  '/settings/locations':['Add Location','Edit'],

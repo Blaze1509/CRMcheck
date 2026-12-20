@@ -230,7 +230,7 @@
   .cf-fab { right: 16px; bottom: 16px; width: 52px; height: 52px; }
   .cf-bars li { grid-template-columns: 28px minmax(60px, 100px) 1fr 30px; gap: 8px; }
 }
-.cf-queue { margin-top: 32px; scroll-margin-top: calc(var(--crm-topbar-height) + 16px); }
+.cf-queue { margin-top: 32px; scroll-margin-top: calc(var(--crm-topbar-height) + 32px); }
 .cf-queue .crm-collection-heading h2 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 @media (max-width: 639px) {
   .cf-btn { white-space: nowrap; height: 40px; font-size: 12.5px; gap: 6px; }
@@ -941,8 +941,6 @@ body { font-feature-settings: 'cv11', 'ss01', 'ss03'; text-rendering: optimizeLe
 .cf-ticket > header input { width: 16px; height: 16px; }
 .cf-ticket-date { font-family: var(--cf-mono); font-size: 11.5px; color: rgb(100 116 139); margin-right: auto; }
 .cf-ticket-tag { font-family: var(--cf-mono); font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--cf-stone-line); background: var(--cf-stone); color: rgb(60 62 70); }
-.cf-ticket-tag.is-warranty { background: rgb(232 239 255); border-color: rgb(205 219 252); color: rgb(37 72 170); }
-.cf-ticket-tag.is-repairing { background: rgb(229 245 236); border-color: rgb(196 229 210); color: rgb(21 110 61); }
 .cf-ticket-tag.is-late { background: rgb(254 242 242); border-color: rgb(250 220 220); color: rgb(185 28 28); }
 .cf-ticket-name { justify-self: start; text-align: left; font-family: var(--cf-display); font-size: 16px; font-weight: 800; letter-spacing: -.01em; color: rgb(15 23 42); line-height: 1.25; }
 .cf-ticket-name:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -1395,7 +1393,8 @@ html { scroll-behavior: smooth; }
 .cf-hero, .cu-ribbon { box-shadow: inset 0 1px 0 rgb(255 255 255 / .09), inset 0 0 0 1px rgb(255 255 255 / .04), 0 8px 24px rgb(15 23 42 / .16); }
 /* 8. Page entrance: a short fade and lift when a route mounts. */
 @keyframes cf-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.crm-main > .crm-page, .crm-main > div > .crm-page { animation: cf-page-in 220ms cubic-bezier(.22,1,.36,1) both; }
+/* "backwards", not "both": a kept transform would pin fixed children (the + button) to the page instead of the screen. */
+.crm-main > .crm-page, .crm-main > div > .crm-page { animation: cf-page-in 220ms cubic-bezier(.22,1,.36,1) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .crm-main > .crm-page, .crm-main > div > .crm-page, .cf-flash { animation: none !important; }
@@ -2281,3 +2280,81 @@ button.od-firm-name:hover { color: rgb(47 91 234); }
 .sp-close:hover { color: rgb(var(--crm-primary)); background: rgb(var(--crm-primary) / .06); border-color: rgb(var(--crm-primary) / .25); }
 .sp-close:focus-visible { outline: 2px solid rgb(var(--crm-primary)); outline-offset: 2px; }
 @media (max-width: 767px) { .sp-close { margin-left: auto; order: 0; } .sp-added { order: 1; } }
+
+/* Room below the last row so the floating + button never hides its actions. */
+.crm-page:has(> .cf-fab) { padding-bottom: 104px; }
+
+/* --- Service queue: long names wrap inside their own column --- */
+.cf-queue .crm-table--calls { min-width: 960px; }
+.cf-queue .crm-record-ownership { min-width: 210px; }
+.crm-record-ownership strong, .crm-record-title, .crm-record-customer > span, .crm-record-request p, .crm-record-category, .crm-record-notes p { overflow-wrap: anywhere; }
+
+/* --- Insights fold away so the list comes first --- */
+.cf-insights-toggle { display: flex; align-items: center; gap: 4px; width: max-content; min-height: 28px; margin: -16px 0 8px auto; padding: 0 8px; border-radius: 8px; color: rgb(var(--crm-muted)); font-size: 12.5px; font-weight: 600; }
+.cf-insights-toggle:hover { background: rgb(var(--crm-text) / .06); color: rgb(var(--crm-text)); }
+.cf-insights-toggle svg { transition: transform 150ms ease; }
+.cf-insights.is-open > .cf-insights-toggle svg { transform: rotate(180deg); }
+.cf-insights:not(.is-open) > .cf-insights-body { display: none; }
+.cf-insights:not(.is-open) + * { margin-top: 0; }
+@media (max-width: 767px) {
+  .cf-insights-toggle { min-height: 36px; margin-top: -12px; margin-bottom: 4px; }
+  .crm-main .cf-page-header { border-bottom: 0 !important; margin-bottom: 20px !important; }
+  /* Filters: search on its own row, then readable two-up dropdowns (they used to shrink to bare arrows) */
+  .crm-query-controls > div > .relative { flex-basis: 100%; }
+  .crm-query-controls > div > select { flex: 1 1 calc(50% - 5px); min-width: 130px !important; }
+  .dc-search > svg { top: 50%; transform: translateY(-50%); }
+  .od-dates, .od-dates input { min-width: 0; }
+  .od-dates > svg { display: none; }
+}
+
+/* Laptops: tighter columns so the calls table fits beside the sidebar without sideways scrolling */
+@media (min-width: 1360px) and (max-width: 1599px) {
+  .cf-queue .crm-table--calls { min-width: 0; }
+  .cf-queue .crm-table--calls td, .cf-queue .crm-table--calls thead th { padding-inline: 7px !important; }
+  .cf-queue .crm-table--calls .crm-row-actions { flex-wrap: wrap !important; min-width: 0; width: 122px; margin-left: auto; }
+  .cf-queue .crm-table--calls .crm-record-ownership { min-width: 196px; }
+  .cf-queue .crm-table--calls .crm-record-request { min-width: 130px; }
+  .cf-queue .crm-table--calls .crm-record-notes { min-width: 110px; }
+}
+
+/* --- Record details dialog (service calls, workshop tickets) --- */
+.crm-dialog-surface > .rd-body { display: grid; gap: 20px; padding-block: 24px; }
+.rd-lead { display: grid; gap: 10px; }
+.rd-lead h3 { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.rd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgb(var(--crm-border)); border-radius: 8px; background: rgb(var(--crm-canvas) / .5); color: rgb(var(--crm-text)); font-size: 12.5px; font-weight: 600; }
+.rd-chip:not(.rd-chip--neutral)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--rd-tone); }
+.rd-chip--warning { --rd-tone: rgb(217 119 6); }
+.rd-chip--brand { --rd-tone: rgb(var(--crm-primary)); }
+.rd-chip--violet { --rd-tone: rgb(var(--crm-violet)); }
+.rd-chip--success { --rd-tone: rgb(var(--crm-success)); }
+.rd-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; }
+.rd-facts dt, .rd-note h4, .rd-steps span { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: rgb(var(--crm-muted)); }
+.rd-facts dd { margin-top: 2px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.rd-note { padding: 14px 16px; border: 1px solid rgb(var(--crm-border)); border-radius: 10px; background: rgb(var(--crm-canvas) / .5); }
+.rd-note p { margin-top: 4px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.rd-note small { display: block; margin-top: 4px; font-size: 12.5px; color: rgb(var(--crm-muted)); }
+.rd-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; padding-top: 20px; border-top: 1px solid rgb(var(--crm-border)); }
+.rd-steps b { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.rd-steps time { display: block; margin-top: 2px; font-size: 12.5px; color: rgb(var(--crm-muted)); font-variant-numeric: tabular-nums; }
+
+/* --- Workshop work colours: checked violet, warranty blue, repairing green --- */
+.ws-check { --ws-bg: 243 236 255; --ws-line: 211 190 250; --ws-ink: 109 40 200; }
+.ws-warranty { --ws-bg: 225 241 254; --ws-line: 160 208 245; --ws-ink: 3 95 155; }
+.ws-repairing { --ws-bg: 224 245 232; --ws-line: 160 216 182; --ws-ink: 21 105 58; }
+.ws-complete { --ws-bg: var(--crm-primary-soft); --ws-line: var(--crm-primary); --ws-ink: var(--crm-primary); }
+.ws-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid rgb(var(--ws-line)); border-radius: 6px; background: rgb(var(--ws-bg)); color: rgb(var(--ws-ink)); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.rd-chips .ws-tag { padding: 4px 10px; border-radius: 8px; font-size: 12.5px; }
+.ws-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ws-tags:empty { display: none; }
+.ws-key { display: inline-flex; align-items: center; gap: 6px; }
+.ws-key::before { content: ''; width: 10px; height: 10px; border: 1px solid rgb(var(--ws-ink) / .55); border-radius: 3px; background: rgb(var(--ws-line)); }
+.ws-row, .crm-table tbody tr.ws-row, .crm-table tbody tr.ws-row:nth-child(even) { background: rgb(var(--ws-bg) / .6); box-shadow: inset 4px 0 0 rgb(var(--ws-ink) / .7); }
+.ws-row:hover, .crm-table tbody tr.ws-row:hover { background: rgb(var(--ws-bg)); }
+.rd-note[class*='ws-'] { border-color: rgb(var(--ws-line)); background: rgb(var(--ws-bg) / .7); }
+.rd-note[class*='ws-'] h4 { font-weight: 650; color: rgb(var(--ws-ink)); }
+.ws-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.ws-choice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid rgb(var(--crm-border)); border-radius: 10px; background: white; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ws-choice input { accent-color: rgb(var(--ws-ink)); }
+.ws-choice:hover { border-color: rgb(var(--ws-line)); }
+.ws-choice:has(input:checked) { border-color: rgb(var(--ws-ink)); background: rgb(var(--ws-bg)); color: rgb(var(--ws-ink)); }

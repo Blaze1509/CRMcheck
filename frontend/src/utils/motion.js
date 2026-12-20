@@ -1,7 +1,5 @@
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
 
 // Shared motion language: one set of timings and easings for the whole app.
 export const MOTION = {
@@ -127,17 +125,16 @@ export function revealOnScroll(root, selector) {
   const targets = all(root, selector).filter(el => el.getBoundingClientRect().top > window.innerHeight * 0.92);
   if (!targets.length) return;
   gsap.set(targets, { autoAlpha: 0, y: 20 });
-  ScrollTrigger.batch(targets, {
-    start: 'top 92%',
-    once: true,
-    onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.55, ease: MOTION.ease, stagger: 0.06, overwrite: true, clearProps: 'transform,opacity,visibility' }),
-  });
-  ScrollTrigger.refresh();
-  // Async content (charts, lists) changes the page height after mount: re-measure so nothing stays hidden.
-  let frame = 0;
-  const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => ScrollTrigger.refresh()); });
-  observer.observe(document.body);
-  return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  // IntersectionObserver, not ScrollTrigger: its refresh() on every height change cancelled the smooth scroll
+  // that takes the user from an insight tile to the filtered list.
+  const observer = new IntersectionObserver(entries => {
+    const batch = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+    if (!batch.length) return;
+    batch.forEach(el => observer.unobserve(el));
+    gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.55, ease: MOTION.ease, stagger: 0.06, overwrite: true, clearProps: 'transform,opacity,visibility' });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  targets.forEach(el => observer.observe(el));
+  return () => observer.disconnect();
 }
 
-export { gsap, ScrollTrigger };
+export { gsap };

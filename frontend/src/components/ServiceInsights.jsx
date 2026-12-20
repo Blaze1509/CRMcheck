@@ -128,7 +128,7 @@ function ActivityChart({ calls }) {
 // Workflow stages in order, one cobalt ramp from dark (needs action) to light (done).
 const STAGES = [
   { key: 'unassigned', label: 'Unassigned', fill: '#1E3A9E', ink: 'white', action: { tab: 'PENDING' } },
-  { key: 'engineer', label: 'With engineer', fill: '#2F5BEA', ink: 'white', action: { tab: 'ASSIGNED_AND_PENDING' } },
+  { key: 'engineer', label: 'With engineer', fill: '#2F5BEA', ink: 'white', action: { tab: 'ASSIGNED_AND_PENDING', status: 'ASSIGNED' } },
   { key: 'visited', label: 'Visited', fill: '#6684EA', ink: 'white', action: { status: 'VISITED' } },
   { key: 'completed', label: 'Completed', fill: '#9AAEF0', ink: 'rgb(15 23 42)', action: { tab: 'COMPLETED' } },
 ];
@@ -241,7 +241,7 @@ export function ServicePriorities({ insights, onFilter, canSeeChallans, canAssig
     { label: 'Visited, not closed', value: insights.visited.length, unit: 'calls', tone: 'violet', cta: 'Complete', action: { status: 'VISITED' } },
     { label: 'Logged today', value: insights.todayCalls.length, unit: 'new', tone: 'brand', cta: 'View', action: { date: { type: 'createdAt', start: todayIso, end: todayIso } } },
     { label: 'Completed today', value: insights.completedToday.length, unit: 'closed', tone: 'teal', cta: 'View log', action: { tab: 'COMPLETED', date: { type: 'completedAt', start: todayIso, end: todayIso } } },
-    canSeeChallans && { label: 'Challans pending', value: insights.dcPending.length, unit: 'open', tone: 'blue', cta: 'Open challans', to: '/dc' },
+    canSeeChallans && { label: 'Challans pending', value: insights.dcPending.length, unit: 'open', tone: 'blue', cta: 'Open challans', to: '/dc', state: { filter: 'PENDING' } },
   ].filter(Boolean);
   const actionable = tiles.filter(t => t.value > 0 && ['warning', 'danger', 'violet', 'blue'].includes(t.tone)).length;
   return <section className="cf-section" aria-label="Today's priorities">
@@ -250,14 +250,14 @@ export function ServicePriorities({ insights, onFilter, canSeeChallans, canAssig
       {tiles.map(t => <div key={t.label} className={`cf-card cf-priority cf-tone-${t.tone} ${t.value > 0 ? 'has-items' : 'is-zero'}`}>
         <div className="cf-priority-top"><span>{t.label}</span><span className={`cf-dot cf-tone-${t.tone}`} /></div>
         <div className={`cf-priority-value cf-text-${t.tone}`}><b>{fmt(t.value)}</b><small>{t.unit}</small></div>
-        {t.to ? <Link to={t.to} className="cf-priority-cta">{t.cta}<span aria-hidden="true">→</span></Link> : <button type="button" className="cf-priority-cta" onClick={() => onFilter(t.action)}>{t.cta}<span aria-hidden="true">→</span></button>}
+        {t.to ? <Link to={t.to} state={t.state} className="cf-priority-cta">{t.cta}<span aria-hidden="true">→</span></Link> : <button type="button" className="cf-priority-cta" onClick={() => onFilter(t.action)}>{t.cta}<span aria-hidden="true">→</span></button>}
       </div>)}
     </div>
   </section>;
 }
 
 /** Charts and breakdowns. */
-export function ServiceAnalytics({ insights, calls, onFilter, updatedAt }) {
+export function ServiceAnalytics({ insights, queueInsights = insights, calls, onFilter, updatedAt }) {
   const timeline = [
     { icon: 'inbox', tone: 'brand', title: 'Calls received', detail: 'New service calls, last 7 days', value: insights.receivedWeek.length },
     { icon: 'check', tone: 'teal', title: 'Calls completed', detail: 'Closed by engineers, last 7 days', value: insights.completedWeek.length },
@@ -269,7 +269,7 @@ export function ServiceAnalytics({ insights, calls, onFilter, updatedAt }) {
     <section className="cf-section" aria-label="Service intelligence">
       <div className="cf-section-head"><h2>Service <em>intelligence</em></h2><span className="cf-badge">{plural(insights.open.length, 'open call')}</span>{updatedAt && <span className="cf-updated"><i aria-hidden="true" />Live · updated {updatedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>}</div>
       <div className="cf-grid-2">
-        <Distribution insights={insights} onFilter={onFilter} />
+        <Distribution insights={queueInsights} onFilter={onFilter} />
         <ActivityChart calls={calls} />
       </div>
       <div className="cf-grid-2">

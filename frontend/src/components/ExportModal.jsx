@@ -25,7 +25,8 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
 
   if (!isOpen || (isCustomRole(role) && !canExport)) return null;
 
-  const handleContinue = () => {
+  const handleContinue = (e) => {
+    e.preventDefault();
     if (!exportType) {
       setError('Please select an export option');
       return;
@@ -34,7 +35,8 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
     setStep(2);
   };
 
-  const handleExport = () => {
+  const handleExport = (e) => {
+    e.preventDefault();
     if (!password.trim()) {
       setError('Please enter your secret password');
       return;
@@ -44,7 +46,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div ref={modalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md border border-stroke shadow-xl">
+      <form ref={modalRef} onSubmit={step === 1 ? handleContinue : handleExport} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md border border-stroke shadow-xl">
         {step === 1 ? (
           <>
             <DialogHeader className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
@@ -54,7 +56,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
                 </span>
                 <h2 className="text-base font-bold text-charcoal">{title}</h2>
               </div>
-              <button aria-label="Close dialog"
+              <button type="button" aria-label="Close dialog"
                 onClick={onClose}
                 className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors"
               >
@@ -120,13 +122,14 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
 
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={onClose}
                 className="flex-1 py-2 px-3 bg-canvas-alt hover:bg-stroke text-charcoal rounded-lg font-semibold text-xs transition-colors"
               >
                 Cancel
               </button>
               <button
-                onClick={handleContinue}
+                type="submit"
                 className="flex-1 py-2 px-3 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors"
               >
                 Next Step →
@@ -142,7 +145,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
                 </span>
                 <h2 className="text-base font-bold text-charcoal">Security Verification</h2>
               </div>
-              <button aria-label="Close dialog"
+              <button type="button" aria-label="Close dialog"
                 onClick={onClose}
                 className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors"
               >
@@ -167,7 +170,6 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
                   setPassword(e.target.value);
                   setError('');
                 }}
-                onKeyDown={(e) => e.key === 'Enter' && handleExport()}
                 placeholder="••••••••"
                 className="w-full px-3 py-2 border border-stroke rounded-lg text-sm bg-white focus:ring-2 focus:ring-brand/20 focus:border-brand text-charcoal transition-all"
                 autoFocus
@@ -182,13 +184,14 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
 
             <div className="flex gap-2">
               <button
-                onClick={() => setStep(1)}
+                type="button"
+                onClick={() => { setError(''); setStep(1); }}
                 className="flex-1 py-2 px-3 bg-canvas-alt hover:bg-brand-dark hover:text-white text-charcoal rounded-lg font-semibold text-xs transition-colors"
               >
                 ← Back
               </button>
               <button
-                onClick={handleExport}
+                type="submit"
                 className="flex-1 py-2 px-3 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors"
               >
                 Download Excel
@@ -196,7 +199,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
             </div>
           </>
         )}
-      </div>
+      </form>
     </Dialog>
   );
 };

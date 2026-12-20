@@ -31,6 +31,8 @@ export default function Dialog({ children, onClose, className = '', ...props }) 
       const top = dialogs.reduce((front, dialog) => !front || Number(dialog.dataset.dialogDepth) >= Number(front.dataset.dialogDepth) ? dialog : front, null);
       if (top !== root) return;
       if (event.key === 'Escape' && closeRef.current) { event.preventDefault(); event.stopPropagation(); closeRef.current(); }
+      // A held Enter must not run through the next step's button as well.
+      if (event.key === 'Enter' && event.repeat && event.target.closest?.('button')) event.preventDefault();
       if (event.key === 'Tab') {
         const elements = focusable(), first = elements[0], last = elements.at(-1);
         if (!first) { event.preventDefault(); root.focus(); }

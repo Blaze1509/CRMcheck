@@ -1,60 +1,14 @@
 import Dialog, { DialogHeader } from './Dialog';
-import React, { useState } from 'react';
+import React from 'react';
 import toast from 'react-hot-toast';
-import useAuthStore from '../store/authStore';
+import useShareLink from '../hooks/useShareLink';
 
 const SalesShareModal = ({ isOpen, onClose }) => {
-  const [shareUrl, setShareUrl] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [linkGenerated, setLinkGenerated] = useState(false);
-  const { token } = useAuthStore();
-
-  const generateShareLink = async () => {
-    setIsGenerating(true);
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share/create-sales-link`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        setShareUrl(data.shareUrl);
-        setLinkGenerated(true);
-        toast.success('Share link generated successfully!');
-      } else {
-        toast.error(data.error || 'Failed to generate share link');
-      }
-    } catch (error) {
-      console.error('Generate share link error:', error);
-      toast.error('Failed to generate share link');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const copyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast.success('Link copied to clipboard!');
-    } catch (error) {
-      const textArea = document.createElement('textarea');
-      textArea.value = shareUrl;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      toast.success('Link copied to clipboard!');
-    }
-  };
+  const { shareUrl, isGenerating, generate: generateShareLink, copy: copyToClipboard, reset } = useShareLink('/share/create-sales-link');
 
   const shareViaWhatsApp = () => {
     const message = encodeURIComponent(
-      `Deep Infotech - Sales Entry Form\n\nPlease fill out our partner sales form:\n${shareUrl}\n\nSecure link - expires in 1 hour.`
+      `Deep Infotech - Sales Entry Form\n\nPlease fill out our partner sales form:\n${shareUrl}\n\nSecure link - expires in 24 hours.`
     );
     const whatsappUrl = `https://wa.me/?text=${message}`;
     window.open(whatsappUrl, '_blank');
@@ -100,34 +54,29 @@ const SalesShareModal = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleClose = () => {
-    setShareUrl('');
-    setLinkGenerated(false);
-    onClose();
-  };
-
   if (!isOpen) return null;
 
   return (
-    <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+    <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
       <div className="crm-dialog-surface crm-panel bg-white rounded-lg shadow-xl border border-stroke w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="p-5 sm:p-6">
-          <div className="flex justify-between items-center mb-5 pb-3 border-b border-stroke">
+        <DialogHeader>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand"></span>
               <h2 className="text-base font-bold text-charcoal">Share Sales Form</h2>
             </div>
             <button
-              onClick={handleClose}
+              type="button"
+              aria-label="Close dialog"
+              onClick={onClose}
               className="w-7 h-7 rounded-lg bg-canvas-alt hover:bg-brand-light hover:text-brand text-charcoal-muted flex items-center justify-center transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-          </div>
-
-          {!linkGenerated ? (
+        </DialogHeader>
+        <div className="py-6">
+          {!shareUrl ? (
             <div className="text-center">
               <div className="mb-5">
                 <div className="w-11 h-11 bg-brand-light text-brand rounded-lg flex items-center justify-center mx-auto mb-2.5">
@@ -144,13 +93,15 @@ const SalesShareModal = ({ isOpen, onClose }) => {
               <div className="bg-canvas border border-stroke rounded-lg p-3.5 mb-5 text-left">
                 <h4 className="font-bold text-charcoal mb-1 text-xs uppercase tracking-wider">Security Notice:</h4>
                 <ul className="text-xs text-charcoal-muted space-y-1">
-                  <li>• Valid for 1 hour from generation</li>
+                  <li>• Valid for 24 hours from generation</li>
                   <li>• Single-use only (invalidated on submit)</li>
                   <li>• No login credentials needed by client</li>
                 </ul>
               </div>
 
               <button
+                key="generate"
+                autoFocus
                 onClick={generateShareLink}
                 disabled={isGenerating}
                 className="w-full py-2.5 px-4 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
@@ -186,6 +137,7 @@ const SalesShareModal = ({ isOpen, onClose }) => {
                     type="text"
                     value={shareUrl}
                     readOnly
+                    onFocus={(e) => e.target.select()}
                     className="flex-1 px-3 py-2 bg-canvas border border-stroke rounded-lg text-xs font-mono text-charcoal select-all"
                   />
                   <button
@@ -234,16 +186,15 @@ const SalesShareModal = ({ isOpen, onClose }) => {
 
               <div className="flex gap-2.5">
                 <button
-                  onClick={() => {
-                    setLinkGenerated(false);
-                    setShareUrl('');
-                  }}
+                  onClick={reset}
                   className="flex-1 py-2 px-3 bg-canvas-alt text-charcoal rounded-lg hover:bg-stroke text-xs font-semibold transition-colors"
                 >
                   Generate New
                 </button>
                 <button
-                  onClick={handleClose}
+                  key="close"
+                  autoFocus
+                  onClick={onClose}
                   className="flex-1 py-2 px-3 bg-charcoal text-white rounded-lg hover:bg-charcoal-dark text-xs font-semibold transition-colors shadow-xs"
                 >
                   Close
@@ -251,7 +202,7 @@ const SalesShareModal = ({ isOpen, onClose }) => {
               </div>
             </div>
           )}
-        </DialogHeader>
+        </div>
       </div>
     </Dialog>
   );

@@ -1,4 +1,6 @@
 import { QueryToolbar } from '../components/RecordWorkspace';
+import InsightsPanel from '../components/InsightsPanel';
+import { useLocation } from 'react-router-dom';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import DCInsights from '../components/DCInsights';
@@ -10,12 +12,12 @@ import useAuthStore from '../store/authStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import { useScrollReveal } from '../hooks/useMotion';
-import toast from 'react-hot-toast';
 
 const shortDate = value => (value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
 
 const DCPage = () => {
-  const [filter, setFilter] = useState('ALL');
+  const { state: linkState } = useLocation();
+  const [filter, setFilter] = useState(linkState?.filter || 'ALL'); // the dashboard's "Challans pending" tile opens the pending tab
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDC, setSelectedDC] = useState(null);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(null);
@@ -78,10 +80,8 @@ const DCPage = () => {
     try {
       await completeDC(callId);
       setShowCompleteConfirm(null);
-      toast.success('DC marked as completed');
     } catch (error) {
       console.error('Error completing DC:', error);
-      toast.error('Failed to update DC status');
     } finally {
       setIsCompleting(false);
     }
@@ -105,15 +105,15 @@ const DCPage = () => {
       </PageHeader>
 
       {/* Insights: backlog age, who holds papers, status split, closures this week */}
-      <div ref={statsRef}>
+      <InsightsPanel><div ref={statsRef}>
         <DCInsights counts={counts}
           onReviewOldest={() => { setFilter('PENDING'); queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
-      </div>
+      </div></InsightsPanel>
 
       {/* Challan register */}
       <section className="crm-record-workspace cf-queue dc-register" ref={queueRef}>
 <QueryToolbar title="Challan register" total={total} loaded={dcCalls.length} tabs={
-          <div className="cf-status-tabs" role="group" aria-label="Filter by DC status">
+          <div className="cf-status-tabs" role="group" aria-label="Filter by challan status">
             {[['ALL', 'All challans'], ['PENDING', 'Pending papers'], ['COMPLETED', 'Completed']].map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<b>{counts[id] ?? 0}</b></button>
             ))}
@@ -132,7 +132,7 @@ const DCPage = () => {
       ) : filteredCalls.length === 0 ? (
         <div className="dc-empty-state">
           <strong>{searchQuery ? 'No challans match your search' : filter === 'PENDING' ? 'No pending paperwork' : filter === 'COMPLETED' ? 'No completed challans yet' : 'No challans yet'}</strong>
-          <span>{searchQuery ? 'Try a different name, phone or email.' : 'Challans appear here when a completed call needs a DC.'}</span>
+          <span>{searchQuery ? 'Try a different name, phone or email.' : 'Challans appear here when a completed call needs one.'}</span>
         </div>
       ) : (
         <>
@@ -164,7 +164,7 @@ const DCPage = () => {
                     {call.dcRemark && <small title={call.dcRemark}>{call.dcRemark}</small>}
                   </div>
                   <div className="dc-row-actions">
-                    {pending && <button type="button" className="dc-complete" onClick={() => setShowCompleteConfirm(call.id)}>Complete DC</button>}
+                    {pending && <button type="button" className="dc-complete" onClick={() => setShowCompleteConfirm(call.id)}>Complete challan</button>}
                     <button type="button" className="dc-view" onClick={() => setSelectedDC(call)} aria-label={`View challan for ${call.customerName}`}>
                       <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -215,7 +215,7 @@ const DCPage = () => {
         <Dialog onClose={() => setSelectedDC(null)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={() => setSelectedDC(null)}>
           <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl border border-stroke" onClick={(e) => e.stopPropagation()}>
             <DialogHeader className="flex justify-between items-center pb-3 mb-5 border-b border-stroke">
-              <h2 className="text-base font-bold text-charcoal">DC Document Details</h2>
+              <h2 className="text-base font-bold text-charcoal">Delivery Challan Details</h2>
               <button aria-label="Close dialog" onClick={() => setSelectedDC(null)} className="text-charcoal-muted hover:text-charcoal p-1 rounded-md">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -247,7 +247,7 @@ const DCPage = () => {
               </div>
               
               <div className="bg-canvas p-3.5 rounded-lg border border-stroke">
-                <label className="block font-medium text-charcoal-muted mb-1">DC Status</label>
+                <label className="block font-medium text-charcoal-muted mb-1">Challan Status</label>
                 <span className={`inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-md ${getDCStatusBadge(selectedDC.dcStatus)}`}>
                   {selectedDC.dcStatus === 'PENDING' ? 'Pending' : 'Completed'}
                 </span>
@@ -265,7 +265,7 @@ const DCPage = () => {
 
               {selectedDC.dcRemark && (
                 <div className="bg-brand-light p-3.5 rounded-lg border border-brand/20 sm:col-span-2">
-                  <label className="block font-medium text-brand mb-1">DC Remark</label>
+                  <label className="block font-medium text-brand mb-1">Challan Remark</label>
                   <div className="text-charcoal font-medium">{selectedDC.dcRemark}</div>
                 </div>
               )}

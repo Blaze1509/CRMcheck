@@ -1,5 +1,6 @@
 import EngineerCharts, { EngineerKpis, CleanupChart } from '../components/EngineerCharts';
 import { formatHours } from '../utils/formatHours';
+import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
@@ -144,8 +145,10 @@ const EngineerAnalytics = () => {
       </PageHeader>
 
       {/* Summary Cards */}
-      {analytics.length > 0 && <EngineerKpis engineers={analytics} />}
-      {!loading && <EngineerCharts engineers={analytics} periodLabel={periodLabel} />}
+      <InsightsPanel>
+        {analytics.length > 0 && <EngineerKpis engineers={analytics} />}
+        {!loading && <EngineerCharts engineers={analytics} periodLabel={periodLabel} />}
+      </InsightsPanel>
 
       {loading ? (
         <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-12 text-center text-charcoal-muted">

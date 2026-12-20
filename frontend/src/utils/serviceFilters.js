@@ -27,10 +27,9 @@ export function serviceMatchesPage(service, { searchQuery, statusFilter, categor
   return true;
 }
 
-// The page's date range as instants: start parsed as given, end extended to 23:59:59.999 local time.
+// The page's date range as instants: both days in local time (a bare "YYYY-MM-DD" would parse as UTC,
+// which in India drops everything logged before 05:30 on the first day).
 export function dateRangeInstants({ type, start, end }) {
   if (!type || !start || !end) return null;
-  const to = new Date(end);
-  to.setHours(23, 59, 59, 999);
-  return { from: new Date(start), to };
+  return { from: new Date(`${start}T00:00:00`), to: new Date(`${end}T23:59:59.999`) };
 }

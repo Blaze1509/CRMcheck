@@ -38,7 +38,7 @@ const useDCStore = create((set, get) => ({
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;
-      toast.error('Failed to fetch DC calls');
+      toast.error('Failed to load delivery challans');
       set({ loading: false, loadingMore: false, failed: true });
     }
   },
@@ -77,7 +77,7 @@ const useDCStore = create((set, get) => ({
       set({ dcCalls: response.data, loading: false });
     } catch (error) {
       console.error('Failed to fetch DC calls:', error);
-      toast.error('Failed to fetch DC calls');
+      toast.error('Failed to load delivery challans');
       set({ loading: false });
     }
   },
@@ -93,11 +93,11 @@ const useDCStore = create((set, get) => ({
         ),
       }));
       
-      toast.success('DC marked as completed');
+      toast.success('Delivery challan marked as completed');
       return response.data;
     } catch (error) {
       console.error('Failed to complete DC:', error);
-      toast.error(error.response?.data?.error || 'Failed to complete DC');
+      toast.error(error.response?.data?.error || 'Failed to complete delivery challan');
       throw error;
     }
   },

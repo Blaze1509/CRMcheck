@@ -1,4 +1,6 @@
 import Dialog, { DialogHeader } from './Dialog';
+import { challanState } from '../utils/challan';
+import { CallDetails } from './RecordDetails';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
@@ -132,7 +134,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
           return;
         }
         // Complete with DC selection
-        await completeCall(callId, remark[callId] || '', dcRequired[callId] === true, dcRemark[callId] || '');
+        await completeCall(callId, remark[callId] || '', dcRequired[callId] !== false, dcRemark[callId] || '');
       } else {
         await visitCall(callId, visitedRemark[callId] || '');
       }
@@ -194,18 +196,6 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
     setShowEdit(prev => ({ ...prev, [call.id]: true }));
   };
 
-  const getDCText = (call) => {
-    if (!call.dcRequired) return '[NO DC]';
-    if (call.dcStatus === 'COMPLETED') return '[DC✓]';
-    return '[DC⏳]';
-  };
-
-  const getDCColor = (call) => {
-    if (!call.dcRequired) return 'text-gray-500';
-    if (call.dcStatus === 'COMPLETED') return 'text-green-600';
-    return 'text-orange-600';
-  };
-
   const getStatusColor = (status) => {
     switch (status) {
       case 'PENDING': return 'bg-yellow-100 text-yellow-800';
@@ -213,25 +203,6 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       case 'COMPLETED': return 'bg-green-100 text-green-800';
       default: return 'bg-gray-100 text-gray-800';
     }
-  };
-
-  const getStatusTags = (call) => {
-    const tags = [];
-    
-    if (call.status === 'PENDING') {
-      tags.push({ label: 'PENDING', color: 'bg-yellow-100 text-yellow-800' });
-    } else if (call.status === 'ASSIGNED') {
-      tags.push({ label: 'PENDING', color: 'bg-yellow-100 text-yellow-800' });
-      tags.push({ label: 'ASSIGNED', color: 'bg-blue-100 text-blue-800' });
-    } else if (call.status === 'VISITED') {
-      tags.push({ label: 'PENDING', color: 'bg-yellow-100 text-yellow-800' });
-      tags.push({ label: 'ASSIGNED', color: 'bg-blue-100 text-blue-800' });
-      tags.push({ label: 'VISITED', color: 'bg-purple-100 text-purple-800' });
-    } else if (call.status === 'COMPLETED') {
-      tags.push({ label: 'COMPLETED', color: 'bg-green-100 text-green-800' });
-    }
-    
-    return tags;
   };
 
   return (
@@ -284,7 +255,12 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                             <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-purple-100 text-purple-800 truncate">Visited</span>
                           </>
                         ) : call.status === 'COMPLETED' ? (
-                          <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-green-100 text-green-800 truncate">Completed</span>
+                          <>
+                            <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-green-100 text-green-800 truncate">Completed</span>
+                            {challanState(call) && (
+                              <span className={`inline-flex px-1 py-1 text-xs font-bold rounded whitespace-nowrap ${challanState(call).done ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{challanState(call).label}</span>
+                            )}
+                          </>
                         ) : (
                           <span className="inline-flex px-1 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800 truncate">Pending</span>
                         )}
@@ -658,8 +634,8 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         return (
           <Dialog key={`dc-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
-              <h2 className="text-base font-bold text-charcoal mb-2">DC Selection</h2>
-              <p className="text-xs text-charcoal-muted mb-4">Do you need Delivery Charges for this call?</p>
+              <h2 className="text-base font-bold text-charcoal mb-2">Delivery Challan Required?</h2>
+              <p className="text-xs text-charcoal-muted mb-4">Select whether a delivery challan is needed for this call</p>
               
               <div className="mb-4">
                 <div className="flex gap-4 mb-4">
@@ -668,11 +644,11 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                       type="radio"
                       name={`dcSelection-${callId}`}
                       value="dc"
-                      checked={dcRequired[callId] === true || dcRequired[callId] === undefined}
+                      checked={dcRequired[callId] !== false}
                       onChange={() => setDcRequired(prev => ({ ...prev, [callId]: true }))}
                       className="mr-2 accent-brand"
                     />
-                    DC (Delivery Charges)
+                    Delivery challan
                   </label>
                   <label className="flex items-center cursor-pointer text-xs sm:text-sm font-semibold text-charcoal">
                     <input
@@ -683,20 +659,20 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                       onChange={() => setDcRequired(prev => ({ ...prev, [callId]: false }))}
                       className="mr-2 accent-brand"
                     />
-                    NO DC
+                    No delivery challan
                   </label>
                 </div>
               </div>
               
-              {dcRequired[callId] && (
+              {dcRequired[callId] !== false && (
                 <div className="mb-4">
-                  <label className="block text-xs font-medium text-charcoal mb-1">DC Remark (optional)</label>
-                  <textarea aria-label="Add items or notes for delivery charges..."
+                  <label className="block text-xs font-medium text-charcoal mb-1">Delivery challan remark (optional)</label>
+                  <textarea aria-label="Delivery challan remark"
                     value={dcRemark[callId] || ''}
                     onChange={(e) => setDcRemark(prev => ({ ...prev, [callId]: e.target.value }))}
                     className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand"
                     rows="3"
-                    placeholder="Add items or notes for delivery charges..."
+                    placeholder="Add items or notes for the delivery challan..."
                   />
                 </div>
               )}
@@ -728,152 +704,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       })}
 
       {/* Call Detail Modal */}
-      {selectedCall && (
-        <Dialog onClose={() => setSelectedCall(null)} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div ref={detailModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-900">Call Details</h2>
-              <button aria-label="Close dialog"
-                onClick={() => setSelectedCall(null)}
-                className="text-gray-400 hover:text-gray-600 text-2xl font-bold"
-              >
-                ×
-              </button>
-            </DialogHeader>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Customer Name</label>
-                  <div className="mt-1 p-2 bg-gray-50 rounded border">{selectedCall.customerName}</div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Phone</label>
-                  <div className="mt-1 p-2 bg-blue-50 rounded border">{selectedCall.phone}</div>
-                </div>
-                
-                {selectedCall.email && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Email</label>
-                    <div className="mt-1 p-2 bg-green-50 rounded border break-all">{selectedCall.email}</div>
-                  </div>
-                )}
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Category</label>
-                  <div className="mt-1 p-2 bg-indigo-50 rounded border">{selectedCall.category}</div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Status</label>
-                  <div className="mt-1">
-                    <div className="flex items-center gap-2">
-                      {getStatusTags(selectedCall).map((tag, index) => (
-                        <span key={index} className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${tag.color}`}>
-                          {tag.label}
-                        </span>
-                      ))}
-                      {selectedCall.status === 'COMPLETED' && (
-                        <span className={`text-sm font-medium ${getDCColor(selectedCall)}`}>
-                          {getDCText(selectedCall)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="space-y-3">
-                {selectedCall.address && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Address</label>
-                    <div className="mt-1 p-2 bg-gray-50 rounded border">{selectedCall.address}</div>
-                  </div>
-                )}
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Created By</label>
-                  <div className="mt-1 p-2 bg-gray-100 rounded border">{selectedCall.createdBy}</div>
-                </div>
-                
-                {selectedCall.assignedTo && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Assigned To</label>
-                    <div className="mt-1 p-2 bg-green-100 rounded border">{selectedCall.assignedTo}</div>
-                  </div>
-                )}
-                
-                {selectedCall.completedBy && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Completed By</label>
-                    <div className="mt-1 p-2 bg-blue-100 rounded border">{selectedCall.completedBy}</div>
-                  </div>
-                )}
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Created At</label>
-                  <div className="mt-1 p-2 bg-gray-100 rounded border">
-                    {new Date(selectedCall.createdAt).toLocaleDateString()} {new Date(selectedCall.createdAt).toLocaleTimeString()}
-                  </div>
-                </div>
-                
-                {selectedCall.assignedAt && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Assigned At</label>
-                    <div className="mt-1 p-2 bg-green-100 rounded border">
-                      {new Date(selectedCall.assignedAt).toLocaleDateString()} {new Date(selectedCall.assignedAt).toLocaleTimeString()}
-                    </div>
-                  </div>
-                )}
-                
-                {selectedCall.completedAt && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Completed At</label>
-                    <div className="mt-1 p-2 bg-blue-100 rounded border">
-                      {new Date(selectedCall.completedAt).toLocaleDateString()} {new Date(selectedCall.completedAt).toLocaleTimeString()}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-            
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700">Problem Description</label>
-              <div className="mt-1 p-3 bg-yellow-50 rounded border border-yellow-200">{selectedCall.problem}</div>
-            </div>
-            
-            {(selectedCall.remark || selectedCall.visitedRemark) && (
-              <div className="mt-4 space-y-3">
-                {selectedCall.engineerRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Engineer Instructions</label>
-                    <div className="mt-1 p-2 bg-blue-50 rounded border">{selectedCall.engineerRemark}</div>
-                  </div>
-                )}
-                {selectedCall.visitedRemark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Visit History</label>
-                    <div className="mt-1 p-3 bg-purple-50 rounded border border-purple-200 max-h-32 overflow-y-auto">
-                      {selectedCall.visitedRemark.split('\n').map((visit, index) => (
-                        <div key={index} className="text-sm text-purple-800 mb-1 last:mb-0">
-                          {visit}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {selectedCall.remark && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Completion Remark</label>
-                    <div className="mt-1 p-2 bg-green-50 rounded border">{selectedCall.remark}</div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </Dialog>
-      )}
+      {selectedCall && <CallDetails call={selectedCall} surfaceRef={detailModalRef} onClose={() => setSelectedCall(null)} />}
     </div>
   );
 };

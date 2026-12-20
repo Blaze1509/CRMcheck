@@ -116,14 +116,18 @@ const SalesDashboard = () => {
     setDateRange({ startDate: '', endDate: '' });
   };
 
-  // The detail panel follows the selected firm; the first firm is shown until another is picked.
-  const activeEntry = entries.find(e => e.id === activeId) || entries[0] || null;
+  // Only show a profile after the user selects a firm.
+  const activeEntry = entries.find(e => e.id === activeId) || null;
   useListMotion(listRef, '> li', entries.length);
   useSwapMotion(detailRef, activeEntry?.id);
   const openFirm = (entry) => {
     setActiveId(entry.id);
     setMobileDetail(true);
     if (window.matchMedia('(max-width: 1099px)').matches) pageRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const closeFirm = () => {
+    setActiveId(null);
+    setMobileDetail(false);
   };
   const loadMoreButton = entries.length < total && (
     <li className="sa-firms-more">
@@ -365,7 +369,7 @@ const SalesDashboard = () => {
         <div className="sa-detail-wrap" ref={detailRef}>
           {activeEntry ? (
             <SalesFirmDetail key={activeEntry.id} entry={activeEntry} canEdit={canEdit}
-              onBack={() => setMobileDetail(false)} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} onShare={() => setShowShareModal(true)} />
+              onBack={closeFirm} onClose={closeFirm} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} onShare={() => setShowShareModal(true)} />
           ) : !loading && (
             <div className="sa-empty-state sa-empty-state--panel"><SalesIcon name="building" size={22} /><p><b>Pick a firm</b>Its contacts and activity history show here.</p></div>
           )}

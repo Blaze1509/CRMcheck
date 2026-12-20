@@ -26,7 +26,7 @@ function Person({ role, name, number }) {
 }
 
 /** Right-hand firm profile: header and actions, numbers, relationship strip, details, and history with a map. */
-export default function SalesFirmDetail({ entry, canEdit, onBack, onEdit, onLogCall, onLogVisit, onShare }) {
+export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdit, onLogCall, onLogVisit, onShare }) {
   const getEntryDetails = useSalesStore(state => state.getEntryDetails);
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -85,6 +85,7 @@ export default function SalesFirmDetail({ entry, canEdit, onBack, onEdit, onLogC
             <dt>Added by</dt>
             <dd><b>{entry.createdBy}</b>{day(entry.createdAt)}</dd>
           </dl>
+          <button type="button" className="sp-close" onClick={onClose} aria-label="Close firm profile" title="Close firm profile"><SalesIcon name="close" size={17} /></button>
         </div>
         <div className="sp-actions">
           <button type="button" className="cf-btn cf-btn--primary" onClick={() => onLogVisit(entry)}><SalesIcon name="pin" />Log visit</button>

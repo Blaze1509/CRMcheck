@@ -108,12 +108,12 @@ const OrdersPage = () => {
   const [isCancelling, setIsCancelling] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [registerView, setRegisterView] = useState('board');
   const [createdByFilter, setCreatedByFilter] = useState('ALL');
   const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
   const [summary, setSummary] = useState(null);
-  const [activeStage, setActiveStage] = useState(null);
 
   const { orders, total, scopeTotal, stats, creators, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder, fetchDispatchSummary } = useOrderStore();
   const { user, fetchUsers } = useAuthStore();
@@ -356,34 +356,28 @@ const OrdersPage = () => {
         </div>
         {pipelineTotal > 0 && (
           <div className="od-pipeline">
-            <div className={`od-pipeline-bar ${activeStage ? 'has-focus' : ''}`} role="group" aria-label={PIPELINE.map(s => `${s.label} ${stats[s.key] || 0}`).join(', ')}>
-              {PIPELINE.filter(s => (stats[s.key] || 0) > 0).map(stage => {
+            <div className="od-pipeline-heading"><div><span className="od-pipeline-eyebrow">ORDER OVERVIEW</span><h3>Order pipeline</h3></div><span>Select a stage to filter orders</span></div>
+            <div className="od-stage-grid" role="group" aria-label="Filter orders by pipeline stage">
+              {PIPELINE.map((stage, index) => {
                 const value = stats[stage.key] || 0;
                 const share = Math.round((value / pipelineTotal) * 100);
-                return (
-                  <button key={stage.key} type="button" className={`od-pipeline-part ${activeStage === stage.key ? 'is-active' : ''}`}
-                    style={{ flexGrow: value, '--fill': stage.fill, '--ink': stage.ink }}
-                    title={`${stage.label}: ${num(value)} (${share}%)`} aria-label={`${stage.label}: ${value} orders, ${share}%. Show these orders`}
-                    onMouseEnter={() => setActiveStage(stage.key)} onMouseLeave={() => setActiveStage(null)}
-                    onFocus={() => setActiveStage(stage.key)} onBlur={() => setActiveStage(null)}
-                    onClick={() => setStatusFilter(stage.status)}>{share >= 8 ? `${share}%` : ''}</button>
-                );
+                return <button key={stage.key} type="button" className={`od-stage od-stage--${stage.key}`} aria-pressed={statusFilter === stage.status} onClick={() => setStatusFilter(stage.status)}>
+                  <span className="od-stage-top"><span className="od-stage-index">{String(index + 1).padStart(2, '0')} / STAGE</span><span className="od-stage-arrow" aria-hidden="true">↗</span></span>
+                  <span className="od-stage-body"><span className="od-stage-info"><span className="od-stage-label">{stage.label}</span><strong>{num(value)}</strong><span className="od-stage-caption">{value === 1 ? 'order' : 'orders'}</span></span>
+                    <span className="od-stage-orbit" style={{ '--share': `${share}%` }} aria-hidden="true"><span>{share}<small>%</small></span></span>
+                  </span>
+                  <span className="od-stage-bottom"><span>Share of pipeline</span><span>{share}%</span></span>
+                </button>;
               })}
             </div>
-            <ul className="od-pipeline-legend">
-              {PIPELINE.map(stage => (
-                <li key={stage.key} className={activeStage === stage.key ? 'is-active' : ''}>
-                  <span className="cf-key cf-key--block" style={{ '--key': stage.fill }} />{stage.label}<b>{num(stats[stage.key])}</b>
-                </li>
-              ))}
-              {stats.cancelled > 0 && <li className="is-muted">Cancelled<b>{num(stats.cancelled)}</b></li>}
-            </ul>
+            {stats.cancelled > 0 && <p className="od-stage-cancelled">Cancelled orders: <b>{num(stats.cancelled)}</b> · excluded from pipeline</p>}
           </div>
         )}
       </section>
 
       <section className="od-register" aria-label="Order register">
         <div className="od-register-head">
+          <div className="od-register-title"><div><span className="od-register-eyebrow">YOUR ORDER WORKSPACE</span><h2>Order register <span>{num(total)}</span></h2><p>Find an order and pick up where you left off.</p></div><div className="od-view-switch" role="group" aria-label="Order view"><button type="button" aria-pressed={registerView === 'board'} onClick={() => setRegisterView('board')}><span aria-hidden="true">▦</span> Board</button><button type="button" aria-pressed={registerView === 'table'} onClick={() => setRegisterView('table')}><span aria-hidden="true">☰</span> Table</button></div></div>
           <div className="cf-status-tabs od-tabs" role="group" aria-label="Filter by order status">
             {STATUS_BUTTONS.map(({ value, label, stat }) => (
               <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
@@ -417,6 +411,24 @@ const OrdersPage = () => {
 
         <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
 
+        {registerView === 'board' ? (
+          loading && orders.length === 0 ? <div className="od-loading" aria-label="Loading orders">{[0, 1, 2].map(i => <span key={i} />)}</div> : orders.length === 0 ? emptyState : <div className="od-board">
+            {orders.map(order => {
+              const f = orderFigures(order);
+              const actions = orderActions(order, roleFlags);
+              const place = [order.salesEntry?.area, order.salesEntry?.city].filter(Boolean).join(' · ');
+              const hubs = order.dispatchFrom ? order.dispatchFrom.split(',').map(h => h.trim()).filter(Boolean) : [];
+              return <article key={order.id} className={`od-board-card od-board-card--${(order.status || '').toLowerCase()}`}>
+                <div className="od-board-card-top"><span className="od-board-id">ORDER / #{order.id}</span><StatusPill status={order.status} /></div>
+                <button type="button" className="od-board-firm" onClick={() => openDetail(order)}><span className="od-board-avatar" aria-hidden="true">{(order.salesEntry?.firmName || '?').trim().slice(0, 1).toUpperCase()}</span><span><strong>{order.salesEntry?.firmName || '—'}</strong><small>{place || 'Location not provided'}{isHost && order.brandName ? ` · ${order.brandName}` : ''}</small></span><span className="od-board-open" aria-hidden="true">↗</span></button>
+                <div className="od-board-order"><span className="od-board-label">ORDER DETAILS</span>{f.itemised ? <><strong>{inr(f.value)}</strong><span className="od-board-units">{num(f.count)} item{f.count === 1 ? '' : 's'} · {num(f.units)} units</span><p title={f.items}>{f.items}</p></> : <p className="od-board-remark" title={f.text}>{f.text || 'No order details'}</p>}</div>
+                <dl className="od-board-meta"><div><dt>Caller</dt><dd>{order.calledBy || '—'}</dd></div><div><dt>Dispatch hub</dt><dd>{hubs.length ? hubs.join(', ') : '—'}</dd></div></dl>
+                <footer className="od-board-footer"><div><span>PLACED {relative(order.createdAt)}</span><small>{order.createdBy || '—'} · {fullDate(order.createdAt)}</small></div><div className="od-board-actions"><button type="button" className="od-board-action" onClick={() => openDetail(order)}><SalesIcon name="eye" size={14} />View details</button>{[actions.primary, ...actions.more].filter(Boolean).map(action => <button key={action.type} type="button" className={`od-board-action ${action === actions.primary ? 'is-primary' : ''} ${action.danger ? 'is-danger' : ''}`} onClick={() => openModal(action.type, order)}><SalesIcon name={action.icon} size={14} />{action.label}</button>)}</div></footer>
+              </article>;
+            })}
+            {loadMoreButton}
+          </div>
+        ) : <>
         <ResponsiveView desktop breakpoint={1280}>
           {loading && orders.length === 0 ? (
             <div className="od-loading" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div>
@@ -444,11 +456,11 @@ const OrdersPage = () => {
                     return (
                       <tr key={order.id} className={order.status === 'CANCELLED' ? 'is-cancelled' : ''} onClick={() => openDetail(order)}>
                         <td>
-                          <div className="od-firm">
+                          <div className="od-firm-cell"><span className="od-firm-avatar" aria-hidden="true">{(order.salesEntry?.firmName || '?').trim().slice(0, 1).toUpperCase()}</span><div><div className="od-firm">
                             <span className="od-id">#{order.id}</span>
                             <button type="button" className="od-firm-name" onClick={e => { e.stopPropagation(); openDetail(order); }}>{order.salesEntry?.firmName || '—'}</button>
                           </div>
-                          <p className="od-sub">{place || '—'}{isHost && order.brandName ? <> · <span className="od-brand">{order.brandName}</span></> : null}</p>
+                          <p className="od-sub">{place || '—'}{isHost && order.brandName ? <> · <span className="od-brand">{order.brandName}</span></> : null}</p></div></div>
                         </td>
                         <td>
                           {f.itemised ? (
@@ -522,6 +534,7 @@ const OrdersPage = () => {
             </div>
           )}
         </ResponsiveView>
+        </>}
       </section>
 
       {confirmCancel && (

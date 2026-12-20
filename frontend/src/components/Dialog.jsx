@@ -1,4 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { createContext, useContext, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+
+const DialogDepth = createContext(0);
 
 export function DialogHeader({ children, className = '', ...props }) {
   return <header {...props} className={`crm-dialog-heading ${className}`}>{children}</header>;
@@ -8,6 +11,7 @@ export function DialogHeader({ children, className = '', ...props }) {
 export default function Dialog({ children, onClose, className = '', ...props }) {
   const rootRef = useRef(null);
   const headingId = useId();
+  const depth = useContext(DialogDepth);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -23,7 +27,9 @@ export default function Dialog({ children, onClose, className = '', ...props }) 
     });
     const onKey = (event) => {
       // Only the front dialog owns keyboard events when a flow nests confirmations.
-      if ([...document.querySelectorAll('[role="dialog"]')].at(-1) !== root) return;
+      const dialogs = [...document.querySelectorAll('.crm-dialog-overlay')];
+      const top = dialogs.reduce((front, dialog) => !front || Number(dialog.dataset.dialogDepth) >= Number(front.dataset.dialogDepth) ? dialog : front, null);
+      if (top !== root) return;
       if (event.key === 'Escape' && closeRef.current) { event.preventDefault(); event.stopPropagation(); closeRef.current(); }
       if (event.key === 'Tab') {
         const elements = focusable(), first = elements[0], last = elements.at(-1);
@@ -43,5 +49,12 @@ export default function Dialog({ children, onClose, className = '', ...props }) 
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
-  return <div {...props} ref={rootRef} role="dialog" aria-modal="true" aria-label="Dialog" tabIndex={-1} className={`crm-dialog-overlay ${className}`}>{children}</div>;
+  return createPortal(
+    <div className="crm-main" style={{ display: 'contents' }}>
+      <DialogDepth.Provider value={depth + 1}>
+        <div {...props} ref={rootRef} role="dialog" aria-modal="true" aria-label="Dialog" tabIndex={-1} data-dialog-depth={depth} style={{ ...props.style, zIndex: 100 + depth }} className={`crm-dialog-overlay ${className}`}>{children}</div>
+      </DialogDepth.Provider>
+    </div>,
+    document.body,
+  );
 }

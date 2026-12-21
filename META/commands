@@ -1,0 +1,6 @@
+after running backend and frontend
+
+py .\server.py
+ngrok http 8090 --inspect=false
+then go in
+https://developers.facebook.com/ -> webhooks->whatsapp business account -> change call back nd token(from env)->u r ready

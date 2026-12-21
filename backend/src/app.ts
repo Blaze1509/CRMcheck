@@ -9,6 +9,7 @@ import { registerErrorHandlers, registerHttpMiddleware } from './middleware/http
 import { createPublicAccessMiddleware } from './middleware/publicAccess.js';
 import { requireRole } from './middleware/requireRole.js';
 import { registerRoutes } from './routes/index.js';
+import { registerMetaRoutes } from './routes/meta.routes.js';
 import { createTokenService } from './services/auth/tokens.js';
 import { createSocketServer, registerSocketHandlers } from './sockets/index.js';
 import { createEventPublisher } from './sockets/publisher.js';
@@ -46,6 +47,7 @@ export function createApplication(options: ApplicationOptions) {
     };
 
     registerHttpMiddleware(app);
+    registerMetaRoutes(app, dependencies);
     const routes = registerRoutes(app, dependencies, whatsapp);
     registerSocketHandlers(io, options.prisma, options.jwtSecret);
     registerErrorHandlers(app);

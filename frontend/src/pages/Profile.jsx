@@ -2,12 +2,41 @@ import { PageHeader } from '../components/WorkspaceUI';
 import React, { useEffect, useState } from 'react';
 import useAuthStore from '../store/authStore';
 import useCallStore from '../store/callStore';
+import apiClient from '../api/apiClient';
 
 const Profile = () => {
   const { user } = useAuthStore();
   const fetchMyCallCounts = useCallStore(state => state.fetchMyCallCounts);
   // Counted by the server over every call in this user's scope (no longer depends on a list loaded elsewhere).
   const [userStats, setUserStats] = useState({ created: 0, assigned: 0, completed: 0, pending: 0 });
+  const [metaAvailable, setMetaAvailable] = useState(false);
+  const [linkCommand, setLinkCommand] = useState('');
+  const [linkStatus, setLinkStatus] = useState('');
+  const [linkBusy, setLinkBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setMetaAvailable(false);
+    setLinkCommand('');
+    setLinkStatus('');
+    apiClient.get('/meta/link', { signal: controller.signal, headers: { 'X-Silent-404': 'true' } })
+      .then(({ data }) => setMetaAvailable(data.enabled === true))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user?.id]);
+
+  async function generateLink() {
+    setLinkBusy(true);
+    setLinkStatus('');
+    setLinkCommand('');
+    try {
+      const { data } = await apiClient.post('/meta/link');
+      setLinkCommand(data.command);
+    } catch {
+      setLinkStatus('Could not generate a link. Check your profile phone number or contact your administrator.');
+    } finally {
+      setLinkBusy(false);
+    }
+  }
   useEffect(() => {
     let active = true;
     fetchMyCallCounts().then(stats => { if (active && stats) setUserStats(stats); }).catch(() => {});
@@ -83,6 +112,23 @@ const Profile = () => {
           </div>
         </dl>
       </div></section></div>
+      {metaAvailable && (
+        <section className="crm-panel p-6 mt-6">
+          <h2 className="text-lg font-semibold">WhatsApp assistant</h2>
+          <p className="my-2 text-sm">Link the WhatsApp number shown on your profile for 24 hours.</p>
+          <button type="button" className="px-3 py-2 rounded bg-gray-900 text-white" disabled={linkBusy} onClick={generateLink}>
+            {linkBusy ? 'Generating…' : 'Generate link command'}
+          </button>
+          {linkStatus && <p role="status" className="mt-2 text-sm">{linkStatus}</p>}
+          {linkCommand && (
+            <label className="block mt-3 text-sm">
+              Copy this command into the CallFlow WhatsApp chat within five minutes.
+              <textarea className="block w-full mt-2 border rounded p-2" readOnly value={linkCommand}
+                onFocus={event => event.target.select()} rows={3} />
+            </label>
+          )}
+        </section>
+      )}
     </div>
   );
 };

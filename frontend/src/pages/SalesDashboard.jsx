@@ -12,6 +12,7 @@ import CallLogModal from '../components/CallLogModal';
 import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
 import SalesFirmDetail from '../components/SalesFirmDetail';
+import SalesOverview from '../components/SalesOverview';
 import { exportSalesEntriesToExcel } from '../utils/excelExport';
 import { animatePageHeader } from '../utils/animations';
 import { useListMotion, useScrollReveal, useSwapMotion } from '../hooks/useMotion';
@@ -212,28 +213,7 @@ const SalesDashboard = () => {
       </PageHeader>
 
       <InsightsPanel>
-      <section className="sa-kpis" aria-label="Sales summary">
-        <div className="sa-kpi-hero">
-          <span className="sa-kpi-icon" aria-hidden="true"><SalesIcon name="building" size={18} /></span>
-          <span className="sa-kpi-tag">Your workspace</span>
-          <span className="sa-kpi-kicker">Sales directory</span>
-          <b>{(scopeTotal || total).toLocaleString('en-IN')}</b>
-          <small>Firms in your current access scope</small>
-        </div>
-        {[
-          ['pin', 'Total visits', stats.totalVisits, 'All activity', 'Overview'],
-          ['phone', 'Total calls', stats.totalCalls, 'All activity', 'Overview'],
-          ['pin', 'Filtered visits', stats.filteredVisits, 'Current filters', 'Filtered'],
-          ['phone', 'Filtered calls', stats.filteredCalls, 'Current filters', 'Filtered'],
-        ].map(([icon, label, value, note, tag]) => (
-          <div key={label} className={`cf-kpi sa-kpi ${tag === 'Filtered' ? 'is-filtered' : ''}`}>
-            <span className="sa-kpi-top"><span className="sa-kpi-chip" aria-hidden="true"><SalesIcon name={icon} size={16} /></span><em>{tag}</em></span>
-            <span>{label}</span>
-            <b>{(Number(value) || 0).toLocaleString('en-IN')}</b>
-            <small className="cf-kpi-change">{note}</small>
-          </div>
-        ))}
-      </section>
+        <SalesOverview scopeTotal={scopeTotal} total={total} stats={stats} loading={loading} />
       </InsightsPanel>
 
       <section className="sa-panel" aria-label="Firm directory">
@@ -347,20 +327,30 @@ const SalesDashboard = () => {
             <ul className="sa-firms" ref={listRef}>
               {entries.map(entry => {
                 const active = activeEntry?.id === entry.id;
+                const place = [entry.area, entry.city].filter(Boolean).join(' · ');
+                const visits = entry.visitCount ?? 0;
+                const calls = entry.callCount ?? 0;
+                const lastLabel = entry.lastLogType === 'VISIT' ? 'Last visit' : entry.lastLogType === 'CALL' ? 'Last call' : 'Last activity';
                 return <li key={entry.id}>
                   <button type="button" className={`sa-firm ${active ? 'is-active' : ''}`} aria-current={active ? 'true' : undefined} onClick={() => openFirm(entry)}>
-                    <span className="sa-firm-mark" aria-hidden="true">{initials(entry.firmName)}</span>
-                    <span className="sa-firm-main">
-                      <b>{entry.firmName}</b>
-                      <span>{entry.contactPerson1Name}</span>
-                      <span className="sa-firm-place">{[entry.area, entry.city].filter(Boolean).join(' · ')}</span>
-                      <span className="sa-firm-chips">
-                        <span><SalesIcon name="pin" size={12} />{entry.visitCount ?? 0} visits</span>
-                        <span><SalesIcon name="phone" size={12} />{entry.callCount ?? 0} calls</span>
+                    <span className="sa-firm-identity">
+                      <span className="sa-firm-mark" aria-hidden="true">{initials(entry.firmName)}</span>
+                      <span className="sa-firm-main">
+                        <b>{entry.firmName}</b>
+                        {entry.contactPerson1Name && <span>{entry.contactPerson1Name}</span>}
+                        {place && <span className="sa-firm-place">{place}</span>}
                       </span>
-                      <span className={`sa-firm-last ${entry.lastLoggedAt ? '' : 'is-none'}`}>{entry.lastLoggedAt ? `Last activity ${sinceLabel(entry.lastLoggedAt).replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : 'No activity recorded'}</span>
+                      <span className="sa-firm-chevron" aria-hidden="true"><SalesIcon name="back" size={16} /></span>
                     </span>
-                    <span className="sa-firm-chevron" aria-hidden="true"><SalesIcon name="back" size={16} /></span>
+                    <span className="sa-firm-activity">
+                      <span className="sa-firm-counts">
+                        <span><SalesIcon name="pin" size={13} /><b>{visits.toLocaleString('en-IN')}</b> {visits === 1 ? 'visit' : 'visits'}</span>
+                        <span><SalesIcon name="phone" size={13} /><b>{calls.toLocaleString('en-IN')}</b> {calls === 1 ? 'call' : 'calls'}</span>
+                      </span>
+                      <span className="sa-firm-last">
+                        {entry.lastLoggedAt ? <>{lastLabel}<time dateTime={entry.lastLoggedAt}>{sinceLabel(entry.lastLoggedAt)}</time></> : 'No activity yet'}
+                      </span>
+                    </span>
                   </button>
                 </li>;
               })}

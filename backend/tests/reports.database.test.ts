@@ -22,7 +22,32 @@ test('report SQL matches reference calculations against a read-only database sna
                 assert.equal(row.totalAssigned, calls.length);
                 assert.equal(row.completed, completed.length);
                 assert.ok(Math.abs(row.avgResolutionTime - avg) < 0.000001);
+                const validDurations = timed.map(c => (c.completedAt!.getTime() - c.assignedAt!.getTime()) / 3600000)
+                    .filter(hours => hours >= 0).sort((a, b) => a - b);
+                const middle = Math.floor(validDurations.length / 2);
+                const median = validDurations.length
+                    ? (validDurations[middle]! + validDurations[Math.floor((validDurations.length - 1) / 2)]!) / 2
+                    : null;
+                assert.equal(row.timedCompletions, validDurations.length);
+                if (median === null) assert.equal(row.medianResolutionHours, null);
+                else assert.ok(Math.abs(row.medianResolutionHours - median) < 0.000001);
+                const p90Index = (validDurations.length - 1) * .9;
+                if (p90Index < 0) assert.equal(row.p90ResolutionHours, null);
+                else {
+                    const low = validDurations[Math.floor(p90Index)]!;
+                    const high = validDurations[Math.ceil(p90Index)]!;
+                    assert.ok(Math.abs(row.p90ResolutionHours - (low + (high - low) * (p90Index % 1))) < 0.000001);
+                }
+                assert.equal(row.closedUnder24h + row.closed24To72h + row.closed72To168h + row.closed168hPlus, row.timedCompletions);
+                assert.equal(row.weeklyActivity.length, 8);
+                assert.equal(row.openNow, calls.length - completed.length);
+                assert.equal(row.visitedOpen, calls.filter(c => c.status === 'VISITED').length);
+                assert.equal(row.openUnder3Days + row.open3To6Days + row.open7To13Days + row.open14PlusDays, row.openNow);
             }
+            const recentReports = await tx.$queryRaw<any[]>(engineerAnalyticsQuery(new Date(Date.now() - 7 * 86400000)));
+            assert.deepEqual(recentReports.map(row => [row.name, row.openNow, row.oldestOpenDays]),
+                reports.map(row => [row.name, row.openNow, row.oldestOpenDays]));
+            assert.deepEqual(recentReports.map(row => row.weeklyActivity), reports.map(row => row.weeklyActivity));
             const rows = await tx.$queryRaw<any[]>(salesEntriesQuery({}));
             assert.equal(rows.length, entryCount);
             for (const row of rows) {

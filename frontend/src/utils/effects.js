@@ -7,7 +7,7 @@
 import { gsap, prefersReducedMotion } from './motion';
 
 const SEGMENTS = '.cf-status-tabs, .cf-view-toggle';
-const VALUES = '.ws-stats dd, .dc-stats dd, .cu-ribbon dd, .cf-kpi > b, .cf-status-tabs b, .ws-donut-total';
+const VALUES = '.ws-stats dd, .dc-backlog-total strong, .dc-backlog-summary dd, .cu-ribbon dd, .cf-kpi > b, .cf-status-tabs b, .ws-donut-total';
 const NUMERIC = /-?\d[\d,]*\.?\d*/;
 
 /* ---------- Sliding indicator ---------- */

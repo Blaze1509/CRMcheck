@@ -31,6 +31,7 @@ export function callMatchesPage(call, { user, filter, searchQuery, statusFilter,
   if (userFilterType !== 'ALL_USERS' && selectedUser !== 'ALL') {
     if (userFilterType === 'CREATED_BY' && call.createdBy !== selectedUser) return false;
     if (userFilterType === 'ASSIGNED_BY' && call.assignedBy !== selectedUser) return false;
+    if (userFilterType === 'ASSIGNED_TO' && call.assignedTo !== selectedUser) return false;
     if (userFilterType === 'COMPLETED_BY' && call.completedBy !== selectedUser) return false;
   }
   const range = dateRangeInstants(appliedDateFilter);

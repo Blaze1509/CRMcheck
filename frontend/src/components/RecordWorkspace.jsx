@@ -38,11 +38,6 @@ export function QueryToolbar({ title, total, loaded, tabs, actions, children }) 
   </div>;
 }
 
-export function TeamSummary({ users }) {
-  const roles = [...new Set(users.map(person => person.role))].sort();
-  return <div className="crm-team-summary"><div><span className="crm-section-kicker">TEAM DIRECTORY</span><strong>{number(users.length)} <small>members</small></strong></div><dl>{roles.map(role => <div key={role}><dt>{role?.replaceAll('_', ' ')}</dt><dd>{number(users.filter(person => person.role === role).length)}</dd></div>)}</dl></div>;
-}
-
 export function FilterDetails({ children, active = false, label = 'Refine results' }) {
   return <details className="crm-filter-details" open={active || undefined}>
     <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>{label}{active && <span>Applied</span>}<svg className="crm-disclosure-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>

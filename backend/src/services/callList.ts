@@ -13,7 +13,7 @@ import { boundedDatabaseRead } from '../utils/boundedDatabaseRead.js';
  */
 const TABS = ['ALL', 'MY_CALLS', 'MY_TASKS', 'MY_CREATED', 'ASSIGNED_TO_ME', 'ASSIGNED_AND_PENDING', 'PENDING', 'COMPLETED'] as const;
 const STATUSES = ['PENDING', 'ASSIGNED', 'VISITED', 'COMPLETED'] as const;
-const USER_FIELDS = { CREATED_BY: 'createdBy', ASSIGNED_BY: 'assignedBy', COMPLETED_BY: 'completedBy' } as const;
+const USER_FIELDS = { CREATED_BY: 'createdBy', ASSIGNED_BY: 'assignedBy', ASSIGNED_TO: 'assignedTo', COMPLETED_BY: 'completedBy' } as const;
 const DATE_FIELDS = ['createdAt', 'assignedAt', 'completedAt', 'lastCalledAt'] as const;
 const SORT_FIELDS = { customer: 'customerName', phone: 'phone', category: 'category', problem: 'problem', status: 'status', assignment: 'createdBy', date: 'createdAt', engineerRemark: 'engineerRemark', completionRemark: 'remark' } as const;
 const NULLABLE_SORT = new Set(['engineerRemark', 'remark']);

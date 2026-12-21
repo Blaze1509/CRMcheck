@@ -2,7 +2,7 @@ import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../api/apiClient';
 
-const CustomerDetailsModal = ({ customer, isOpen, onClose }) => {
+const CustomerDetailsModal = ({ customer, isOpen, onClose, drawer = false }) => {
   const [customerCalls, setCustomerCalls] = useState([]);
   const [customerServices, setCustomerServices] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -91,7 +91,7 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose }) => {
   };
 
   return (
-    <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <Dialog onClose={onClose} className={`fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150${drawer ? ' cu-profile-drawer' : ''}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="crm-dialog-surface crm-panel bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden border border-stroke flex flex-col">
         {/* Header */}
         <DialogHeader className="bg-charcoal text-white p-5 sm:p-6">

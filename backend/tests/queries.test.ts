@@ -22,4 +22,6 @@ test('report filters stay parameterized', () => {
     const since = new Date('2026-01-01T00:00:00Z');
     assert.deepEqual(engineerAnalyticsQuery(since).values, [since]);
     assert.deepEqual(engineerAnalyticsQuery().values, []);
+    assert.deepEqual(engineerAnalyticsQuery(since, 2).values, [since, 2]);
+    assert.deepEqual(engineerAnalyticsQuery(undefined, 2).values, [2]);
 });

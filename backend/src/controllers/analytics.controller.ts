@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { engineerAnalyticsQuery } from '../repositories/reportQueries.js';
+import { engineerAnalyticsQuery, type EngineerAnalyticsRow } from '../repositories/reportQueries.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { InputError } from '../validators/queryFilters.js';
 
@@ -20,7 +20,7 @@ export function createAnalyticsController(dependencies: Pick<ControllerDependenc
                     }
                     since = new Date(Date.now() - Number(days) * 86400000);
                 }
-                const rows = await prisma.$queryRaw<Array<{ name: string; totalAssigned: number; completed: number; avgResolutionTime: number }>>(engineerAnalyticsQuery(since));
+                const rows = await prisma.$queryRaw<EngineerAnalyticsRow[]>(engineerAnalyticsQuery(since, req.user?.workspaceId ?? 1));
                 res.json(rows.map(row => ({
                     ...row, pending: row.totalAssigned - row.completed,
                     completionRate: row.totalAssigned ? Math.round(row.completed / row.totalAssigned * 100) : 0

@@ -1,6 +1,7 @@
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import CustomerInsights from '../components/CustomerInsights';
 import CustomerCards from '../components/CustomerCards';
+import CustomerWorkspaceRecords from '../components/CustomerWorkspaceRecords';
 import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
@@ -40,6 +41,12 @@ const CustomerDirectory = () => {
   useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const directoryRef = useRef(null);
+  const [customerLayout, setCustomerLayout] = useState(() => localStorage.getItem('cf.customers.layout') === 'workspace' ? 'workspace' : 'current');
+  const isWorkspace = customerLayout === 'workspace';
+  const changeCustomerLayout = (layout) => {
+    setCustomerLayout(layout);
+    localStorage.setItem('cf.customers.layout', layout);
+  };
   const [directoryView, setDirectoryView] = useState(() => (localStorage.getItem('cf.customers.view') === 'cards' ? 'cards' : 'list'));
   const changeDirectoryView = (view) => { setDirectoryView(view); localStorage.setItem('cf.customers.view', view); };
   const tbodyRef = useRef(null);
@@ -216,6 +223,17 @@ const CustomerDirectory = () => {
 
   // Rows arrive filtered and sorted by the server (one or more loaded pages).
   const filteredCustomers = customers;
+  const canEdit = user?.role === 'HOST' || user?.role === 'ADMIN';
+  const filterByStatus = (status) => {
+    setActivityFilter(status === 'ALL_STATUS' ? 'ALL_ACTIVITY' : '1_MONTH');
+    setStatusFilter(status);
+  };
+  const resetFilters = () => {
+    setSearchQuery('');
+    filterByStatus('ALL_STATUS');
+    setDateRangeFilter({ type: '', start: '', end: '' });
+    setAppliedDateRange({ type: '', start: '', end: '' });
+  };
   const loadMoreButton = customers.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
       <button type="button" onClick={() => fetchCustomers({ append: true })} disabled={loadingMore}
@@ -235,29 +253,40 @@ const CustomerDirectory = () => {
   }
 
   return (
-    <div ref={pageRef} className="crm-page ">
+    <div ref={pageRef} className={isWorkspace ? 'crm-page cu-workspace' : 'crm-page'}>
       {/* Header */}
       <PageHeader ref={headerRef} className="cf-page-header">
         <div>
-          <span className="cf-eyebrow">Central directory &bull; Customer accounts</span>
+          {!isWorkspace && <span className="cf-eyebrow">Central directory &bull; Customer accounts</span>}
           <h1>Customer <em>directory</em></h1>
-          <p>Who your customers are, how often they come back and who needs a follow-up.</p>
+          <p>{isWorkspace ? 'Browse customer accounts, contacts and service history.' : 'Who your customers are, how often they come back and who needs a follow-up.'}</p>
         </div>
-
+        <div className="cf-view-toggle cu-layout-toggle" role="group" aria-label="Customer layout">
+          <button type="button" aria-pressed={!isWorkspace} onClick={() => changeCustomerLayout('current')}>Current view</button>
+          <button type="button" aria-pressed={isWorkspace} onClick={() => changeCustomerLayout('workspace')}>Workspace view</button>
+        </div>
       </PageHeader>
 
       {/* Stats Cards */}
       <InsightsPanel><div ref={statsRef}>
-        <CustomerInsights refreshKey={`${summary.customers}-${summary.totalInteractions}`} onOpenCustomer={handleCustomerClick}
-          onSegment={(segment) => { setActivityFilter(segment === 'active' ? '1_MONTH' : '3_MONTHS'); setStatusFilter(segment === 'active' ? 'ACTIVE' : 'INACTIVE'); directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+        <CustomerInsights refreshKey={`${summary.customers}-${summary.totalInteractions}`} onOpenCustomer={handleCustomerClick} workspaceSummary={isWorkspace ? summary : null}
+          onSegment={(segment) => {
+            setActivityFilter(segment === 'dormant' ? '3_MONTHS' : '1_MONTH');
+            setStatusFilter(segment === 'active' ? 'ACTIVE' : 'INACTIVE');
+            directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }} />
       </div></InsightsPanel>
 
       {/* Filters Section */}
       <section className="crm-record-workspace cu-directory" ref={directoryRef}>
-<QueryToolbar actions={<> <div className="cf-view-toggle" role="group" aria-label="Directory view">
+<QueryToolbar tabs={isWorkspace && <div className="cu-workspace-segments" role="group" aria-label="Customer activity status">
+          <button type="button" aria-pressed={statusFilter === 'ALL_STATUS'} onClick={() => filterByStatus('ALL_STATUS')}>All customers</button>
+          <button type="button" aria-pressed={statusFilter === 'ACTIVE'} onClick={() => filterByStatus('ACTIVE')}>Active</button>
+          <button type="button" aria-pressed={statusFilter === 'INACTIVE'} onClick={() => filterByStatus('INACTIVE')}>Inactive</button>
+        </div>} actions={<> {!isWorkspace && <div className="cf-view-toggle" role="group" aria-label="Directory view">
           <button type="button" aria-pressed={directoryView === 'list'} onClick={() => directoryView !== 'list' && morphView(directoryRef.current, () => changeDirectoryView('list'))}>☷ List</button>
           <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => directoryView !== 'cards' && morphView(directoryRef.current, () => changeDirectoryView('cards'))}>▦ Cards</button>
-        </div> <button
+        </div>} <button
           onClick={() => setIsExportModalOpen(true)}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm border border-stroke bg-white text-charcoal hover:border-brand hover:text-brand hover:bg-brand-light/20 shadow-xs transition-all"
         >
@@ -292,7 +321,11 @@ const CustomerDirectory = () => {
 
           <select aria-label="All Time Activity"
             value={activityFilter}
-            onChange={(e) => setActivityFilter(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setActivityFilter(value);
+              if (isWorkspace && value !== 'ALL_ACTIVITY' && statusFilter === 'ALL_STATUS') setStatusFilter('ACTIVE');
+            }}
             className="px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal hover:border-charcoal transition-colors"
           >
             <option value="ALL_ACTIVITY">All Time Activity</option>
@@ -306,7 +339,7 @@ const CustomerDirectory = () => {
             <option value="12_MONTHS">Last 12 Months</option>
           </select>
 
-          <select aria-label="All Status"
+          {!isWorkspace && <select aria-label="All Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal hover:border-charcoal transition-colors"
@@ -314,7 +347,8 @@ const CustomerDirectory = () => {
             <option value="ALL_STATUS">All Status</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
-          </select>
+          </select>}
+          {isWorkspace && <button type="button" className="cu-workspace-reset" onClick={resetFilters}>Reset filters</button>}
         </div>
 <FilterDetails active={Boolean(appliedDateRange.type)} label="Date range"><div className="mb-4 pb-4 border-b border-canvas-alt">
           <div className="flex flex-wrap items-end gap-3">
@@ -374,8 +408,12 @@ const CustomerDirectory = () => {
 
       {/* Desktop Table View */}
       <ListRefreshStatus refreshing={refreshing && customers.length > 0} failed={listFailed} onRetry={() => fetchCustomers()} />
-      {directoryView === 'cards' ? (<>
-        <CustomerCards customers={filteredCustomers} getStatus={getCustomerStatus} canEdit={user?.role === 'HOST' || user?.role === 'ADMIN'} onOpen={handleCustomerClick} onEdit={handleEditCustomer} />
+      {isWorkspace ? (<>
+        <CustomerWorkspaceRecords customers={filteredCustomers} getStatus={getCustomerStatus} canEdit={canEdit}
+          onOpen={handleCustomerClick} onEdit={handleEditCustomer} onReset={resetFilters} />
+        {loadMoreButton}
+      </>) : directoryView === 'cards' ? (<>
+        <CustomerCards customers={filteredCustomers} getStatus={getCustomerStatus} canEdit={canEdit} onOpen={handleCustomerClick} onEdit={handleEditCustomer} />
         {loadMoreButton}
       </>) : (<>
       <ResponsiveView desktop breakpoint={1280}><div className="crm-panel hidden xl:block bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
@@ -598,6 +636,7 @@ const CustomerDirectory = () => {
         customer={selectedCustomer}
         isOpen={isModalOpen}
         onClose={handleCloseModal}
+        drawer={isWorkspace}
       />
 
       {/* Edit Customer Modal */}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInsightMotion } from '../hooks/useMotion';
 import apiClient from '../api/apiClient';
+import { directoryStatus } from '../utils/customerDirectory';
 
 // Customer analytics: who is active, who is drifting away, how loyal the base is, which
 // channels people use, how fast the base grows, and who the most engaged customers are.
@@ -185,11 +186,64 @@ function TopCustomers({ a, onOpen }) {
   </article>;
 }
 
-export default function CustomerInsights({ refreshKey, onSegment, onOpenCustomer }) {
+function WorkspaceOverview({ rows, summary, failed, onSegment }) {
+  const groups = useMemo(() => {
+    const now = new Date();
+    return rows?.reduce((counts, customer) => {
+      if (directoryStatus(customer, 30, now) === 'Active') counts.active++;
+      if (customer.totalInteractions >= 2) counts.returning++;
+      return counts;
+    }, { active: 0, returning: 0 });
+  }, [rows]);
+  const total = rows?.length;
+  const inactive = groups && total - groups.active;
+  const channels = [['Field calls', summary.outsideCalls], ['Workshop services', summary.carryInServices]];
+  const channelTotal = summary.outsideCalls + summary.carryInServices;
+
+  return <section className="cu-workspace-overview" aria-label="Customer overview">
+    <article>
+      <h3>Customer activity</h3>
+      <p>Active within the last 30 days</p>
+      <div className="cu-workspace-activity">
+        <div className="cu-workspace-ring" style={{ '--active-share': `${pct(groups?.active, total)}%` }}>
+          <strong>{total == null ? '—' : fmt(total)}</strong>
+          <span>Customers</span>
+        </div>
+        <div className="cu-workspace-overview-list">
+          <button type="button" onClick={() => onSegment('active')}><span><i />Active</span><b>{groups ? fmt(groups.active) : '—'}</b></button>
+          <button type="button" onClick={() => onSegment('inactive')}><span><i />Inactive</span><b>{groups ? fmt(inactive) : '—'}</b></button>
+        </div>
+      </div>
+    </article>
+    <article>
+      <h3>Service interactions</h3>
+      <p>All-time activity by service channel</p>
+      <div className="cu-workspace-channel-total"><strong>{fmt(summary.totalInteractions)}</strong> total interactions</div>
+      <div className="cu-workspace-channel-track" aria-hidden="true">
+        {channels.map(([label, value]) => <span key={label} style={{ width: `${channelTotal ? (value / channelTotal) * 100 : 0}%` }} />)}
+      </div>
+      <dl className="cu-workspace-overview-list cu-workspace-channels">
+        {channels.map(([label, value]) => <div key={label}><dt><i />{label}</dt><dd>{fmt(value)}</dd></div>)}
+      </dl>
+    </article>
+    <article>
+      <h3>Returning customers</h3>
+      <p>Accounts with at least two interactions</p>
+      <div className="cu-workspace-loyalty">
+        <strong>{groups ? `${pct(groups.returning, total)}%` : '—'}</strong>
+        {groups && <p>{fmt(groups.returning)} of {fmt(total)} customers returned</p>}
+      </div>
+    </article>
+    {failed && <p className="ws-insights-error">Customer overview could not be refreshed.</p>}
+  </section>;
+}
+
+export default function CustomerInsights({ refreshKey, onSegment, onOpenCustomer, workspaceSummary = null }) {
   const { rows, failed } = useCustomerDirectory(refreshKey);
-  const a = useMemo(() => (rows ? analyse(rows) : null), [rows]);
+  const a = useMemo(() => (rows && !workspaceSummary ? analyse(rows) : null), [rows, workspaceSummary]);
   const rootRef = useRef(null);
   useInsightMotion(rootRef, Boolean(a));
+  if (workspaceSummary) return <WorkspaceOverview rows={rows} summary={workspaceSummary} failed={failed} onSegment={onSegment} />;
   return <section ref={rootRef} className={`cu-insights ${a ? '' : 'is-loading'}`} aria-label="Customer insights">
     <Ribbon a={a} />
     <div className="cu-bento">

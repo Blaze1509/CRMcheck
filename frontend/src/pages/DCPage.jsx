@@ -8,7 +8,6 @@ import { dcAgeDays } from '../utils/dcAge';
 import React, { useState, useEffect, useRef } from 'react';
 import ListRefreshStatus from '../components/ListRefreshStatus';
 import useDCStore from '../store/dcStore';
-import useAuthStore from '../store/authStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
 import { useScrollReveal } from '../hooks/useMotion';
@@ -31,7 +30,6 @@ const DCPage = () => {
   const queueRef = useRef(null);
 
   const { dcCalls, total, counts, loading, loadingMore, failed: listFailed, fetchDCPage, refreshDCCalls, completeDC } = useDCStore();
-  const { user } = useAuthStore();
   
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useDCStore.getState().attachView(), []);
@@ -106,8 +104,12 @@ const DCPage = () => {
 
       {/* Insights: backlog age, who holds papers, status split, closures this week */}
       <InsightsPanel><div ref={statsRef}>
-        <DCInsights counts={counts}
-          onReviewOldest={() => { setFilter('PENDING'); queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+        <DCInsights counts={counts} onOpenChallan={setSelectedDC}
+          onReviewPending={() => {
+            setFilter('PENDING');
+            setSearchQuery('');
+            queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }} />
       </div></InsightsPanel>
 
       {/* Challan register */}

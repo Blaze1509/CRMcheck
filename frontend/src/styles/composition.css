@@ -248,12 +248,6 @@
 .crm-collection-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .crm-collection-actions > div { width: auto; gap: 8px; }
 .crm-collection-actions button { min-height: 38px; font-size: 12px; border-radius: 7px; box-shadow: none; }
-.crm-team-summary { display: flex; align-items: center; gap: 32px; padding: 24px; border-bottom: 1px solid rgb(var(--crm-border)); flex-wrap: wrap; }
-.crm-team-summary > div > strong { display: block; font-size: 28px; font-weight: 600; margin-top: 5px; letter-spacing: -.03em; }
-.crm-team-summary small { font-size: 13px; color: rgb(var(--crm-muted)); font-weight: 400; letter-spacing: 0; }
-.crm-team-summary dl { display: flex; flex-wrap: wrap; gap: 14px 28px; }
-.crm-team-summary dt { font-size: 10px; color: rgb(var(--crm-muted)); text-transform: capitalize; }
-.crm-team-summary dd { font-size: 20px; font-weight: 500; margin-top: 4px; }
 .crm-dialog-surface > div:not(.crm-detail-layout):not(:has(form)):not(:has(.crm-table)) { padding-inline: 24px; }
 .crm-dialog-surface > div:has(> label), .crm-dialog-surface > div:has(> button) { margin: 16px 24px; padding-inline: 0; }
 .crm-structured-form label { font-size: 12px; font-weight: 500; }
@@ -262,7 +256,6 @@
   .crm-collection-heading { align-items: stretch; gap: 14px; }
   .crm-collection-actions { width: 100%; }
   .crm-collection-actions > div { width: 100%; }
-  .crm-team-summary { gap: 20px; padding: 20px; }
   .crm-dialog-surface > div:not(.crm-detail-layout):not(:has(form)):not(:has(.crm-table)) { padding-inline: 20px; }
   .crm-dialog-surface > div:has(> label), .crm-dialog-surface > div:has(> button) { margin-inline: 20px; }
 }

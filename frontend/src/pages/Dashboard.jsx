@@ -2,6 +2,7 @@ import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import ResponsiveView from '../components/ResponsiveView';
+import { useLocation } from 'react-router-dom';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ServiceOverview, ServicePriorities, ServiceAnalytics } from '../components/ServiceInsights';
 import { computeInsights } from '../utils/serviceInsights';
@@ -25,6 +26,7 @@ import { useScrollReveal } from '../hooks/useMotion';
 import toast from 'react-hot-toast';
 
 const Dashboard = () => {
+  const { state } = useLocation();
   const [showAddForm, setShowAddForm] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
@@ -32,14 +34,15 @@ const Dashboard = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedCalls, setSelectedCalls] = useState([]);
   const { user, token } = useAuthStore();
-  const [filter, setFilter] = useState(user?.role === 'ADMIN' || user?.role === 'HOST' ? 'ALL' : 'MY_TASKS');
+  const engineerQueue = user?.role === 'HOST' && typeof state?.engineerQueue === 'string' && state.engineerQueue !== 'ALL' ? state.engineerQueue : '';
+  const [filter, setFilter] = useState(engineerQueue ? 'ASSIGNED_AND_PENDING' : user?.role === 'ADMIN' || user?.role === 'HOST' ? 'ALL' : 'MY_TASKS');
   const [dateFilter, setDateFilter] = useState({ type: '', start: '', end: '' });
   const [appliedDateFilter, setAppliedDateFilter] = useState({ type: '', start: '', end: '' });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL_STATUS');
   const [categoryFilter, setCategoryFilter] = useState('ALL_CATEGORIES');
-  const [userFilterType, setUserFilterType] = useState('ALL_USERS');
-  const [selectedUser, setSelectedUser] = useState('ALL');
+  const [userFilterType, setUserFilterType] = useState(engineerQueue ? 'ASSIGNED_TO' : 'ALL_USERS');
+  const [selectedUser, setSelectedUser] = useState(engineerQueue || 'ALL');
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
@@ -101,7 +104,7 @@ const Dashboard = () => {
     }
   };
 
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
+  const [sortConfig, setSortConfig] = useState(engineerQueue ? { key: 'date', direction: 'asc' } : { key: null, direction: null });
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
@@ -141,7 +144,7 @@ const Dashboard = () => {
   };
 
   // A tile clicked while the charts above are still loading: they grow and push the queue down, so go to it again.
-  const scrollAfterInsights = useRef(false);
+  const scrollAfterInsights = useRef(Boolean(engineerQueue));
   useEffect(() => {
     if (insightsLoading || !scrollAfterInsights.current) return;
     scrollAfterInsights.current = false;
@@ -186,14 +189,16 @@ const Dashboard = () => {
       }
       setSelectedCalls([]);
       setShowBulkDeleteModal(false);
-    } catch (error) {
+    } catch {
       // Error handled in store
     }
   };
 
   const uniqueCategories = categories.map(c => c.name);
 
-  const uniqueUsers = callUsers;
+  const uniqueUsers = userFilterType === 'ASSIGNED_TO'
+    ? [...new Set([...(selectedUser !== 'ALL' ? [selectedUser] : []), ...users.filter(item => ['ENGINEER', 'ADMIN'].includes(item.role)).map(item => item.username)])].sort()
+    : callUsers;
   const getTotalCalls = () => counters.total;
   const getTodaysCalls = () => counters.today;
   const getPendingCalls = () => counters.pending;
@@ -371,6 +376,7 @@ const Dashboard = () => {
             <option value="ALL_USERS">All Users</option>
             <option value="CREATED_BY">Created By</option>
             <option value="ASSIGNED_BY">Assigned By</option>
+            {user?.role === 'HOST' && <option value="ASSIGNED_TO">Assigned To</option>}
             <option value="COMPLETED_BY">Completed By</option>
           </select>
 

@@ -1,22 +1,19 @@
-import EngineerCharts, { EngineerKpis, CleanupChart } from '../components/EngineerCharts';
-import { formatHours } from '../utils/formatHours';
-import InsightsPanel from '../components/InsightsPanel';
+import { CleanupChart } from '../components/EngineerCharts';
+import EngineerPerformance from '../components/EngineerPerformance';
 import { PageHeader } from '../components/WorkspaceUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
-import toast from 'react-hot-toast';
 
 const EngineerAnalytics = () => {
-  const [analytics, setAnalytics] = useState([]);
+  const [report, setReport] = useState(null);
+  const [failedPeriod, setFailedPeriod] = useState(null);
+  const [retry, setRetry] = useState(0);
   const [deletionHistory, setDeletionHistory] = useState([]);
   const [serviceDeletionHistory, setServiceDeletionHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [loadingServiceHistory, setLoadingServiceHistory] = useState(true);
   const [timeFilter, setTimeFilter] = useState('30');
-  const [sortField, setSortField] = useState('completionRate');
-  const [sortDirection, setSortDirection] = useState('desc');
   const { user } = useAuthStore();
 
   const timeFilters = [
@@ -27,19 +24,7 @@ const EngineerAnalytics = () => {
     { value: 'all', label: 'All time' }
   ];
 
-  const periodLabel = (timeFilters.find(f => f.value === timeFilter)?.label || 'Selected period').toLowerCase();
-
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await apiClient.get(`/analytics/engineers?days=${timeFilter}`);
-      setAnalytics(response.data);
-    } catch {
-      toast.error('Failed to fetch analytics');
-    } finally {
-      setLoading(false);
-    }
-  }, [timeFilter]);
+  const periodLabel = timeFilters.find(f => f.value === timeFilter)?.label || 'Selected period';
 
   const fetchDeletionHistory = useCallback(async () => {
     try {
@@ -66,10 +51,19 @@ const EngineerAnalytics = () => {
   }, []);
 
   useEffect(() => {
-    if (user?.role === 'HOST') {
-      fetchAnalytics();
-    }
-  }, [user?.role, fetchAnalytics]);
+    if (user?.role !== 'HOST') return;
+    const controller = new AbortController();
+    apiClient.get('/analytics/engineers', { params: { days: timeFilter }, signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setReport({ period: timeFilter, rows: data });
+        setFailedPeriod(null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailedPeriod(timeFilter);
+      });
+    return () => controller.abort();
+  }, [user?.role, timeFilter, retry]);
 
   useEffect(() => {
     if (user?.role === 'HOST') {
@@ -77,36 +71,6 @@ const EngineerAnalytics = () => {
       fetchServiceDeletionHistory();
     }
   }, [user?.id, user?.role, fetchDeletionHistory, fetchServiceDeletionHistory]);
-
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('desc');
-    }
-  };
-
-  const sortedAnalytics = [...analytics].sort((a, b) => {
-    let aVal = a[sortField];
-    let bVal = b[sortField];
-    
-    if (sortField === 'name') {
-      aVal = aVal.toLowerCase();
-      bVal = bVal.toLowerCase();
-    }
-    
-    if (sortDirection === 'asc') {
-      return aVal > bVal ? 1 : -1;
-    } else {
-      return aVal < bVal ? 1 : -1;
-    }
-  });
-
-  const getSortIcon = (field) => {
-    if (sortField !== field) return '↕';
-    return sortDirection === 'asc' ? '↑' : '↓';
-  };
 
   if (user?.role !== 'HOST') {
     return (
@@ -128,12 +92,12 @@ const EngineerAnalytics = () => {
         <div>
           <span className="cf-eyebrow">Performance &amp; metrics</span>
           <h1>Engineer <em>analytics</em></h1>
-          <p>Compare engineer workload, completion and resolution times.</p>
+          <p>Find aging calls and compare how each engineer’s assigned work closes.</p>
         </div>
         <select
           aria-label="Time period"
           value={timeFilter}
-          onChange={(e) => setTimeFilter(e.target.value)}
+          onChange={(e) => { setFailedPeriod(null); setTimeFilter(e.target.value); }}
           className="od-select ea-period"
         >
           {timeFilters.map(filter => (
@@ -144,133 +108,9 @@ const EngineerAnalytics = () => {
         </select>
       </PageHeader>
 
-      {/* Summary Cards */}
-      <InsightsPanel>
-        {analytics.length > 0 && <EngineerKpis engineers={analytics} />}
-        {!loading && <EngineerCharts engineers={analytics} periodLabel={periodLabel} />}
-      </InsightsPanel>
-
-      {loading ? (
-        <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-12 text-center text-charcoal-muted">
-          <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs font-semibold text-charcoal">Loading analytics metrics...</p>
-        </div>
-      ) : (
-        <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-stroke">
-            <h2 className="text-sm font-bold text-charcoal flex items-center gap-2">
-              <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-              Engineer Performance Matrix
-            </h2>
-          </div>
-
-          {sortedAnalytics.length === 0 ? (
-            <div className="px-6 py-10 text-center text-charcoal-muted">
-              <p className="text-sm font-semibold text-charcoal">No data available</p>
-              <p className="text-xs text-charcoal-muted mt-1">No performance records for the selected time period</p>
-            </div>
-          ) : (
-            <>
-              {/* Mobile View */}
-              <div className="lg:hidden divide-y divide-stroke">
-                {sortedAnalytics.map((engineer) => (
-                  <div key={engineer.name} className="p-4 hover:bg-canvas transition-colors">
-                    <div className="flex justify-between items-start mb-2.5">
-                      <span className="text-sm font-bold text-charcoal">{engineer.name}</span>
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                        engineer.completionRate >= 80 ? 'bg-canvas-alt text-charcoal border border-stroke' :
-                        engineer.completionRate >= 60 ? 'bg-brand-light text-brand border border-brand/30' :
-                        'bg-canvas-alt text-charcoal-muted'
-                      }`}>
-                        {engineer.completionRate}% Rate
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs text-charcoal-muted bg-canvas p-3 rounded-lg border border-stroke">
-                      <div>Assigned: <span className="font-semibold text-charcoal">{engineer.totalAssigned}</span></div>
-                      <div>Completed: <span className="font-semibold text-charcoal">{engineer.completed}</span></div>
-                      <div>Pending: <span className="font-semibold text-brand">{engineer.pending}</span></div>
-                      <div>Avg Time: <span className="font-semibold text-charcoal">{formatHours(engineer.avgResolutionTime)}</span></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Desktop View */}
-              <div className="hidden lg:block overflow-x-auto">
-                <table className="crm-table min-w-full divide-y divide-stroke">
-                  <thead className="bg-canvas-alt">
-                    <tr>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "name" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-left text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('name')}
-                      >
-                        Engineer {getSortIcon('name')}
-                      </th>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "totalAssigned" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-left text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('totalAssigned')}
-                      >
-                        Total Assigned {getSortIcon('totalAssigned')}
-                      </th>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "completed" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-left text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('completed')}
-                      >
-                        Completed {getSortIcon('completed')}
-                      </th>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "pending" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-left text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('pending')}
-                      >
-                        Pending {getSortIcon('pending')}
-                      </th>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "completionRate" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-left text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('completionRate')}
-                      >
-                        Completion Rate {getSortIcon('completionRate')}
-                      </th>
-                      <th tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }} aria-sort={sortField === "avgResolutionTime" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"} scope="col"
-                        className="px-5 py-2.5 text-right text-xs font-semibold cursor-pointer hover:text-brand transition-colors text-gray-600 border-b border-stroke hover:bg-gray-100"
-                        onClick={() => handleSort('avgResolutionTime')}
-                      >
-                        Avg Resolution Time {getSortIcon('avgResolutionTime')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-stroke">
-                    {sortedAnalytics.map((engineer) => (
-                      <tr key={engineer.name} className="hover:bg-canvas transition-colors">
-                        <td className="px-5 py-2.5 whitespace-nowrap">
-                          <span className="text-sm font-semibold text-charcoal">{engineer.name}</span>
-                        </td>
-                        <td className="px-5 py-2.5 whitespace-nowrap text-xs font-semibold text-charcoal-muted">
-                          {engineer.totalAssigned}
-                        </td>
-                        <td className="px-5 py-2.5 whitespace-nowrap text-xs font-semibold text-charcoal">
-                          {engineer.completed}
-                        </td>
-                        <td className="px-5 py-2.5 whitespace-nowrap text-xs font-semibold text-brand">
-                          {engineer.pending}
-                        </td>
-                        <td className="px-5 py-2.5 whitespace-nowrap">
-                          <span className="ea-rate"><span className="ea-rate-track"><span style={{ width: `${Math.max(0, Math.min(100, engineer.completionRate))}%` }} /></span><b>{engineer.completionRate}%</b></span>
-                        </td>
-                        <td className="px-5 py-2.5 whitespace-nowrap text-right text-xs font-semibold text-charcoal-muted">
-                          {formatHours(engineer.avgResolutionTime)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      <EngineerPerformance queueEngineers={report?.rows} engineers={report?.period === timeFilter ? report.rows : []}
+        periodLabel={periodLabel} loading={report?.period !== timeFilter && failedPeriod !== timeFilter} failed={failedPeriod === timeFilter}
+        onRetry={() => { setFailedPeriod(null); setRetry(value => value + 1); }} />
 
       {/* Deletion History Section */}
       <CleanupChart callDeletes={deletionHistory} serviceDeletes={serviceDeletionHistory} />

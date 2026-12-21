@@ -57,7 +57,7 @@ export function playInsights(root, { tiles: withTiles = true } = {}) {
   if (bars.length) tl.from(bars, { scaleY: 0, transformOrigin: '50% 100%', duration: 0.7, ease: MOTION.easeDraw, stagger: { each: 0.025, from: 'start' }, clearProps: 'transform' }, 0.15);
 
   // Horizontal tracks and bands fill from the left.
-  const fills = all(root, '.dc-age-track > span, .dc-person-track > span, .cu-life-band > span, .ws-waiting-bar > span, .cu-rank-mix, .cu-card-mix');
+  const fills = all(root, '.cu-life-band > span, .ws-waiting-bar > span, .cu-rank-mix');
   if (fills.length) tl.from(fills, { scaleX: 0, transformOrigin: '0% 50%', duration: 0.8, ease: MOTION.easeDraw, stagger: 0.05, clearProps: 'transform' }, 0.2);
 
   // Donut segments sweep around the ring.
@@ -87,7 +87,7 @@ export function playInsights(root, { tiles: withTiles = true } = {}) {
   if (dots.length) tl.from(dots, { scale: 0, duration: 0.3, ease: 'back.out(3)', stagger: 0.05, clearProps: 'transform' }, 0.5);
 
   // Headline numbers count up.
-  all(root, '.ws-stats dd, .dc-stats dd, .cu-ribbon dd, .ws-donut-total, .cu-venn-n, .cu-growth-total b').forEach(el => {
+  all(root, '.ws-stats dd, .dc-backlog-total strong, .cu-ribbon dd, .ws-donut-total, .cu-venn-n, .cu-growth-total b').forEach(el => {
     const tween = countUp(el, { duration: 1 });
     if (tween) tl.add(tween, 0.15);
   });

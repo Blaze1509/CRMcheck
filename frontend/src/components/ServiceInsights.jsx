@@ -18,6 +18,7 @@ const ICON_PATHS = {
   visit: 'M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z M12 12a2 2 0 100-4 2 2 0 000 4z',
   doc: 'M8 3h8l4 4v14H4V3h4 M14 3v5h6 M8 13h8 M8 17h5',
   trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6',
+  categories: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 };
 export function InsightIcon({ name }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>;
@@ -165,19 +166,33 @@ function Distribution({ insights, onFilter }) {
   </article>;
 }
 
-function BarList({ title, subtitle, rows, empty, tone = 'brand' }) {
-  const max = Math.max(1, ...rows.map(r => r[1]));
-  const sum = rows.reduce((s, r) => s + r[1], 0);
-  return <article className="cf-card">
-    <header className="cf-card-head"><div><h3>{title}</h3><p>{subtitle}</p></div>{rows.length > 0 && <span className="cf-card-meta">{fmt(sum)} total</span>}</header>
-    {rows.length === 0 ? <p className="cf-empty">{empty}</p> : <ul className="cf-bars">
-      {rows.slice(0, 6).map(([name, value], n) => <li key={name} title={`${name}: ${fmt(value)} (${pct(value, sum)}%)`}>
-        <span className={`cf-bar-avatar ${n === 0 ? `cf-tone-${tone} is-top` : ''}`}>{name.slice(0, 1).toUpperCase()}</span>
-        <span className="cf-bar-name" title={name}>{name}</span>
-        <span className="cf-bar-track"><span className={`cf-bar-fill cf-tone-${tone}`} style={{ width: `${(value / max) * 100}%` }} /></span>
-        <b>{fmt(value)}</b>
-      </li>)}
-    </ul>}
+function CallBreakdown({ title, subtitle, rows, empty, icon, totalLabel, tone }) {
+  const total = rows.reduce((sum, [, value]) => sum + value, 0);
+  const visibleRows = rows.slice(0, 6);
+
+  return <article className={`cf-card cf-breakdown cf-breakdown--${tone}`}>
+    <header className="cf-breakdown-head">
+      <span className="cf-breakdown-icon"><InsightIcon name={icon} /></span>
+      <div className="cf-breakdown-heading"><h3>{title}</h3><p>{subtitle}</p></div>
+      <div className="cf-breakdown-total"><strong>{fmt(total)}</strong><span>{totalLabel}</span></div>
+    </header>
+    {visibleRows.length === 0 ? <p className="cf-breakdown-empty">{empty}</p> : (
+      <div className="cf-breakdown-body">
+        <ul className="cf-breakdown-rows">
+          {visibleRows.map(([name, value]) => (
+            <li key={name}>
+              <span className="cf-breakdown-name">{name}</span>
+              <strong className="cf-breakdown-count">{fmt(value)}<span className="sr-only"> {value === 1 ? 'call' : 'calls'}</span></strong>
+              <span className="cf-breakdown-share">{pct(value, total)}%<span className="sr-only"> of total</span></span>
+              <span className="cf-breakdown-track" aria-hidden="true">
+                <span style={{ width: `${(value / total) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        {rows.length > visibleRows.length && <p className="cf-breakdown-note">Showing {visibleRows.length} of {fmt(rows.length)}</p>}
+      </div>
+    )}
   </article>;
 }
 
@@ -272,9 +287,9 @@ export function ServiceAnalytics({ insights, queueInsights = insights, calls, on
         <Distribution insights={queueInsights} onFilter={onFilter} />
         <ActivityChart calls={calls} />
       </div>
-      <div className="cf-grid-2">
-        <BarList title="Engineer workload" subtitle="Open calls assigned to each engineer" rows={insights.workload} empty="No open calls are assigned right now." />
-        <BarList title="Top categories" subtitle="All calls by category" rows={insights.categoriesAll} empty="No calls recorded yet." tone="teal" />
+      <div className="cf-grid-2 cf-breakdowns">
+        <CallBreakdown title="Engineer workload" subtitle="Open calls by engineer" rows={insights.workload} empty="No open calls are assigned right now." icon="user" totalLabel="assigned open" tone="indigo" />
+        <CallBreakdown title="Top categories" subtitle="Call volume by category" rows={insights.categoriesAll} empty="No categorized calls yet." icon="categories" totalLabel="categorized" tone="teal" />
       </div>
     </section>
     <section className="cf-section" aria-label="Service health timeline">

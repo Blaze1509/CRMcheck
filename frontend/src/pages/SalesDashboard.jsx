@@ -1,3 +1,5 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
@@ -60,13 +62,9 @@ const SalesDashboard = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
 
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
-  useScrollReveal(pageRef, '.sa-workspace');
 
   const { user, users, fetchUsers } = useAuthStore();
-  const { entries, total, scopeTotal, stats, cities, areas, creators, options, loading, loadingMore, failed: listFailed, fetchEntryPage, fetchAllEntries, fetchAllSalesLogs } = useSalesStore();
+  const { entries, total, scopeTotal, stats, cities, areas, creators, options, loaded, loading, loadingMore, failed: listFailed, fetchEntryPage, fetchAllEntries, fetchAllSalesLogs } = useSalesStore();
   const canEdit = user?.role === 'HOST' || user?.role === 'SALES_ADMIN';
   const salesUsernames = useMemo(() => users
     .filter(u => ['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(u.role))
@@ -133,9 +131,9 @@ const SalesDashboard = () => {
   };
   const loadMoreButton = entries.length < total && (
     <li className="sa-firms-more">
-      <button type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}>
+      <ActionButton type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}>
         {loadingMore ? 'Loading…' : `Load more · ${entries.length} of ${total}`}
-      </button>
+      </ActionButton>
     </li>
   );
 
@@ -202,6 +200,14 @@ const SalesDashboard = () => {
     }
   };
 
+  const loadingPage = !loaded && !listFailed;
+  useScrollReveal(pageRef, '.sa-workspace', !loadingPage);
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/sales-dashboard" />;
+
   return (
     <div ref={pageRef} className="crm-page sa-page">
       <PageHeader ref={headerRef} className="cf-page-header">
@@ -221,9 +227,9 @@ const SalesDashboard = () => {
         <h2>Firm directory <span>{total.toLocaleString('en-IN')} records</span></h2>
         <div className="cf-header-actions">
           {user?.role === 'HOST' && (
-            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+            <ActionButton busy={isExporting} type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
               <SalesIcon name="download" />{isExporting ? 'Exporting…' : 'Export Excel'}
-            </button>
+            </ActionButton>
           )}
           <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark"><SalesIcon name="share" />Share intake</button>
           <button type="button" onClick={() => setShowAddForm(true)} className="cf-btn cf-btn--primary"><SalesIcon name="plus" />Add firm</button>
@@ -316,7 +322,7 @@ const SalesDashboard = () => {
             <p>Select to view profile</p>
           </header>
           {loading && entries.length === 0 ? (
-            <ul className="sa-firms is-loading" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <li key={n}><span className="sa-skel" /></li>)}</ul>
+            <ContentSkeleton label="sales activity" variant="cards" />
           ) : entries.length === 0 ? (
             <div className="sa-empty-state">
               <SalesIcon name="building" size={22} />

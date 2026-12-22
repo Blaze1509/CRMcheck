@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton, BusyIndicator } from '../components/AsyncAction';
 import { useEffect, useState } from 'react';
 import api from '../api/apiClient';
 import ConfigurationHistory from '../components/ConfigurationHistory';
@@ -211,6 +213,8 @@ export default function Configuration() {
     }
   }
 
+  if (revision === null && !loadError) return <PageSkeleton pathname="/configuration" />;
+
   let status = 'All changes saved';
   if (editingRole) status = 'Apply or cancel the role draft to save.';
   else if (importingImage) status = 'Preparing logo…';
@@ -230,19 +234,17 @@ export default function Configuration() {
               <span className={`h-2 w-2 rounded-full ${dirty || editingRole ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden="true" />
               {status}
             </span>
-            <button type="button" className="btn-brand-primary" onClick={save} disabled={busy || !dirty || !settings.name.trim() || Boolean(editingRole)}>
+            <ActionButton type="button" className="btn-brand-primary" onClick={save} disabled={busy || !dirty || !settings.name.trim() || Boolean(editingRole)}>
               <Icon name="save" className="h-4 w-4" /> Save configuration
-            </button>
+            </ActionButton>
           </div>
         )}
       </header>
 
       {revision === null ? (
         <div className="crm-panel flex flex-wrap items-center gap-3 p-5">
-          {loadError ? <>
-            <p role="alert" className="text-red-700">Could not load configuration.</p>
-            <button type="button" className="btn-brand-secondary" onClick={() => { setLoadError(false); setLoadAttempt(attempt => attempt + 1); }}>Retry</button>
-          </> : <p role="status" className="text-charcoal-muted">Loading workspace configuration…</p>}
+          <p role="alert" className="text-red-700">Could not load configuration.</p>
+          <button type="button" className="btn-brand-secondary" onClick={() => { setLoadError(false); setLoadAttempt(attempt => attempt + 1); }}>Retry</button>
         </div>
       ) : (
         <div className="space-y-5">
@@ -264,7 +266,7 @@ export default function Configuration() {
                     <p className="text-xs text-charcoal-muted" id="configuration-logo-hint">Choose an image under 25 MB.</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <label className={`btn-brand-secondary relative !px-3 !py-1.5 ${busy ? 'opacity-50' : 'cursor-pointer focus-within:ring-2 focus-within:ring-brand'}`}>
-                        {settings.logo ? 'Replace logo' : 'Upload logo'}
+                        {importingImage ? <><BusyIndicator />Preparing logo…</> : settings.logo ? 'Replace logo' : 'Upload logo'}
                         <input type="file" className="sr-only" accept="image/*" onChange={importImage} aria-describedby="configuration-logo-hint" />
                       </label>
                       {settings.logo && <button type="button" className="rounded-md px-2 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50" onClick={() => update({ logo: '' })}>Remove logo</button>}

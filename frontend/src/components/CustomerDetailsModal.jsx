@@ -1,3 +1,5 @@
+import { ActionButton } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../api/apiClient';
@@ -119,9 +121,7 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose, drawer = false }) => 
 
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
           {loading ? (
-            <div className="flex justify-center items-center h-32">
-              <div className="w-7 h-7 border-3 border-brand border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <ContentSkeleton label="customer details" variant="fields" />
           ) : (
             <>
               {/* Information */}
@@ -226,10 +226,10 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose, drawer = false }) => 
         {historyError && <p role="alert" className="px-4 pb-3 text-xs text-red-600">{historyError}</p>}
         {(nextCursors.calls || nextCursors.services) && (
           <div className="px-4 pb-3 text-center">
-            <button type="button" onClick={loadMoreHistory} disabled={loadingMore}
+            <ActionButton type="button" onClick={loadMoreHistory} disabled={loadingMore}
               className="px-4 py-1.5 border border-stroke rounded-lg text-xs font-semibold disabled:opacity-50">
               {loadingMore ? 'Loading history...' : 'Load more history'}
-            </button>
+            </ActionButton>
           </div>
         )}
         <div className="p-3.5 border-t border-stroke bg-canvas flex justify-end">

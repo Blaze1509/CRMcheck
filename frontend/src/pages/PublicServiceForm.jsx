@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
@@ -5,6 +7,7 @@ import toast from 'react-hot-toast';
 
 const PublicServiceForm = () => {
   const { linkId } = useParams();
+  const [loadingCategories, setLoadingCategories] = useState(true);
   const [isValidating, setIsValidating] = useState(true);
   const [isValidLink, setIsValidLink] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,7 +25,9 @@ const PublicServiceForm = () => {
 
   useEffect(() => {
     validateLink();
-    fetchServiceCategories();
+    let active = true;
+    fetchServiceCategories().finally(() => { if (active) setLoadingCategories(false); });
+    return () => { active = false; };
   }, [linkId]);
 
   const validateLink = async () => {
@@ -99,16 +104,7 @@ const PublicServiceForm = () => {
     }));
   };
 
-  if (isValidating) {
-    return (
-      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand mx-auto mb-3"></div>
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Validating access link...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isValidating || (isValidLink && loadingCategories)) return <PageSkeleton pathname="/share-service/request" />;
 
   if (!isValidLink) {
     return (
@@ -169,7 +165,7 @@ const PublicServiceForm = () => {
             <p className="text-xs text-gray-300 mt-1">
               Please fill out your device and contact details for prompt service processing and tracking.
             </p>
-          </div>}><form onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-4"><fieldset className="crm-form-section"><legend><span>01</span>Contact details</legend><div className="crm-form-grid"><div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          </div>}><ActionForm onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-4"><fieldset className="crm-form-section"><legend><span>01</span>Contact details</legend><div className="crm-form-grid"><div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="field-publicserviceform-7681" className="block text-xs font-medium text-gray-600 mb-1.5">
                   Customer Name <span className="text-brand">*</span>
@@ -271,7 +267,7 @@ const PublicServiceForm = () => {
                 </div>
               </div>
             </div>
-<button
+<ActionButton showIndicator={false}
               type="submit"
               disabled={isSubmitting}
               className="w-full py-2.5 px-6 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-bold transition-all shadow-xs"
@@ -284,7 +280,7 @@ const PublicServiceForm = () => {
               ) : (
                 'Submit Service Request'
               )}
-            </button></form></IntakeLayout>
+            </ActionButton></ActionForm></IntakeLayout>
   );
 };
 

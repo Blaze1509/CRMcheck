@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useCustomRoles from '../hooks/useCustomRoles';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
@@ -139,16 +141,7 @@ const AdminUserManagement = () => {
     setShowConfirm(true);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-canvas">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-sm font-bold text-charcoal">Loading administrative portal...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <PageSkeleton pathname="/secreturl/manage" />;
 
   return (
     <div className="crm-page min-h-screen bg-canvas">
@@ -261,7 +254,7 @@ const AdminUserManagement = () => {
               <h2 className="text-base font-bold text-charcoal">Add New User</h2>
               <button aria-label="Close dialog" onClick={() => setShowAddForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
             </DialogHeader>
-            <form onSubmit={handleAddSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleAddSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-adminusermanagement-11701" className="block text-xs font-medium text-charcoal mb-1">Username *</label>
                 <input id="field-adminusermanagement-11701" type="text" value={formData.username} onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
@@ -295,8 +288,8 @@ const AdminUserManagement = () => {
               )}
               </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => setShowAddForm(false)} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Create</button>
-              </div></div></form>
+                <ActionButton type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Create</ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -309,7 +302,7 @@ const AdminUserManagement = () => {
               <h2 className="text-base font-bold text-charcoal">Edit User</h2>
               <button aria-label="Close dialog" onClick={() => setShowEditForm(false)} className="text-charcoal-muted hover:text-charcoal text-lg font-bold leading-none p-1">✕</button>
             </DialogHeader>
-            <form onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-adminusermanagement-15945" className="block text-xs font-medium text-charcoal mb-1">Username</label>
                 <input id="field-adminusermanagement-15945" type="text" value={editFormData.username} readOnly className="w-full px-3.5 py-2 bg-canvas border border-stroke rounded-lg text-xs sm:text-sm font-bold text-charcoal-muted cursor-not-allowed" />
@@ -343,8 +336,8 @@ const AdminUserManagement = () => {
               )}
               </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
                 <button type="button" onClick={() => setShowEditForm(false)} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Update</button>
-              </div></div></form>
+                <ActionButton type="submit" className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all">Update</ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
+import PageSkeleton from './LoadingSkeleton';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, token } = useAuthStore();
@@ -15,7 +16,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   }
   
   if (isCustomRole(user?.role)) {
-    if (!permissions) return <p role="status">Loading permissions?</p>;
+    if (!permissions) return <PageSkeleton pathname={pathname} />;
     if (permissions[pagesByPath[pathname]]?.includes('View')) return children;
     if (pathname === '/') {
       const firstPage = Object.keys(pagesByPath).find(path => permissions[pagesByPath[path]]?.includes('View'));

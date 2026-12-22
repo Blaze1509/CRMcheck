@@ -1,3 +1,5 @@
+import { ActionButton } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import { useEffect, useRef, useState } from 'react';
 import useSalesStore from '../store/salesStore';
 import { useListMotion } from '../hooks/useMotion';
@@ -144,7 +146,7 @@ export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdi
           </header>
           <div className="sp-history-grid">
             <div>
-              {loading && !details ? <ul className="sp-log-list" aria-hidden="true">{[0, 1, 2].map(n => <li key={n}><span className="sa-skel" /></li>)}</ul>
+              {loading && !details ? <ContentSkeleton label="firm activity" />
                 : logs.length === 0 ? <p className="sa-empty">No calls or visits logged yet. Log the first one to start the history.</p>
                 : <ol className="sp-log-list" ref={historyRef}>
                   {logs.map(log => {
@@ -167,7 +169,7 @@ export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdi
                     </li>;
                   })}
                 </ol>}
-              {details?.nextLogCursor && <button type="button" className="sa-more" onClick={loadOlder} disabled={loadingOlder}>{loadingOlder ? 'Loading…' : 'Show older activity'}</button>}
+              {details?.nextLogCursor && <ActionButton type="button" className="sa-more" onClick={loadOlder} disabled={loadingOlder}>{loadingOlder ? 'Loading…' : 'Show older activity'}</ActionButton>}
             </div>
             <aside className="sp-map" aria-label={mapLog ? 'Visit location' : 'Firm location'}>
               <header>

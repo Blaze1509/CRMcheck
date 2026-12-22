@@ -1,3 +1,5 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
@@ -6,6 +8,7 @@ import { useLocation } from 'react-router-dom';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ServiceOverview, ServicePriorities, ServiceAnalytics } from '../components/ServiceInsights';
 import { computeInsights } from '../utils/serviceInsights';
+import { readCurrentInsightsOpen } from '../utils/insightsPreference';
 import CallPipeline from '../components/CallPipeline';
 import ListRefreshStatus from '../components/ListRefreshStatus';
 import useCallStore from '../store/callStore';
@@ -47,12 +50,8 @@ const Dashboard = () => {
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
-  useScrollReveal(pageRef, '.cf-section-head, .cf-grid-2');
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
 
-  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
+  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loaded, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
   const [queueView, setQueueView] = useState('list');
@@ -63,6 +62,7 @@ const Dashboard = () => {
   const [insightCalls, setInsightCalls] = useState([]);
   const [insightsLoading, setInsightsLoading] = useState(true);
   const [insightsUpdatedAt, setInsightsUpdatedAt] = useState(null);
+  const [waitForOverview] = useState(readCurrentInsightsOpen);
   const counterKey = `${counters.total}|${counters.today}|${counters.pending}|${counters.completed}`;
   useEffect(() => {
     let alive = true;
@@ -155,10 +155,10 @@ const Dashboard = () => {
   const filteredCalls = calls;
   const loadMoreButton = calls.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
-      <button type="button" onClick={() => fetchCallPage(pageQuery, { append: true })} disabled={loadingMore}
+      <ActionButton type="button" onClick={() => fetchCallPage(pageQuery, { append: true })} disabled={loadingMore}
         className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
-      </button>
+      </ActionButton>
       <p className="text-[11px] text-charcoal-muted">Showing {calls.length} of {total}</p>
     </div>
   );
@@ -240,6 +240,14 @@ const Dashboard = () => {
     }
   };
 
+  const loadingPage = !listFailed && (!loaded || (insightsLoading && waitForOverview));
+  useScrollReveal(pageRef, '.cf-section-head, .cf-grid-2', !loadingPage);
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/" />;
+
   return (
     <div ref={pageRef} className="crm-page ">
       {/* Top Header & Action Controls */}
@@ -251,10 +259,10 @@ const Dashboard = () => {
         </div>
         <div className="cf-header-actions">
           {user?.role === 'HOST' && (
-            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+            <ActionButton busy={isExporting} type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
               <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
               {isExporting ? 'Exporting…' : 'Export Excel'}
-            </button>
+            </ActionButton>
           )}
           <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark">
             <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
@@ -469,7 +477,7 @@ const Dashboard = () => {
       {/* Desktop Table View */}
       <ListRefreshStatus refreshing={callsLoading && calls.length > 0} failed={listFailed} onRetry={() => fetchCallPage(pageQuery)} />
       {callsLoading && calls.length === 0 && (
-        <div className="text-center py-12 text-sm text-gray-500">Loading calls...</div>
+        <ContentSkeleton label="service calls" />
       )}
       {queueView === 'pipeline' ? <>
         <CallPipeline calls={filteredCalls} selectedCalls={selectedCalls} onSelectCall={handleSelectCall} showCheckboxes={user?.role === 'HOST'} />

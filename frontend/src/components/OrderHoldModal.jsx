@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -62,7 +63,7 @@ const OrderHoldModal = ({ order, onClose }) => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
             <div>
               <label htmlFor="field-orderholdmodal-3611" className="block text-xs font-medium text-charcoal mb-1">
                 Hold Remark <span className="text-brand">*</span>
@@ -85,14 +86,14 @@ const OrderHoldModal = ({ order, onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={!remark.trim() || isSubmitting}
                 className="flex-1 py-2 px-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600 disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
               >
                 {isSubmitting ? 'Holding...' : 'Confirm Hold'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </div>
     </Dialog>

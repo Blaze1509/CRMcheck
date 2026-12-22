@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useSalesStore from '../store/salesStore';
@@ -50,7 +51,7 @@ const CallLogModal = ({ entry, onClose }) => {
             <span className="text-sm font-bold text-charcoal">{entry.firmName}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5">
                 Call Direction <span className="text-brand">*</span>
@@ -107,14 +108,14 @@ const CallLogModal = ({ entry, onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={isSubmitting}
                 className="flex-1 py-2 px-4 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-bold transition-all shadow-xs"
               >
                 {isSubmitting ? 'Logging...' : 'Confirm Call'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </div>
     </Dialog>

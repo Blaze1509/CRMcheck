@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
@@ -168,8 +170,7 @@ const PublicSalesForm = () => {
       if (response.ok && data.success) {
         setIsValidLink(true);
         setPublicToken(data.publicToken);
-        // The form can render now; location inputs show their own loading state.
-        void loadCities(data.publicToken);
+        await loadCities(data.publicToken);
       } else {
         setIsValidLink(false);
         toast.error(data.error || 'Invalid or expired link');
@@ -254,16 +255,7 @@ const PublicSalesForm = () => {
     }));
   };
 
-  if (isValidating) {
-    return (
-      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand mx-auto mb-3"></div>
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Validating access link...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isValidating) return <PageSkeleton pathname="/share/sales/request" />;
 
   if (!isValidLink) {
     return (
@@ -324,7 +316,7 @@ const PublicSalesForm = () => {
             <p className="text-xs text-gray-300 mt-1">
               Please submit accurate firm, contact, GST, and address details to register in our supplier & customer network.
             </p>
-          </div>}><form onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-6">
+          </div>}><ActionForm onSubmit={handleSubmit} className="crm-structured-form p-6 sm:p-8 space-y-6">
             {/* Basic Information */}
             <div className="border-b border-stroke pb-6">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-4 flex items-center gap-2">
@@ -735,7 +727,7 @@ const PublicSalesForm = () => {
               </div>
             </div>
 
-            <button
+            <ActionButton showIndicator={false}
               type="submit"
               disabled={isSubmitting}
               className="w-full py-2.5 px-6 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-bold transition-all shadow-xs"
@@ -748,8 +740,8 @@ const PublicSalesForm = () => {
               ) : (
                 'Submit Dealer Registration'
               )}
-            </button>
-          </form></IntakeLayout>
+            </ActionButton>
+          </ActionForm></IntakeLayout>
   );
 };
 

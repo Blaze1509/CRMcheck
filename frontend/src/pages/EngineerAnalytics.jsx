@@ -1,3 +1,4 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
 import { CleanupChart } from '../components/EngineerCharts';
 import EngineerPerformance from '../components/EngineerPerformance';
 import { PageHeader } from '../components/WorkspaceUI';
@@ -85,6 +86,8 @@ const EngineerAnalytics = () => {
     );
   }
 
+  if (!report && !failedPeriod) return <PageSkeleton pathname="/analytics" />;
+
   return (
     <div className="crm-page ">
       {/* Header */}
@@ -125,9 +128,7 @@ const EngineerAnalytics = () => {
         </div>
 
         {loadingHistory ? (
-          <div className="px-6 py-8 text-center text-charcoal-muted">
-            <p className="text-xs font-semibold">Loading deletion logs...</p>
-          </div>
+          <ContentSkeleton label="call deletion logs" />
         ) : deletionHistory.length === 0 ? (
           <div className="px-6 py-8 text-center text-charcoal-muted">
             <p className="text-xs">No deletion records found</p>
@@ -174,9 +175,7 @@ const EngineerAnalytics = () => {
         </div>
 
         {loadingServiceHistory ? (
-          <div className="px-6 py-8 text-center text-charcoal-muted">
-            <p className="text-xs font-semibold">Loading service deletion logs...</p>
-          </div>
+          <ContentSkeleton label="service deletion logs" />
         ) : serviceDeletionHistory.length === 0 ? (
           <div className="px-6 py-8 text-center text-charcoal-muted">
             <p className="text-xs">No service deletion records found</p>

@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import { PageHeader } from '../components/WorkspaceUI';
 import React, { useEffect, useState } from 'react';
 import useAuthStore from '../store/authStore';
@@ -8,6 +10,7 @@ const Profile = () => {
   const { user } = useAuthStore();
   const fetchMyCallCounts = useCallStore(state => state.fetchMyCallCounts);
   // Counted by the server over every call in this user's scope (no longer depends on a list loaded elsewhere).
+  const [loadingStats, setLoadingStats] = useState(true);
   const [userStats, setUserStats] = useState({ created: 0, assigned: 0, completed: 0, pending: 0 });
   const [metaAvailable, setMetaAvailable] = useState(false);
   const [linkCommand, setLinkCommand] = useState('');
@@ -39,9 +42,11 @@ const Profile = () => {
   }
   useEffect(() => {
     let active = true;
-    fetchMyCallCounts().then(stats => { if (active && stats) setUserStats(stats); }).catch(() => {});
+    fetchMyCallCounts().then(stats => { if (active && stats) setUserStats(stats); }).catch(() => {}).finally(() => { if (active) setLoadingStats(false); });
     return () => { active = false; };
   }, [fetchMyCallCounts, user?.id]);
+
+  if (loadingStats) return <PageSkeleton pathname="/profile" />;
 
   return (
     <div className="crm-page ">
@@ -116,9 +121,9 @@ const Profile = () => {
         <section className="crm-panel p-6 mt-6">
           <h2 className="text-lg font-semibold">WhatsApp assistant</h2>
           <p className="my-2 text-sm">Link the WhatsApp number shown on your profile for 24 hours.</p>
-          <button type="button" className="px-3 py-2 rounded bg-gray-900 text-white" disabled={linkBusy} onClick={generateLink}>
+          <ActionButton type="button" className="px-3 py-2 rounded bg-gray-900 text-white" disabled={linkBusy} onClick={generateLink}>
             {linkBusy ? 'Generating…' : 'Generate link command'}
-          </button>
+          </ActionButton>
           {linkStatus && <p role="status" className="mt-2 text-sm">{linkStatus}</p>}
           {linkCommand && (
             <label className="block mt-3 text-sm">

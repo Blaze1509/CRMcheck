@@ -1,7 +1,10 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import useInitialLoad from '../hooks/useInitialLoad';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { SettingsFrame } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
 import useServiceCategoryStore from '../store/serviceCategoryStore';
@@ -36,12 +39,8 @@ const CategorySettings = () => {
     }
   });
 
-  useEffect(() => {
-    if (user?.role === 'HOST') {
-      if (categories.length === 0) fetchCategories();
-      if (serviceCategories.length === 0) fetchServiceCategories();
-    }
-  }, [user?.role, categories.length, serviceCategories.length, fetchCategories, fetchServiceCategories]);
+  const loadCategories = useCallback(() => Promise.allSettled([fetchCategories(), fetchServiceCategories()]), [fetchCategories, fetchServiceCategories]);
+  const loadingPage = useInitialLoad(loadCategories, user?.role === 'HOST');
 
   const handleAddCategory = async (e) => {
     e.preventDefault();
@@ -119,6 +118,8 @@ const CategorySettings = () => {
     );
   }
 
+  if (loadingPage) return <PageSkeleton pathname="/settings/categories" />;
+
   return (
     <div className="crm-page ">
       {/* Header */}
@@ -180,12 +181,12 @@ const CategorySettings = () => {
                     >
                       Edit
                     </button>
-                    <button
+                    <ActionButton
                       onClick={() => handleDeleteCategory(category.id, 'call')}
                       className="flex-1 bg-red-50 text-red-700 border border-red-200 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-100 transition-colors"
                     >
                       Delete
-                    </button>
+                    </ActionButton>
                   </div>
                 </div>
               ))
@@ -231,12 +232,12 @@ const CategorySettings = () => {
                           >
                             Edit
                           </button>
-                          <button
+                          <ActionButton
                             onClick={() => handleDeleteCategory(category.id, 'call')}
                             className="bg-red-50 text-red-700 border border-red-200 px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-red-100 transition-colors"
                           >
                             Delete
-                          </button>
+                          </ActionButton>
                         </div>
                       </td>
                     </tr>
@@ -299,12 +300,12 @@ const CategorySettings = () => {
                     >
                       Edit
                     </button>
-                    <button
+                    <ActionButton
                       onClick={() => handleDeleteCategory(category.id, 'service')}
                       className="flex-1 bg-red-50 text-red-700 border border-red-200 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-100 transition-colors"
                     >
                       Delete
-                    </button>
+                    </ActionButton>
                   </div>
                 </div>
               ))
@@ -350,12 +351,12 @@ const CategorySettings = () => {
                           >
                             Edit
                           </button>
-                          <button
+                          <ActionButton
                             onClick={() => handleDeleteCategory(category.id, 'service')}
                             className="bg-red-50 text-red-700 border border-red-200 px-3 py-1.5 rounded-md text-xs font-semibold hover:bg-red-100 transition-colors"
                           >
                             Delete
-                          </button>
+                          </ActionButton>
                         </div>
                       </td>
                     </tr>
@@ -384,7 +385,7 @@ const CategorySettings = () => {
                 </svg>
               </button>
             </DialogHeader>
-            <form onSubmit={handleAddCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleAddCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-categorysettings-20617" className="block text-xs font-medium text-charcoal mb-1.5">
                   Category Name <span className="text-brand">*</span>
@@ -407,13 +408,13 @@ const CategorySettings = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors"
                 >
                   Save Category
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -435,7 +436,7 @@ const CategorySettings = () => {
                 </svg>
               </button>
             </DialogHeader>
-            <form onSubmit={handleEditCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleEditCategory} className="crm-dialog-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-categorysettings-23509" className="block text-xs font-medium text-charcoal mb-1.5">
                   Category Name <span className="text-brand">*</span>
@@ -457,13 +458,13 @@ const CategorySettings = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors"
                 >
                   Update Category
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}

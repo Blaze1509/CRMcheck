@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -66,7 +67,7 @@ const OrderEditModal = ({ order, onClose }) => {
             </svg>
           </button>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="crm-dialog-form p-5 space-y-3.5 overflow-y-auto flex-1"><div className="crm-dialog-form-body">
+        <ActionForm onSubmit={handleSubmit} className="crm-dialog-form p-5 space-y-3.5 overflow-y-auto flex-1"><div className="crm-dialog-form-body">
           <div className="bg-canvas border border-stroke rounded-lg p-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase text-charcoal-muted tracking-wider">Firm</span>
             <span className="text-xs font-bold text-charcoal">{order.salesEntry?.firmName}</span>
@@ -165,11 +166,11 @@ const OrderEditModal = ({ order, onClose }) => {
               className="flex-1 py-2 px-3 bg-canvas-alt text-charcoal rounded-lg hover:bg-brand-dark hover:text-white text-xs font-semibold transition-colors">
               Cancel
             </button>
-            <button type="submit" disabled={(!isTableRemark && !orderRemark.trim()) || !brandName || dispatchFrom.length === 0 || isSubmitting}
+            <ActionButton type="submit" disabled={(!isTableRemark && !orderRemark.trim()) || !brandName || dispatchFrom.length === 0 || isSubmitting}
               className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
               {isSubmitting ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div></div></form>
+            </ActionButton>
+          </div></div></ActionForm>
       </div>
     </Dialog>
   );

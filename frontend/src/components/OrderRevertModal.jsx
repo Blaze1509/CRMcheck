@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -66,7 +67,7 @@ const OrderRevertModal = ({ order, onClose }) => {
             {order.cancelledAt ? new Date(order.cancelledAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
           </div>
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
             <div>
               <label className="block text-xs font-medium text-charcoal mb-1.5">
                 Revert to Status <span className="text-brand">*</span>
@@ -134,14 +135,14 @@ const OrderRevertModal = ({ order, onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={!canSubmit}
                 className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
               >
                 {isSubmitting ? 'Reverting...' : 'Revert Order'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </div>
     </Dialog>

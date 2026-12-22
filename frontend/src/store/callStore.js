@@ -21,6 +21,7 @@ const useCallStore = create((set, get) => ({
   counters: { total: 0, today: 0, pending: 0, completed: 0 },
   users: [],
   completedIds: [],
+  loaded: false,
   loading: false,
   loadingMore: false,
   failed: false,
@@ -68,7 +69,7 @@ const useCallStore = create((set, get) => ({
       const { items, total, scopeTotal, counters, users, completedIds } = response.data;
       set(state => ({
         calls: append ? [...state.calls, ...items.filter(c => !state.calls.some(existing => existing.id === c.id))] : items,
-        total, scopeTotal, counters, users, completedIds, loading: false, loadingMore: false, failed: false,
+        total, scopeTotal, counters, users, completedIds, loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;

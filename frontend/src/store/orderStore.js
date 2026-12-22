@@ -30,6 +30,7 @@ const useOrderStore = create((set, get) => ({
   scopeTotal: 0,
   stats: EMPTY_STATS,
   creators: [],
+  loaded: false,
   loading: false,
   loadingMore: false,
   failed: false,
@@ -68,7 +69,7 @@ const useOrderStore = create((set, get) => ({
       const { items, total, scopeTotal, stats, creators } = response.data;
       set(state => ({
         orders: append ? [...state.orders, ...items.filter(o => !state.orders.some(existing => existing.id === o.id))] : items,
-        total, scopeTotal, stats, creators, loading: false, loadingMore: false, failed: false,
+        total, scopeTotal, stats, creators, loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (err) {
       if (!request.isLatest() || isAbortError(err)) return;

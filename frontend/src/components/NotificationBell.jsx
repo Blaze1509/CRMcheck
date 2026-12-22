@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ActionButton } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import apiClient from '../api/apiClient';
 import { createCoalescedTask } from '../utils/sharedRequests';
 import useAuthStore from '../store/authStore';
@@ -8,6 +10,8 @@ const NotificationBell = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [loadingList, setLoadingList] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [selectedNotifications, setSelectedNotifications] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const { user } = useAuthStore();
@@ -41,11 +45,14 @@ const NotificationBell = () => {
 
   const fetchNotifications = async () => {
     const requestId = ++listRequest.current;
+    setLoadingList(true);
     try {
       const response = await apiClient.get('/notifications');
       if (requestId === listRequest.current) setNotifications(response.data || []);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
+    } finally {
+      if (requestId === listRequest.current) setLoadingList(false);
     }
   };
 
@@ -62,14 +69,9 @@ const NotificationBell = () => {
   };
 
   const deleteNotifications = async (notificationIds) => {
+    const owner = user.id;
+    setDeleting(true);
     try {
-      setNotifications(prev => {
-        const filtered = prev.filter(n => !notificationIds.includes(n.id));
-        setSelectedNotifications(new Set());
-        setSelectAll(false);
-        return filtered;
-      });
-      
       if (notificationIds.length === 1) {
         await apiClient.delete(`/notifications/${notificationIds[0]}`);
       } else {
@@ -78,11 +80,18 @@ const NotificationBell = () => {
         });
       }
       
-      fetchUnreadCount();
+      if (useAuthStore.getState().user?.id !== owner) return;
+      setNotifications(prev => prev.filter(n => !notificationIds.includes(n.id)));
+      setSelectedNotifications(new Set());
+      setSelectAll(false);
+      await fetchUnreadCount();
     } catch (error) {
+      if (useAuthStore.getState().user?.id !== owner) return;
       console.error('Failed to delete notifications:', error);
-      fetchNotifications();
-      fetchUnreadCount();
+      await Promise.all([fetchNotifications(), fetchUnreadCount()]);
+      throw error;
+    } finally {
+      if (useAuthStore.getState().user?.id === owner) setDeleting(false);
     }
   };
 
@@ -110,12 +119,14 @@ const NotificationBell = () => {
 
   const handleDeleteSelected = () => {
     if (selectedNotifications.size > 0) {
-      deleteNotifications(Array.from(selectedNotifications));
+      return deleteNotifications(Array.from(selectedNotifications));
     }
   };
 
   useEffect(() => {
     setUnreadCount(0);
+    setDeleting(false);
+    setLoadingList(false);
     setNotifications([]);
     setSelectedNotifications(new Set());
     setSelectAll(false);
@@ -213,25 +224,26 @@ const NotificationBell = () => {
                   <input
                     type="checkbox"
                     checked={selectAll}
+                    disabled={deleting}
                     onChange={handleSelectAll}
                     className="accent-brand rounded"
                   />
                   All
                 </label>
                 {selectedNotifications.size > 0 && (
-                  <button
+                  <ActionButton type="button"
                     onClick={handleDeleteSelected}
                     className="bg-brand text-white px-2.5 py-1 rounded-md text-[10px] font-bold hover:bg-brand-dark transition-colors shadow-xs"
                   >
                     Delete ({selectedNotifications.size})
-                  </button>
+                  </ActionButton>
                 )}
               </div>
             )}
           </div>
           
           <div className="flex-1 overflow-y-auto divide-y divide-stroke">
-            {notifications.length === 0 ? (
+            {loadingList && notifications.length === 0 ? <ContentSkeleton label="notifications" /> : notifications.length === 0 ? (
               <div className="p-8 text-center text-gray-400 text-xs font-medium">
                 No notifications to display
               </div>
@@ -247,29 +259,26 @@ const NotificationBell = () => {
                     <input aria-label="Select record"
                       type="checkbox"
                       checked={selectedNotifications.has(notification.id)}
+                      disabled={deleting}
                       onChange={() => handleSelectNotification(notification.id)}
                       className="mt-1 flex-shrink-0 accent-brand rounded"
                       onClick={(e) => e.stopPropagation()}
                     />
-                    <div 
-                      className="flex-1 min-w-0 cursor-pointer"
-                      onClick={() => {
-                        if (!notification.isRead) {
-                          markAsRead(notification.id);
-                        }
-                      }}
+                    <ActionButton type="button"
+                      className="flex-1 min-w-0 text-left"
+                      onClick={() => !notification.isRead && markAsRead(notification.id)}
                     >
-                      <p className={`text-xs break-words leading-relaxed ${
+                      <span className={`block text-xs break-words leading-relaxed ${
                         !notification.isRead ? 'font-bold text-charcoal' : 'text-gray-600'
                       } ${
                         notification.type === 'VISITED_DUPLICATE_CALL' ? 'text-brand font-bold' : ''
                       }`}>
                         {notification.message}
-                      </p>
-                      <p className="text-[10px] text-gray-400 mt-1 font-medium">
+                      </span>
+                      <span className="block text-[10px] text-gray-400 mt-1 font-medium">
                         {new Date(notification.createdAt).toLocaleString()}
-                      </p>
-                    </div>
+                      </span>
+                    </ActionButton>
                     {!notification.isRead && (
                       <div className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0 bg-brand"></div>
                     )}

@@ -1,0 +1,95 @@
+.crm-action-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: .45em;
+  vertical-align: -.13em;
+  border: .15em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: crm-action-spin .7s linear infinite;
+}
+@keyframes crm-action-spin { to { transform: rotate(1turn); } }
+
+.crm-skeleton { --crm-placeholder: rgb(var(--crm-border) / .75); min-width: 0; }
+.crm-page-skeleton { padding-block: 4px 24px; }
+.crm-skeleton-content { display: grid; gap: 16px; }
+.crm-skeleton-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+.crm-skeleton-heading > div { display: grid; gap: 12px; width: min(24rem, 65%); }
+.crm-skeleton-heading > div .crm-skeleton-bar:first-child { height: 36px; width: 78%; }
+.crm-skeleton-heading > div .crm-skeleton-bar:last-child { height: 12px; }
+.crm-skeleton-heading > .crm-skeleton-bar { height: 38px; width: min(8rem, 28%); }
+.crm-skeleton-bar, .crm-skeleton-avatar {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--crm-placeholder);
+}
+.crm-skeleton-bar::after, .crm-skeleton-avatar::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 28%, rgb(255 255 255 / .44) 48%, transparent 68%);
+  content: '';
+  transform: translateX(-100%);
+  animation: crm-skeleton-sweep 1.5s .18s ease-in-out 2;
+}
+@keyframes crm-skeleton-sweep { to { transform: translateX(100%); } }
+.crm-skeleton-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid rgb(var(--crm-border));
+  border-radius: var(--crm-radius);
+  background: rgb(var(--crm-surface));
+}
+.crm-skeleton-panel > .crm-skeleton-bar:nth-child(2n) { width: 67%; }
+.crm-skeleton-dark { --crm-placeholder: rgb(230 234 255 / .2); background: rgb(var(--crm-sidebar)); border-color: rgb(var(--crm-sidebar)); }
+.crm-skeleton-dark .crm-skeleton-bar::after { opacity: .33; }
+.crm-skeleton-overview, .crm-skeleton-split, .crm-skeleton-cards, .crm-skeleton-fields, .crm-skeleton-auth, .crm-skeleton-intake { display: grid; gap: 14px; min-width: 0; }
+.crm-skeleton-overview { grid-template-columns: 1.15fr 1fr 1fr; }
+.crm-skeleton-overview > .crm-skeleton-panel { min-height: 220px; align-content: center; }
+.crm-skeleton-overview .crm-skeleton-dark .crm-skeleton-bar:first-child { height: 40px; width: 32%; }
+.crm-skeleton-split { grid-template-columns: 1.4fr 1fr; }
+.crm-skeleton-cards { grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); }
+.crm-skeleton-cards .crm-skeleton-panel > .crm-skeleton-bar:first-child { width: 52%; }
+.crm-skeleton-cards .crm-skeleton-panel > .crm-skeleton-bar:nth-child(2) { width: 27%; height: 25px; }
+.crm-skeleton-toolbar, .crm-skeleton-row { display: grid; grid-template-columns: 1.3fr 1fr .75fr .55fr; align-items: center; gap: 14px; min-width: 0; }
+.crm-skeleton-toolbar { margin-bottom: 6px; }
+.crm-skeleton-toolbar .crm-skeleton-bar { height: 31px; }
+.crm-skeleton-row { padding: 11px 0; border-bottom: 1px solid rgb(var(--crm-border) / .7); }
+.crm-skeleton-row:nth-child(even) > .crm-skeleton-bar:nth-child(odd) { width: 78%; }
+.crm-skeleton-row:last-child { border-bottom: 0; }
+.crm-skeleton-chart { min-height: 170px; align-content: end; }
+.crm-skeleton-avatar { width: 60px; height: 60px; border-radius: 50%; }
+.crm-skeleton-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crm-skeleton-field { display: grid; gap: 7px; }
+.crm-skeleton-field > .crm-skeleton-bar:first-child { width: 42%; height: 10px; }
+.crm-skeleton-field > .crm-skeleton-bar:last-child, .crm-skeleton-submit { height: 37px; }
+.crm-page-skeleton--auth, .crm-page-skeleton--public-call, .crm-page-skeleton--public-sales, .crm-page-skeleton--public-service { padding: clamp(18px, 5vw, 70px) 16px; }
+.crm-skeleton-auth { max-width: 900px; width: 100%; margin: 6vh auto 0; grid-template-columns: 1fr 1fr; }
+.crm-skeleton-auth > .crm-skeleton-panel { min-height: 365px; align-content: center; gap: 18px; padding: clamp(20px, 4vw, 45px); }
+.crm-skeleton-auth .crm-skeleton-fields { grid-template-columns: 1fr; }
+.crm-skeleton-intake { max-width: 1120px; width: 100%; margin: 0 auto; grid-template-columns: minmax(150px, .5fr) 1fr; }
+.crm-skeleton-intro { display: grid; gap: 12px; align-content: start; padding: 20px 10px; }
+.crm-skeleton-intro .crm-skeleton-bar:first-child { height: 34px; }
+.crm-skeleton-content-only { padding: 12px 16px; }
+.crm-skeleton-content-only .crm-skeleton-content { gap: 5px; }
+.crm-auth-skeleton { max-width: 1440px; margin: auto; padding: clamp(16px, 4vw, 40px); }
+@media (max-width: 700px) {
+  .crm-skeleton-overview, .crm-skeleton-split, .crm-skeleton-intake, .crm-skeleton-auth { grid-template-columns: 1fr; }
+  .crm-skeleton-overview > :not(:first-child) { display: none; }
+  .crm-skeleton-overview > .crm-skeleton-panel { min-height: 156px; }
+  .crm-skeleton-auth > .crm-skeleton-dark { display: none; }
+  .crm-skeleton-toolbar, .crm-skeleton-row { grid-template-columns: 1.3fr .75fr .55fr; }
+  .crm-skeleton-row > :nth-child(4) { display: none; }
+  .crm-skeleton-heading > div .crm-skeleton-bar:first-child { height: 29px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-action-spinner, .crm-skeleton-bar::after, .crm-skeleton-avatar::after, .animate-spin { animation: none; }
+}

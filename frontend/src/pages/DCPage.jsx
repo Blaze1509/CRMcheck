@@ -1,3 +1,5 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import { QueryToolbar } from '../components/RecordWorkspace';
 import InsightsPanel from '../components/InsightsPanel';
 import { useLocation } from 'react-router-dom';
@@ -24,12 +26,11 @@ const DCPage = () => {
   
   const headerRef = useRef(null);
   const pageRef = useRef(null);
-  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const listRef = useRef(null);
   const queueRef = useRef(null);
 
-  const { dcCalls, total, counts, loading, loadingMore, failed: listFailed, fetchDCPage, refreshDCCalls, completeDC } = useDCStore();
+  const { dcCalls, total, counts, loaded, loading, loadingMore, failed: listFailed, fetchDCPage, refreshDCCalls, completeDC } = useDCStore();
   
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useDCStore.getState().attachView(), []);
@@ -47,18 +48,15 @@ const DCPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pageQuery is derived from exactly these inputs
   }, [filter, debouncedSearch]);
 
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
 
   // Rows arrive filtered by the server (one or more loaded pages).
   const filteredCalls = dcCalls;
   const loadMoreButton = dcCalls.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
-      <button type="button" onClick={() => fetchDCPage(pageQuery, { append: true })} disabled={loadingMore}
+      <ActionButton type="button" onClick={() => fetchDCPage(pageQuery, { append: true })} disabled={loadingMore}
         className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
-      </button>
+      </ActionButton>
       <p className="text-[11px] text-charcoal-muted">Showing {dcCalls.length} of {total}</p>
     </div>
   );
@@ -90,6 +88,14 @@ const DCPage = () => {
       ? 'bg-brand-light text-brand border border-brand/30'
       : 'bg-canvas-alt text-charcoal border border-stroke';
   };
+
+  const loadingPage = !loaded && !listFailed;
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2', !loadingPage);
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/dc" />;
 
   return (
     <div ref={pageRef} className="crm-page ">
@@ -130,7 +136,7 @@ const DCPage = () => {
 
       <ListRefreshStatus refreshing={loading && dcCalls.length > 0} failed={listFailed} onRetry={() => fetchDCPage(pageQuery)} />
       {loading && filteredCalls.length === 0 ? (
-        <p className="dc-empty-state">Loading challans…</p>
+        <ContentSkeleton label="challans" />
       ) : filteredCalls.length === 0 ? (
         <div className="dc-empty-state">
           <strong>{searchQuery ? 'No challans match your search' : filter === 'PENDING' ? 'No pending paperwork' : filter === 'COMPLETED' ? 'No completed challans yet' : 'No challans yet'}</strong>
@@ -196,7 +202,7 @@ const DCPage = () => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={() => handleCompleteDC(showCompleteConfirm)}
                 disabled={isCompleting}
                 className={`flex-1 py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors ${
@@ -206,7 +212,7 @@ const DCPage = () => {
                 }`}
               >
                 {isCompleting ? 'Updating...' : 'Yes, Complete'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

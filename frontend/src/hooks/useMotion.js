@@ -36,9 +36,10 @@ export function useSwapMotion(ref, key) {
 }
 
 /** Sections below the fold fade up once as they scroll into view. */
-export function useScrollReveal(ref, selector) {
+export function useScrollReveal(ref, selector, enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     const ctx = gsap.context(() => revealOnScroll(ref.current, selector), ref);
     return () => ctx.revert();
-  }, [ref, selector]);
+  }, [ref, selector, enabled]);
 }

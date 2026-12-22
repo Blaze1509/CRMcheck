@@ -1,13 +1,7 @@
 import { useId, useState, useSyncExternalStore } from 'react';
+import { phoneInsights, wideInsights, phoneInsightsQuery, readInsightsOpen } from '../utils/insightsPreference';
 
-// Phones start folded and larger screens start open; each remembers its own last choice.
-const PHONE = { key: 'callflow:phone-insights', byDefault: false };
-const WIDE = { key: 'callflow:wide-insights', byDefault: true };
-const readOpen = ({ key, byDefault }) => {
-  try { const saved = localStorage.getItem(key); return saved ? saved === 'open' : byDefault; } catch { return byDefault; }
-};
-
-const phoneScreen = window.matchMedia('(max-width: 767px)');
+const phoneScreen = window.matchMedia(phoneInsightsQuery);
 const watchScreen = notify => { phoneScreen.addEventListener('change', notify); return () => phoneScreen.removeEventListener('change', notify); };
 
 /**
@@ -16,12 +10,12 @@ const watchScreen = notify => { phoneScreen.addEventListener('change', notify); 
  */
 export default function InsightsPanel({ children }) {
   const isPhone = useSyncExternalStore(watchScreen, () => phoneScreen.matches);
-  const [openOn, setOpenOn] = useState(() => ({ phone: readOpen(PHONE), wide: readOpen(WIDE) }));
+  const [openOn, setOpenOn] = useState(() => ({ phone: readInsightsOpen(phoneInsights), wide: readInsightsOpen(wideInsights) }));
   const bodyId = useId();
   const open = isPhone ? openOn.phone : openOn.wide;
   const toggle = () => {
     setOpenOn(current => ({ ...current, [isPhone ? 'phone' : 'wide']: !open }));
-    try { localStorage.setItem((isPhone ? PHONE : WIDE).key, open ? 'closed' : 'open'); } catch { /* private mode: not remembered */ }
+    try { localStorage.setItem((isPhone ? phoneInsights : wideInsights).key, open ? 'closed' : 'open'); } catch { /* private mode: not remembered */ }
   };
   return <div className={`cf-insights ${open ? 'is-open' : ''}`}>
     <button type="button" className="cf-insights-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>

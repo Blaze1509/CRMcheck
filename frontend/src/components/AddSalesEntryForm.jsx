@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useRef } from 'react';
 import useSalesStore from '../store/salesStore';
@@ -267,22 +268,22 @@ const AddSalesEntryForm = ({ onClose }) => {
               </div>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
+              <ActionButton
                 type="button"
                 onClick={handleDownloadTemplate}
                 disabled={isImporting}
                 className="flex-1 sm:flex-none px-3 py-1.5 bg-white border border-stroke hover:bg-canvas-alt text-charcoal text-xs font-semibold rounded-lg transition-colors"
               >
                 Template
-              </button>
-              <button
+              </ActionButton>
+              <ActionButton busy={isImporting}
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting}
                 className="flex-1 sm:flex-none px-3.5 py-1.5 bg-charcoal hover:bg-charcoal-dark text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
               >
                 {isImporting ? 'Reading...' : 'Import File'}
-              </button>
+              </ActionButton>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -293,7 +294,7 @@ const AddSalesEntryForm = ({ onClose }) => {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="md:col-span-2">
                 <label htmlFor="field-addsalesentryform-11923" className="block text-xs font-medium text-charcoal mb-1">Firm Name <span className="text-brand">*</span></label>
@@ -465,14 +466,14 @@ const AddSalesEntryForm = ({ onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={isSubmitting}
                 className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors disabled:opacity-50"
               >
                 {isSubmitting ? 'Creating Entry...' : 'Save Sales Entry'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </Dialog>
 

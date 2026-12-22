@@ -1,3 +1,4 @@
+import { ActionButton } from './AsyncAction';
 import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useClickOutside from '../hooks/useClickOutside';
@@ -120,13 +121,13 @@ const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={handleFinalConfirm}
                 disabled={!secretPassword.trim() || isDeleting}
                 className="flex-1 bg-red-600 text-white py-2 px-3 rounded-lg hover:bg-red-700 disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
               >
                 {isDeleting ? 'Deleting...' : 'Delete Permanently'}
-              </button>
+              </ActionButton>
             </div>
           </>
         )}

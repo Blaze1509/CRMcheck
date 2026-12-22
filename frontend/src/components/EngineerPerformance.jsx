@@ -1,3 +1,5 @@
+import { ActionButton } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatHours } from '../utils/formatHours';
@@ -104,8 +106,8 @@ function Outcomes({ engineers, periodLabel, loading, failed, onRetry }) {
         </select>
       </label>}
     </header>
-    {loading ? <p className="ep-empty" role="status">Loading outcomes…</p>
-      : failed ? <p className="ep-empty">Could not load outcomes. <button type="button" onClick={onRetry}>Retry</button></p>
+    {loading ? <ContentSkeleton label="engineer outcomes" variant="cards" />
+      : failed ? <p className="ep-empty">Could not load outcomes. <ActionButton type="button" onClick={onRetry}>Retry</ActionButton></p>
         : rows.length === 0 ? <p className="ep-empty">No engineers to compare.</p> : <>
           <div className="ep-outcomes-summary">
             <strong>{number.format(closed)} of {number.format(assigned)} closed</strong><span>{periodLabel}</span>

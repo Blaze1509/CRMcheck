@@ -1,3 +1,4 @@
+import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useEffect } from 'react';
 import useClickOutside from '../hooks/useClickOutside';
@@ -34,12 +35,12 @@ const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel }) => {
           >
             Cancel
           </button>
-          <button
+          <ActionButton
             onClick={onConfirm}
             className="flex-1 bg-brand text-white py-2 px-3 rounded-lg hover:bg-brand-dark text-xs font-semibold transition-colors shadow-xs"
           >
             Confirm
-          </button>
+          </ActionButton>
         </div>
       </div>
     </Dialog>

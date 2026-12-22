@@ -14,6 +14,7 @@ const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useSalesStor
 const useSalesStore = create((set, get) => ({
   entries: [],
    salesLogs: [],
+  loaded: false,
   loading: false,
   loadingMore: false,
   failed: false,
@@ -43,7 +44,7 @@ const useSalesStore = create((set, get) => ({
       const optionsUpdate = options ? { options, optionsField: query.field } : {};
       set(state => ({
         entries: append ? [...state.entries, ...items.filter(e => !state.entries.some(existing => existing.id === e.id))] : items,
-        total, scopeTotal, stats, cities, areas, creators, ...optionsUpdate, loading: false, loadingMore: false, failed: false,
+        total, scopeTotal, stats, cities, areas, creators, ...optionsUpdate, loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;

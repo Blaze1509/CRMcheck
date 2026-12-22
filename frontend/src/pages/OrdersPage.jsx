@@ -1,3 +1,5 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import InsightsPanel from '../components/InsightsPanel';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog from '../components/Dialog';
@@ -116,7 +118,7 @@ const OrdersPage = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
   const [summary, setSummary] = useState(null);
 
-  const { orders, total, scopeTotal, stats, creators, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder, fetchDispatchSummary } = useOrderStore();
+  const { orders, total, scopeTotal, stats, creators, loaded, loading, loadingMore, failed: listFailed, fetchOrderPage, refreshOrders, fetchAllOrders, cancelOrder, fetchDispatchSummary } = useOrderStore();
   const { user, fetchUsers } = useAuthStore();
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useOrderStore.getState().attachView(), []);
@@ -136,9 +138,6 @@ const OrdersPage = () => {
   const headerRef = useRef(null);
   const tbodyRef = useRef(null);
 
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
 
   const canAction = ORDER_ACTION_ROLES.includes(user?.role);
   const canSeeAll = ALL_ORDER_ROLES.includes(user?.role);
@@ -242,9 +241,14 @@ const OrdersPage = () => {
 
   const handleCancel = async (order) => {
     setIsCancelling(true);
-    await cancelOrder(order.id);
-    setIsCancelling(false);
-    setConfirmCancel(null);
+    try {
+      await cancelOrder(order.id);
+      setConfirmCancel(null);
+    } catch {
+      // The store displays the request error. Keep the confirmation open for retry.
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   const handleSort = (key) => {
@@ -276,9 +280,9 @@ const OrdersPage = () => {
   const hasMore = orders.length < total;
   const loadMoreButton = hasMore && (
     <div className="od-more-rows">
-      <button type="button" className="cf-btn cf-btn--ghost" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}>
+      <ActionButton type="button" className="cf-btn cf-btn--ghost" onClick={() => fetchOrderPage(pageQuery, { append: true })} disabled={loadingMore}>
         {loadingMore ? 'Loading…' : 'Load more'}
-      </button>
+      </ActionButton>
       <span>Showing {num(orders.length)} of {num(total)}</span>
     </div>
   );
@@ -299,6 +303,13 @@ const OrdersPage = () => {
     </div>
   );
 
+  const loadingPage = !loaded && !listFailed;
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/orders" />;
+
   return (
     <div className="crm-page od-page">
       <PageHeader ref={headerRef} className="cf-page-header">
@@ -309,9 +320,9 @@ const OrdersPage = () => {
         </div>
         <div className="cf-header-actions">
           {isHost && (
-            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+            <ActionButton busy={isExporting} type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
               <SalesIcon name="download" />{isExporting ? 'Exporting…' : 'Export Excel'}
-            </button>
+            </ActionButton>
           )}
           {!isReadOnly && (
             <button type="button" onClick={() => setShowShareModal(true)} className="cf-btn cf-btn--dark"><SalesIcon name="share" />Share intake</button>
@@ -415,7 +426,7 @@ const OrdersPage = () => {
         <ListRefreshStatus refreshing={loading && orders.length > 0} failed={listFailed} onRetry={() => fetchOrderPage(pageQuery)} />
 
         {registerView === 'board' ? (
-          loading && orders.length === 0 ? <div className="od-loading" aria-label="Loading orders">{[0, 1, 2].map(i => <span key={i} />)}</div> : orders.length === 0 ? emptyState : <div className="od-board">
+          loading && orders.length === 0 ? <ContentSkeleton label="orders" /> : orders.length === 0 ? emptyState : <div className="od-board">
             {orders.map(order => {
               const f = orderFigures(order);
               const actions = orderActions(order, roleFlags);
@@ -434,7 +445,7 @@ const OrdersPage = () => {
         ) : <>
         <ResponsiveView desktop breakpoint={1280}>
           {loading && orders.length === 0 ? (
-            <div className="od-loading" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div>
+            <ContentSkeleton label="orders" />
           ) : orders.length === 0 ? emptyState : (
             <div className="od-table-wrap">
               <table className="od-table">
@@ -499,7 +510,7 @@ const OrdersPage = () => {
 
         <ResponsiveView breakpoint={1280}>
           {loading && orders.length === 0 ? (
-            <div className="od-loading" aria-label="Loading orders">{[0, 1, 2].map(i => <span key={i} />)}</div>
+            <ContentSkeleton label="orders" />
           ) : orders.length === 0 ? emptyState : (
             <div className="od-cards">
               {orders.map(order => {
@@ -548,9 +559,9 @@ const OrdersPage = () => {
             <p className="text-xs text-charcoal-muted mb-5">The order will be marked as cancelled and remain visible in records.</p>
             <div className="flex gap-2.5">
               <button onClick={() => setConfirmCancel(null)} disabled={isCancelling} className="flex-1 py-2 bg-gray-100 text-charcoal rounded-lg hover:bg-gray-200 text-xs sm:text-sm font-semibold transition-colors">Go back</button>
-              <button onClick={() => handleCancel(confirmCancel)} disabled={isCancelling} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+              <ActionButton onClick={() => handleCancel(confirmCancel)} disabled={isCancelling} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
                 {isCancelling ? 'Cancelling…' : 'Yes, cancel'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

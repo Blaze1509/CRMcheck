@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -44,7 +45,7 @@ const OrderCompleteModal = ({ order, onClose }) => {
             <span className="text-xs font-bold text-charcoal">{order.salesEntry?.firmName}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
             <div>
               <label htmlFor="field-ordercompletemodal-2606" className="block text-xs font-medium text-charcoal mb-1">
                 Transport Remark / Tracking <span className="text-brand">*</span>
@@ -70,14 +71,14 @@ const OrderCompleteModal = ({ order, onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={!completionRemark.trim() || isSubmitting}
                 className="flex-1 py-2 px-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
               >
                 {isSubmitting ? 'Transporting...' : 'Confirm Transport'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </div>
     </Dialog>

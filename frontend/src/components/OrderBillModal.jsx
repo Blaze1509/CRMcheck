@@ -1,3 +1,4 @@
+import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -94,13 +95,13 @@ const OrderBillModal = ({ order, onClose }) => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   onClick={handleBill}
                   disabled={!billingRemark.trim() || isSubmitting}
                   className="flex-1 py-2 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Billing...' : 'Save & Continue'}
-                </button>
+                </ActionButton>
               </div>
             </div>
           )}
@@ -131,13 +132,13 @@ const OrderBillModal = ({ order, onClose }) => {
                 >
                   Close
                 </button>
-                <button
+                <ActionButton
                   onClick={handleComplete}
                   disabled={!completionRemark.trim() || isSubmitting}
                   className="flex-1 py-2 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Completing...' : 'Finalize Transport'}
-                </button>
+                </ActionButton>
               </div>
             </div>
           )}

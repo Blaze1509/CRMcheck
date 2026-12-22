@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import { challanState } from '../utils/challan';
 import { CallDetails } from './RecordDetails';
@@ -340,7 +341,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
             <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h2 className="text-xl font-bold mb-4">Edit Call Details</h2>
               
-              <form onSubmit={(e) => handleEditSave(parseInt(callId), e)} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
+              <ActionForm onSubmit={(e) => handleEditSave(parseInt(callId), e)} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
                 <div>
                   <label className="block text-sm font-medium mb-1">Customer Name *</label>
                   <input aria-label="Customer Name"
@@ -437,14 +438,14 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                   >
                     Cancel
                   </button>
-                  <button
+                  <ActionButton
                     type="submit"
                     disabled={isUpdating[callId]}
                     className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                   >
                     {isUpdating[callId] ? 'Saving...' : 'Save Changes'}
-                  </button>
-                </div></div></form>
+                  </ActionButton>
+                </div></div></ActionForm>
             </div>
           </Dialog>
         );
@@ -517,13 +518,13 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   onClick={() => handleAssign(parseInt(callId))}
                   disabled={isAssigning[callId] || !selectedWorker[callId]}
                   className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isAssigning[callId] ? 'Processing...' : (call.assignedTo ? 'Reassign' : 'Assign')}
-                </button>
+                </ActionButton>
               </div>
             </div>
           </Dialog>
@@ -614,13 +615,13 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   onClick={() => handleComplete(parseInt(callId))}
                   disabled={isCompleting[callId] || ((completeAction[callId] || 'complete') === 'visited' && !(visitedRemark[callId] || '').trim())}
                   className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isCompleting[callId] ? 'Processing...' : ((completeAction[callId] || 'complete') === 'complete' ? 'Next' : 'Mark as Visited')}
-                </button>
+                </ActionButton>
               </div>
             </div>
           </Dialog>
@@ -690,13 +691,13 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                 >
                   Back
                 </button>
-                <button
+                <ActionButton
                   onClick={() => handleComplete(parseInt(callId))}
                   disabled={isCompleting[callId]}
                   className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isCompleting[callId] ? 'Processing...' : 'Complete'}
-                </button>
+                </ActionButton>
               </div>
             </div>
           </Dialog>

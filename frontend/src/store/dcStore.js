@@ -16,6 +16,7 @@ const useDCStore = create((set, get) => ({
   dcCalls: [],
   total: 0,
   counts: { ALL: 0, PENDING: 0, COMPLETED: 0 },
+  loaded: false,
   loading: false,
   loadingMore: false,
   failed: false,
@@ -34,7 +35,7 @@ const useDCStore = create((set, get) => ({
       const { items, total, counts } = response.data;
       set(state => ({
         dcCalls: append ? [...state.dcCalls, ...items.filter(c => !state.dcCalls.some(existing => existing.id === c.id))] : items,
-        total, counts, loading: false, loadingMore: false, failed: false,
+        total, counts, loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;

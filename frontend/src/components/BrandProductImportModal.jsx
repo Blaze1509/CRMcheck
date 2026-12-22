@@ -1,3 +1,5 @@
+import { ActionButton, BusyIndicator } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useRef, useEffect } from 'react';
 import { loadXLSX } from '../utils/spreadsheetLoader';
@@ -25,7 +27,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
   const [mode, setMode] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
   const [fileName, setFileName] = useState('');
-  const fileInputRef = useRef(null);
+  const [readingFile, setReadingFile] = useState(false);
 
   const { importBrandProducts, fetchBrandProducts } = useBrandStore();
   const modalRef = useClickOutside(onClose);
@@ -119,37 +121,39 @@ const BrandProductImportModal = ({ brand, onClose }) => {
     setRows(originalRows.map(r => ({ ...r, _deleted: false, _dirty: false })));
   };
 
-  const handleFile = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const handleFile = async (event) => {
+    const file = event.currentTarget.files[0];
+    event.currentTarget.value = '';
+    if (!file || readingFile) return;
+    setReadingFile(true);
     setFileName(file.name);
     setParseError('');
     setParsedProducts(null);
     setMode(null);
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const XLSX = await loadXLSX();
-        const wb = XLSX.read(evt.target.result, { type: 'binary' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-        if (rows.length < 2) { setParseError('File is empty or has no data rows.'); return; }
-        const header = rows[0].map(h => String(h).trim().toLowerCase());
-        const codeIdx = header.findIndex(h => h === 'code');
-        const configIdx = header.findIndex(h => h === 'configuration');
-        if (codeIdx === -1 || configIdx === -1) { setParseError('File must have columns named "code" and "configuration" in the first row.'); return; }
-        const products = [];
-        for (let i = 1; i < rows.length; i++) {
-          const row = rows[i];
-          const code = String(row[codeIdx] || '').trim();
-          const configuration = String(row[configIdx] || '').trim();
-          if (code && configuration) products.push({ code, configuration });
-        }
-        if (products.length === 0) { setParseError('No valid rows found. Ensure code and configuration columns have data.'); return; }
-        setParsedProducts(products);
-      } catch { setParseError('Failed to parse file. Please upload a valid .xlsx or .csv file.'); }
-    };
-    reader.readAsBinaryString(file);
+    try {
+      const [XLSX, data] = await Promise.all([loadXLSX(), file.arrayBuffer()]);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (rows.length < 2) { setParseError('File is empty or has no data rows.'); return; }
+      const header = rows[0].map(h => String(h).trim().toLowerCase());
+      const codeIdx = header.findIndex(h => h === 'code');
+      const configIdx = header.findIndex(h => h === 'configuration');
+      if (codeIdx === -1 || configIdx === -1) { setParseError('File must have columns named "code" and "configuration" in the first row.'); return; }
+      const products = [];
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const code = String(row[codeIdx] || '').trim();
+        const configuration = String(row[configIdx] || '').trim();
+        if (code && configuration) products.push({ code, configuration });
+      }
+      if (products.length === 0) { setParseError('No valid rows found. Ensure code and configuration columns have data.'); return; }
+      setParsedProducts(products);
+    } catch {
+      setParseError('Failed to parse file. Please upload a valid .xlsx or .csv file.');
+    } finally {
+      setReadingFile(false);
+    }
   };
 
   const handleImport = async () => {
@@ -210,10 +214,10 @@ const BrandProductImportModal = ({ brand, onClose }) => {
                     Discard
                   </button>
                 )}
-                <button onClick={exportExcel} disabled={loadingRows} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-stroke text-charcoal hover:border-charcoal transition-colors disabled:opacity-40">
+                <ActionButton onClick={exportExcel} disabled={loadingRows} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-stroke text-charcoal hover:border-charcoal transition-colors disabled:opacity-40">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   Export
-                </button>
+                </ActionButton>
                 <button onClick={addRow} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-charcoal text-white hover:bg-charcoal-dark transition-colors">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
                   Add Row
@@ -223,10 +227,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
 
             <div className="overflow-y-auto flex-1">
               {loadingRows ? (
-                <div className="flex items-center justify-center py-16 gap-3">
-                  <div className="animate-spin h-5 w-5 border-2 border-brand border-t-transparent rounded-full"></div>
-                  <span className="text-sm text-charcoal-muted">Loading catalog...</span>
-                </div>
+                <ContentSkeleton label="product catalog" />
               ) : rows.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <p className="text-sm font-semibold text-charcoal">No products yet</p>
@@ -314,14 +315,13 @@ const BrandProductImportModal = ({ brand, onClose }) => {
               <div>
                 <label className="block text-xs font-medium text-charcoal mb-1">Upload Excel / CSV file <span className="text-brand">*</span></label>
                 <p className="text-xs text-charcoal-muted mb-2.5">File must have header columns: <code className="bg-canvas-alt text-charcoal px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">code</code> and <code className="bg-canvas-alt text-charcoal px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">configuration</code>.</p>
-                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-stroke rounded-lg p-6 text-center cursor-pointer hover:border-brand hover:bg-brand-light/10 transition-all">
-                  <div className="w-10 h-10 bg-canvas-alt rounded-lg flex items-center justify-center mx-auto mb-2">
+                <label className="block border-2 border-dashed border-stroke rounded-lg p-6 text-center cursor-pointer hover:border-brand hover:bg-brand-light/10 focus-within:ring-2 focus-within:ring-brand transition-all">
+                  <span className="w-10 h-10 bg-canvas-alt rounded-lg flex items-center justify-center mx-auto mb-2">
                     <svg className="w-5 h-5 text-charcoal" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                  </div>
-                  <p className="text-xs font-semibold text-charcoal">{fileName ? <span className="font-bold text-brand">{fileName}</span> : 'Click or drop .xlsx / .csv file here'}</p>
-                  <p className="text-[11px] text-charcoal-muted mt-0.5">Spreadsheet will be processed securely</p>
-                  <input aria-label="Upload Excel / CSV file" ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" />
-                </div>
+                  </span>
+                  <span className="block text-xs font-semibold text-charcoal" role="status">{readingFile ? <><BusyIndicator />Reading spreadsheet…</> : fileName || 'Choose an Excel or CSV file'}</span>
+                  <input aria-label="Upload Excel / CSV file" type="file" accept=".xlsx,.xls,.csv" disabled={readingFile || isImporting} onChange={handleFile} className="sr-only" />
+                </label>
                 {parseError && <p className="text-xs text-brand mt-2 bg-brand-light border border-brand/30 rounded-lg p-2.5 font-semibold">{parseError}</p>}
               </div>
 
@@ -372,9 +372,9 @@ const BrandProductImportModal = ({ brand, onClose }) => {
             </div>
             <div className="px-5 py-3.5 border-t border-stroke bg-canvas flex gap-2.5 flex-shrink-0">
               <button onClick={onClose} disabled={isImporting} className="flex-1 py-2 px-3 bg-white border border-stroke text-charcoal rounded-lg hover:bg-canvas-alt text-xs font-semibold transition-colors">Cancel</button>
-              <button onClick={handleImport} disabled={!parsedProducts || !mode || isImporting} className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
+              <ActionButton onClick={handleImport} disabled={!parsedProducts || !mode || isImporting} className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
                 {isImporting ? 'Importing...' : `Import ${parsedProducts ? parsedProducts.length : ''} Products`}
-              </button>
+              </ActionButton>
             </div>
           </>
         )}
@@ -408,9 +408,9 @@ const BrandProductImportModal = ({ brand, onClose }) => {
             {secretError && <p className="text-xs text-brand bg-brand-light border border-brand/30 rounded-lg px-3 py-2 mb-3 font-semibold">{secretError}</p>}
             <div className="flex gap-2.5 mt-4">
               <button onClick={() => { setShowSecretModal(false); setSecretPassword(''); setSecretError(''); }} disabled={isSaving} className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs font-semibold transition-colors">Cancel</button>
-              <button onClick={handleConfirmSave} disabled={!secretPassword.trim() || isSaving} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
+              <ActionButton onClick={handleConfirmSave} disabled={!secretPassword.trim() || isSaving} className="flex-1 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs">
                 {isSaving ? 'Saving...' : 'Confirm & Save'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

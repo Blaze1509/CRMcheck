@@ -1,3 +1,5 @@
+import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
@@ -72,19 +74,15 @@ const CarryInService = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
+  const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loaded, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
   const { user, token } = useAuthStore();
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
-  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const tbodyRef = useRef(null);
 
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
 
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useCarryInServiceStore.getState().attachView(), []);
@@ -317,10 +315,10 @@ const CarryInService = () => {
   const filteredServices = services;
   const loadMoreButton = services.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
-      <button type="button" onClick={() => fetchServicePage(pageQuery, { append: true })} disabled={loadingMore}
+      <ActionButton type="button" onClick={() => fetchServicePage(pageQuery, { append: true })} disabled={loadingMore}
         className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
-      </button>
+      </ActionButton>
       <p className="text-[11px] text-charcoal-muted">Showing {services.length} of {total}</p>
     </div>
   );
@@ -424,6 +422,14 @@ const CarryInService = () => {
     }
   };
 
+  const loadingPage = !loaded && !listFailed;
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2', !loadingPage);
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/carry-in-service" />;
+
   return (
     <div ref={pageRef} className="crm-page space-y-6">
       {/* Top Header & Action Controls */}
@@ -435,10 +441,10 @@ const CarryInService = () => {
         </div>
         <div className="cf-header-actions">
           {user?.role === 'HOST' && (
-            <button type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
+            <ActionButton busy={isExporting} type="button" onClick={() => setShowExportModal(true)} disabled={isExporting} className="cf-btn cf-btn--ghost">
               <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
               {isExporting ? 'Exporting…' : 'Export Excel'}
-            </button>
+            </ActionButton>
           )}
           <button type="button" onClick={() => setShowShareServiceModal(true)} className="cf-btn cf-btn--dark">
             <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
@@ -639,7 +645,7 @@ const CarryInService = () => {
 
         <ListRefreshStatus refreshing={loading && filteredServices.length > 0} failed={listFailed} onRetry={() => fetchServicePage(pageQuery)} />
         {loading && filteredServices.length === 0 ? (
-          <div className="px-6 py-12 text-center text-gray-500">Loading services...</div>
+          <ContentSkeleton label="workshop records" />
         ) : filteredServices.length === 0 ? (
           <div className="px-6 py-12 text-center text-gray-500">
             <div className="w-12 h-12 rounded-lg bg-brand-light text-brand flex items-center justify-center mx-auto mb-3">
@@ -919,7 +925,7 @@ const CarryInService = () => {
               <button aria-label="Close dialog" onClick={() => setShowAddForm(false)} className="text-gray-500 hover:text-gray-700 text-xl">✕</button>
             </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-carryinservice-55106" className="block text-xs sm:text-sm font-medium mb-1">Phone Number *</label>
                 <input id="field-carryinservice-55106"
@@ -991,7 +997,7 @@ const CarryInService = () => {
               </div>
 
               </div><div className="crm-dialog-form-footer"><div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-stroke">
-                <button
+                <ActionButton
                   type="submit"
                   disabled={isSubmitting}
                   className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:shadow-none ${
@@ -1001,7 +1007,7 @@ const CarryInService = () => {
                   }`}
                 >
                   {isSubmitting ? 'Adding...' : 'Add Service'}
-                </button>
+                </ActionButton>
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
@@ -1010,7 +1016,7 @@ const CarryInService = () => {
                 >
                   Cancel
                 </button>
-              </div></div></form>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -1032,9 +1038,9 @@ const CarryInService = () => {
               </button>
             </DialogHeader>
 
-            <form onSubmit={(e) => {
+            <ActionForm onSubmit={(e) => {
               e.preventDefault();
-              handleEditSave(showEditModal);
+              return handleEditSave(showEditModal);
             }} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-carryinservice-60443" className="block text-xs sm:text-sm font-medium mb-1">Customer Name *</label>
@@ -1117,14 +1123,14 @@ const CarryInService = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   disabled={isUpdating}
                   className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -1240,13 +1246,13 @@ const CarryInService = () => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={() => handleDeliverService(showDeliverConfirm)}
                 disabled={isDelivering}
                 className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50"
               >
                 {isDelivering ? 'Processing...' : 'Yes, Deliver'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

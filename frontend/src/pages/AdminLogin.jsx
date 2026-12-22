@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { AuthLayout } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState } from 'react';
@@ -190,7 +191,7 @@ const AdminLogin = () => {
           <p className="mt-1 text-xs text-charcoal-muted">Special System Administrator Authentication</p>
         </div>
         
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <ActionForm className="space-y-4" onSubmit={handleSubmit}>
           <div>
             <label htmlFor="field-adminlogin-6420" className="block text-xs font-medium text-charcoal mb-1.5">Admin Username</label>
             <input id="field-adminlogin-6420"
@@ -214,14 +215,14 @@ const AdminLogin = () => {
             />
           </div>
           
-          <button
+          <ActionButton
             type="submit"
             disabled={isLoading}
             className="w-full py-2.5 px-4 text-xs font-bold text-white bg-charcoal hover:bg-charcoal-dark rounded-lg shadow-xs disabled:opacity-50 transition-colors mt-2"
           >
             {isLoading ? 'Authorizing...' : 'Sign in to Console'}
-          </button>
-        </form>
+          </ActionButton>
+        </ActionForm>
         
         <div className="text-center mt-6 pt-4 border-t border-stroke">
           <button
@@ -269,12 +270,12 @@ const AdminLogin = () => {
                   onKeyPress={(e) => e.key === 'Enter' && handleSecretVerify()}
                   autoFocus
                 />
-                <button
+                <ActionButton
                   onClick={handleSecretVerify}
                   className="w-full bg-brand hover:bg-brand-dark text-white py-2.5 rounded-lg text-xs font-bold shadow-xs transition-colors"
                 >
                   Verify Secret
-                </button>
+                </ActionButton>
               </div>
             )}
 
@@ -290,7 +291,7 @@ const AdminLogin = () => {
                   onKeyPress={(e) => e.key === 'Enter' && handleRequestOTP()}
                   autoFocus
                 />
-                <button
+                <ActionButton
                   onClick={handleRequestOTP}
                   disabled={isSendingOTP}
                   className={`w-full py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider shadow-xs transition-colors ${
@@ -300,7 +301,7 @@ const AdminLogin = () => {
                   }`}
                 >
                   {isSendingOTP ? 'Sending...' : 'Send OTP'}
-                </button>
+                </ActionButton>
               </div>
             )}
 
@@ -325,12 +326,12 @@ const AdminLogin = () => {
                   onKeyPress={(e) => e.key === 'Enter' && handleVerifyOTP()}
                   autoFocus
                 />
-                <button
+                <ActionButton
                   onClick={handleVerifyOTP}
                   className="w-full bg-brand hover:bg-brand-dark text-white py-2.5 rounded-lg text-xs font-bold shadow-xs transition-colors"
                 >
                   Verify OTP
-                </button>
+                </ActionButton>
               </div>
             )}
 
@@ -365,12 +366,12 @@ const AdminLogin = () => {
                       placeholder="Enter new username"
                       autoFocus
                     />
-                    <button
+                    <ActionButton
                       onClick={handleUpdateCredentials}
                       className="w-full bg-brand hover:bg-brand-dark text-white py-2 rounded-lg text-xs font-bold shadow-xs transition-colors"
                     >
                       Save Username
-                    </button>
+                    </ActionButton>
                   </div>
                 )}
 
@@ -384,12 +385,12 @@ const AdminLogin = () => {
                       placeholder="Enter new password"
                       autoFocus
                     />
-                    <button
+                    <ActionButton
                       onClick={handleUpdateCredentials}
                       className="w-full bg-brand hover:bg-brand-dark text-white py-2 rounded-lg text-xs font-bold shadow-xs transition-colors"
                     >
                       Save Password
-                    </button>
+                    </ActionButton>
                   </div>
                 )}
               </div>

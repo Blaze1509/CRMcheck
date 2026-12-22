@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
@@ -181,7 +182,7 @@ const AddCallForm = ({ onClose }) => {
           </button>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body"><fieldset className="crm-form-section"><legend><span>01</span>Customer details</legend><div className="crm-form-grid"><div>
+        <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body"><fieldset className="crm-form-section"><legend><span>01</span>Customer details</legend><div className="crm-form-grid"><div>
             <label htmlFor="field-addcallform-5912" className="block text-xs font-medium text-charcoal mb-1">
               Phone Number <span className="text-brand">*</span>
             </label>
@@ -306,14 +307,14 @@ const AddCallForm = ({ onClose }) => {
             >
               Cancel
             </button>
-            <button
+            <ActionButton
               type="submit"
               disabled={isSubmitting}
               className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs disabled:opacity-50 transition-colors"
             >
               {isSubmitting ? 'Registering Call...' : 'Create Call Ticket'}
-            </button>
-          </div></div></form>
+            </ActionButton>
+          </div></div></ActionForm>
         
         {/* Duplicate Detection Modal */}
         {showDuplicateModal && duplicateCall && (
@@ -346,18 +347,18 @@ const AddCallForm = ({ onClose }) => {
               </p>
               
               <div className="flex gap-2">
-                <button
+                <ActionButton
                   onClick={handleUpdateExisting}
                   className="flex-1 bg-charcoal hover:bg-charcoal-dark text-white py-2 px-3 rounded-lg font-semibold text-xs transition-colors"
                 >
                   Update Existing
-                </button>
-                <button
+                </ActionButton>
+                <ActionButton
                   onClick={handleAddNew}
                   className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 px-3 rounded-lg font-semibold text-xs shadow-xs transition-colors"
                 >
                   Add New Ticket
-                </button>
+                </ActionButton>
                 <button
                   onClick={() => {
                     setShowDuplicateModal(false);

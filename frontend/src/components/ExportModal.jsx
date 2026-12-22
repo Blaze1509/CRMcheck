@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import { useLocation } from 'react-router-dom';
 import usePermissions, { pagesByPath, isCustomRole } from '../store/permissionsStore';
 import useAuthStore from '../store/authStore';
@@ -41,12 +42,12 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
       setError('Please enter your secret password');
       return;
     }
-    onExport(exportType, password);
+    return onExport(exportType, password);
   };
 
   return (
     <Dialog onClose={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <form ref={modalRef} onSubmit={step === 1 ? handleContinue : handleExport} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md border border-stroke shadow-xl">
+      <ActionForm ref={modalRef} onSubmit={step === 1 ? handleContinue : handleExport} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md border border-stroke shadow-xl">
         {step === 1 ? (
           <>
             <DialogHeader className="flex justify-between items-center mb-4 pb-3 border-b border-stroke">
@@ -128,12 +129,12 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 className="flex-1 py-2 px-3 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors"
               >
                 Next Step →
-              </button>
+              </ActionButton>
             </div>
           </>
         ) : (
@@ -190,16 +191,16 @@ const ExportModal = ({ isOpen, onClose, onExport, totalCount, filteredCount, tit
               >
                 ← Back
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 className="flex-1 py-2 px-3 bg-brand hover:bg-brand-dark text-white rounded-lg font-semibold text-xs shadow-xs transition-colors"
               >
                 Download Excel
-              </button>
+              </ActionButton>
             </div>
           </>
         )}
-      </form>
+      </ActionForm>
     </Dialog>
   );
 };

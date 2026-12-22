@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -6,6 +8,7 @@ const fieldClass = 'w-full px-3.5 py-2.5 bg-white border border-stroke rounded-l
 
 const PublicCallForm = () => {
   const { linkId } = useParams();
+  const [loadingCategories, setLoadingCategories] = useState(true);
   const [isValidating, setIsValidating] = useState(true);
   const [isValidLink, setIsValidLink] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,7 +26,9 @@ const PublicCallForm = () => {
 
   useEffect(() => {
     validateLink();
-    fetchCategories();
+    let active = true;
+    fetchCategories().finally(() => { if (active) setLoadingCategories(false); });
+    return () => { active = false; };
   }, [linkId]);
 
   const validateLink = async () => {
@@ -100,16 +105,7 @@ const PublicCallForm = () => {
     }));
   };
 
-  if (isValidating) {
-    return (
-      <div className="crm-public-page min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand mx-auto mb-3"></div>
-          <p className="text-sm text-gray-500">Validating link...</p>
-        </div>
-      </div>
-    );
-  }
+  if (isValidating || (isValidLink && loadingCategories)) return <PageSkeleton pathname="/share/request" />;
 
   if (!isValidLink) {
     return (
@@ -167,7 +163,7 @@ const PublicCallForm = () => {
             <p className="text-sm text-slate-200 mt-1">Please fill out the form below to submit your call request.</p>
           </header>
 
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
+          <ActionForm onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label htmlFor="call-customer-name" className="block text-sm font-medium text-charcoal mb-1.5">Customer Name <span className="text-red-600">*</span></label>
@@ -214,14 +210,14 @@ const PublicCallForm = () => {
               </div>
             </div>
 
-            <button
+            <ActionButton
               type="submit"
               disabled={isSubmitting}
               className="w-full py-3 px-6 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-60 text-sm font-semibold transition-colors"
             >
               {isSubmitting ? 'Submitting...' : 'Submit Call Request'}
-            </button>
-          </form>
+            </ActionButton>
+          </ActionForm>
         </main>
       </div>
     </div>

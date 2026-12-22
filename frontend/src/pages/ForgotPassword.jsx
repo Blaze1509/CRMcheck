@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -186,7 +187,7 @@ const ForgotPassword = () => {
       {/* Main card */}
       <div className="crm-panel bg-white rounded-lg shadow-xs border border-stroke p-6 sm:p-7">
         {step === 1 && (
-          <form className="space-y-4" onSubmit={handleSendOTP}>
+          <ActionForm className="space-y-4" onSubmit={handleSendOTP}>
             <div>
               <label htmlFor="field-forgotpassword-7328" className="block text-xs font-medium text-charcoal mb-1.5">Registered Email <span className="text-brand">*</span></label>
               <input  id="field-forgotpassword-7328"
@@ -200,18 +201,18 @@ const ForgotPassword = () => {
               />
               <p className="text-xs text-charcoal-muted mt-1">We will send a 6-digit verification code to this address</p>
             </div>
-            <button
+            <ActionButton
               type="submit"
               disabled={isLoading}
               className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs focus:outline-none disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Sending OTP Code...' : 'Send OTP Code'}
-            </button>
-          </form>
+            </ActionButton>
+          </ActionForm>
         )}
 
         {step === 2 && (
-          <form className="space-y-4" onSubmit={handleVerifyOTP}>
+          <ActionForm className="space-y-4" onSubmit={handleVerifyOTP}>
             <div>
               <label htmlFor="field-forgotpassword-8623" className="block text-xs font-medium text-charcoal mb-1.5">Enter 6-Digit OTP <span className="text-brand">*</span></label>
               <input  id="field-forgotpassword-8623"
@@ -238,22 +239,22 @@ const ForgotPassword = () => {
                 </p>
               )}
             </div>
-            <button
+            <ActionButton
               type="submit"
               disabled={isLoading || timeLeft === 0}
               className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Verifying...' : 'Verify Code'}
-            </button>
+            </ActionButton>
             <div className="flex items-center justify-between pt-2 text-xs">
-              <button
+              <ActionButton
                 type="button"
                 onClick={handleResendOTP}
                 disabled={isLoading}
                 className="text-brand hover:underline font-semibold"
               >
                 Resend OTP
-              </button>
+              </ActionButton>
               <button
                 type="button"
                 onClick={() => setStep(1)}
@@ -262,11 +263,11 @@ const ForgotPassword = () => {
                 Change Email
               </button>
             </div>
-          </form>
+          </ActionForm>
         )}
 
         {step === 3 && (
-          <form className="space-y-4" onSubmit={handleResetPassword}>
+          <ActionForm className="space-y-4" onSubmit={handleResetPassword}>
             <div>
               <label className="block text-xs font-medium text-charcoal mb-1.5">New Secret Password <span className="text-brand">*</span></label>
               <div className="relative">
@@ -308,14 +309,14 @@ const ForgotPassword = () => {
                 </button>
               </div>
             </div>
-            <button
+            <ActionButton
               type="submit"
               disabled={isLoading}
               className="w-full py-2.5 px-4 bg-brand hover:bg-brand-dark text-white font-semibold rounded-lg shadow-xs disabled:opacity-50 transition-colors text-xs tracking-wider"
             >
               {isLoading ? 'Updating...' : 'Update Secret Key'}
-            </button>
-          </form>
+            </ActionButton>
+          </ActionForm>
         )}
       </div>
     </AuthLayout>

@@ -1,3 +1,4 @@
+import { ActionButton, BusyIndicator } from './AsyncAction';
 // A08: shown above a list while it refreshes or after a refresh failed, so rows from the previous request are never
 // presented as the result of the filters now selected. Rows themselves are cleared on any session change.
 const ListRefreshStatus = ({ refreshing, failed, onRetry }) => {
@@ -9,14 +10,14 @@ const ListRefreshStatus = ({ refreshing, failed, onRetry }) => {
         <>
           <span>Couldn&apos;t update the list. The rows below are from the previous request.</span>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="shrink-0 rounded-md border border-red-200 bg-white px-2 py-1 font-semibold text-red-700 hover:bg-red-100">
+            <ActionButton type="button" onClick={onRetry} className="shrink-0 rounded-md border border-red-200 bg-white px-2 py-1 font-semibold text-red-700 hover:bg-red-100">
               Retry
-            </button>
+            </ActionButton>
           )}
         </>
       ) : (
         <span className="flex items-center gap-2">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-stroke border-t-brand" aria-hidden="true" />
+          <BusyIndicator />
           Updating results…
         </span>
       )}

@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState } from 'react';
 import useSalesStore from '../store/salesStore';
@@ -81,7 +82,7 @@ const VisitLogModal = ({ entry, onClose }) => {
             <span className="text-xs font-bold text-charcoal">{entry.firmName}</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
+          <ActionForm onSubmit={handleSubmit} className="crm-dialog-form space-y-3.5"><div className="crm-dialog-form-body">
             <div>
               <label htmlFor="field-visitlogmodal-4016" className="block text-xs font-medium text-charcoal mb-1">
                 Visit Remark <span className="text-charcoal-muted font-normal text-xs">(optional)</span>
@@ -122,14 +123,14 @@ const VisitLogModal = ({ entry, onClose }) => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 type="submit"
                 disabled={isSubmitting}
                 className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-semibold transition-colors shadow-xs"
               >
                 {isSubmitting ? 'Acquiring GPS...' : 'Confirm Visit'}
-              </button>
-            </div></div></form>
+              </ActionButton>
+            </div></div></ActionForm>
         </div>
       </div>
     </Dialog>

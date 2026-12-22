@@ -1,3 +1,5 @@
+import { ActionButton } from './AsyncAction';
+import { ContentSkeleton } from './LoadingSkeleton';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useSalesStore from '../store/salesStore';
@@ -92,9 +94,7 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
         </DialogHeader>
 
         {loading ? (
-          <div className="text-center py-12">
-            <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto"></div>
-          </div>
+          <ContentSkeleton label="sales firm details" variant="fields" />
         ) : details ? (
           <>
             <div className="bg-canvas p-4 rounded-lg border border-stroke mb-5">
@@ -203,10 +203,10 @@ const SalesEntryDetailsModal = ({ entry, onClose }) => {
                     </div>
                   ))}
                   {details.nextLogCursor && (
-                    <button type="button" disabled={loadingOlder} onClick={loadOlderLogs}
+                    <ActionButton type="button" disabled={loadingOlder} onClick={loadOlderLogs}
                       className="w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
                       {loadingOlder ? 'Loading…' : 'Load older activity'}
-                    </button>
+                    </ActionButton>
                   )}
                 </div>
               ) : (

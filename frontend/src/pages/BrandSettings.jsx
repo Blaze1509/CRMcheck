@@ -1,7 +1,10 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import useInitialLoad from '../hooks/useInitialLoad';
+import { ActionButton } from '../components/AsyncAction';
 import { SettingsFrame } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useBrandStore from '../store/brandStore';
@@ -40,9 +43,7 @@ const BrandSettings = () => {
     setIsConfirming(false);
   });
 
-  useEffect(() => {
-    fetchBrands();
-  }, [fetchBrands]);
+  const loadingPage = useInitialLoad(fetchBrands, user?.role === 'HOST');
 
   const openAdd = () => { setNewBrandName(''); setShowAddModal(true); };
   const openEdit = (brand) => { setEditingBrand(brand); setEditBrandName(brand.name); setShowEditModal(true); };
@@ -106,6 +107,8 @@ const BrandSettings = () => {
       </div>
     );
   }
+
+  if (loadingPage) return <PageSkeleton pathname="/settings/brands" />;
 
   return (
     <div className="crm-page ">
@@ -304,7 +307,7 @@ const BrandSettings = () => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={executeAction}
                 disabled={isConfirming}
                 className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
@@ -312,7 +315,7 @@ const BrandSettings = () => {
                 }`}
               >
                 {isConfirming ? 'Authorizing...' : 'Confirm Action'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

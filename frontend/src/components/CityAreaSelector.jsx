@@ -1,3 +1,4 @@
+import { ActionButton, BusyIndicator } from './AsyncAction';
 import Dialog from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCitiesAndAreas from '../hooks/useCitiesAndAreas';
@@ -170,7 +171,7 @@ const CityAreaSelector = ({
               </button>
               <div className="overflow-y-auto max-h-52">
                 {loading ? (
-                  <div className="px-3.5 py-2.5 text-gray-400 text-xs">Loading...</div>
+                  <div className="px-3.5 py-2.5 text-charcoal-muted text-xs" role="status"><BusyIndicator />Loading cities…</div>
                 ) : filteredCities.length > 0 ? (
                   filteredCities.map((city) => (
                     <button type="button"
@@ -234,7 +235,7 @@ const CityAreaSelector = ({
               </button>
               <div className="overflow-y-auto max-h-52">
                 {loading ? (
-                  <div className="px-3.5 py-2.5 text-gray-400 text-xs">Loading...</div>
+                  <div className="px-3.5 py-2.5 text-charcoal-muted text-xs" role="status"><BusyIndicator />Loading areas…</div>
                 ) : filteredAreas.length > 0 ? (
                   filteredAreas.map((area) => (
                     <button type="button"
@@ -276,13 +277,13 @@ const CityAreaSelector = ({
               <div className="text-brand text-xs font-semibold mb-4 bg-brand-light p-2.5 rounded-lg border border-brand/20">{error}</div>
             )}
             <div className="flex gap-3">
-              <button
+              <ActionButton
                 onClick={handleAddCity}
                 disabled={isSubmitting || !newCityName.trim()}
                 className="flex-1 bg-brand text-white py-2.5 px-4 rounded-full hover:bg-brand-hover disabled:opacity-50 text-xs font-bold transition-all shadow-md hover:shadow-lg disabled:shadow-none"
               >
                 {isSubmitting ? 'Adding...' : 'Add City'}
-              </button>
+              </ActionButton>
               <button
                 onClick={() => {
                   setShowAddCityModal(false);
@@ -323,13 +324,13 @@ const CityAreaSelector = ({
               <div className="text-brand text-xs font-semibold mb-4 bg-brand-light p-2.5 rounded-lg border border-brand/20">{error}</div>
             )}
             <div className="flex gap-3">
-              <button
+              <ActionButton
                 onClick={handleAddArea}
                 disabled={isSubmitting || !newAreaName.trim()}
                 className="flex-1 bg-brand text-white py-2.5 px-4 rounded-full hover:bg-brand-hover disabled:opacity-50 text-xs font-bold transition-all shadow-md hover:shadow-lg disabled:shadow-none"
               >
                 {isSubmitting ? 'Adding...' : 'Add Area'}
-              </button>
+              </ActionButton>
               <button
                 onClick={() => {
                   setShowAddAreaModal(false);

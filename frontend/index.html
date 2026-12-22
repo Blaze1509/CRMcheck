@@ -10,7 +10,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div role="status" aria-label="Loading CallFlow" style="box-sizing:border-box;display:grid;gap:16px;max-width:1180px;margin:auto;padding:clamp(16px,5vw,64px)">
+        <div aria-hidden="true" style="width:min(55%,280px);height:36px;border-radius:10px;background:#e8e6ee"></div>
+        <div aria-hidden="true" style="height:106px;border:1px solid #e2e0e8;border-radius:14px;background:#f8f7fb"></div>
+        <div aria-hidden="true" style="height:185px;border:1px solid #e2e0e8;border-radius:14px;background:#f8f7fb"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

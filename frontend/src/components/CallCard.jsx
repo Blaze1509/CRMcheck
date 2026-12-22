@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import { challanState } from '../utils/challan';
 import { CallDetails } from './RecordDetails';
@@ -340,7 +341,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={handleAssign}
                 disabled={isAssigning || !selectedWorker}
                 className={`flex-1 py-2.5 rounded-full font-semibold text-sm shadow-[0_4px_14px_rgba(255,46,70,0.25)] transition-all ${
@@ -350,7 +351,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                 }`}
               >
                 {isAssigning ? 'Saving...' : 'Assign'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>
@@ -378,7 +379,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               </button>
             </DialogHeader>
             
-            <form onSubmit={handleEditSave} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleEditSave} className="crm-dialog-form crm-structured-form space-y-4"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-callcard-15638" className="block text-xs font-medium text-charcoal mb-1.5">Customer Name *</label>
                 <input id="field-callcard-15638"
@@ -438,14 +439,14 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   disabled={isUpdating}
                   className="flex-1 bg-brand hover:bg-brand-dark text-white py-2.5 rounded-full font-semibold text-sm shadow-[0_4px_14px_rgba(255,46,70,0.25)] transition-all"
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -600,13 +601,13 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
               >
                 Back
               </button>
-              <button
+              <ActionButton
                 onClick={handleComplete}
                 disabled={isCompleting}
                 className="flex-1 bg-brand hover:bg-brand-dark text-white py-2.5 rounded-full font-semibold text-sm shadow-[0_4px_14px_rgba(255,46,70,0.25)] transition-all"
               >
                 {isCompleting ? 'Saving...' : 'Finalize Complete'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

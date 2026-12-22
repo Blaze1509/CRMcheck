@@ -1,8 +1,11 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import useInitialLoad from '../hooks/useInitialLoad';
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useCustomRoles from '../hooks/useCustomRoles';
 import TeamDirectory from '../components/TeamDirectory';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useCallStore from '../store/callStore';
@@ -89,13 +92,8 @@ const UserManagement = () => {
   const hostLimitModalRef = useClickOutside(() => setShowHostLimitAlert(false));
   const successModalRef = useClickOutside(() => setShowSuccessAlert(false));
 
-  useEffect(() => {
-    if (hasAccess) {
-      // Role Management always starts from a fresh list; other pages reuse the session cache.
-      fetchUsers({ force: true });
-      fetchBrands();
-    }
-  }, [hasAccess, fetchUsers, fetchBrands]);
+  const loadDirectory = useCallback(() => Promise.allSettled([fetchUsers({ force: true }), fetchBrands()]), [fetchUsers, fetchBrands]);
+  const loadingPage = useInitialLoad(loadDirectory, hasAccess);
 
   useEffect(() => {
     if (hasAccess && users.length > 0 && user) {
@@ -509,13 +507,13 @@ const UserManagement = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   onClick={verifySecretPassword}
                   disabled={secretLockoutSeconds > 0}
                   className="flex-1 bg-brand hover:bg-brand-hover text-white py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {secretLockoutSeconds > 0 ? `Locked (${formatSecretTimer(secretLockoutSeconds)})` : 'Verify Access'}
-                </button>
+                </ActionButton>
               </div>
               
               <div className="text-center">
@@ -589,6 +587,8 @@ const UserManagement = () => {
     );
   }
 
+  if (loadingPage) return <PageSkeleton pathname="/users" />;
+
   return (
     <div className="crm-page ">
       {/* Header */}
@@ -644,7 +644,7 @@ const UserManagement = () => {
               </button>
             </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-usermanagement-35327" className="block text-xs font-medium text-charcoal mb-1">Username <span className="text-brand">*</span></label>
                 <input id="field-usermanagement-35327"
@@ -752,7 +752,7 @@ const UserManagement = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   disabled={isCreating}
                   className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
@@ -762,8 +762,8 @@ const UserManagement = () => {
                   }`}
                 >
                   {isCreating ? 'Processing...' : 'Create Account'}
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -788,7 +788,7 @@ const UserManagement = () => {
               </button>
             </DialogHeader>
 
-            <form onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+            <ActionForm onSubmit={handleEditSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
               <div>
                 <label htmlFor="field-usermanagement-43333" className="block text-xs font-medium text-charcoal mb-1">Username</label>
                 <input id="field-usermanagement-43333"
@@ -895,7 +895,7 @@ const UserManagement = () => {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   type="submit"
                   disabled={isEditing}
                   className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
@@ -905,8 +905,8 @@ const UserManagement = () => {
                   }`}
                 >
                   {isEditing ? 'Updating...' : 'Update Details'}
-                </button>
-              </div></div></form>
+                </ActionButton>
+              </div></div></ActionForm>
           </div>
         </Dialog>
       )}
@@ -972,7 +972,7 @@ const UserManagement = () => {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={verifyActionSecret}
                 disabled={isConfirming}
                 className={`flex-1 py-2 rounded-lg font-semibold text-xs sm:text-sm shadow-xs transition-all ${
@@ -982,7 +982,7 @@ const UserManagement = () => {
                 }`}
               >
                 {isConfirming ? 'Processing...' : 'Confirm Action'}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </Dialog>

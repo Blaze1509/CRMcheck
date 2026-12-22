@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useCallStore from '../store/callStore';
@@ -53,7 +54,7 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
           </button>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
+        <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form space-y-3.5"><div className="crm-dialog-form-body">
           <div>
             <label htmlFor="field-editcustomermodal-2291" className="block text-xs font-medium text-charcoal mb-1">Name <span className="text-brand">*</span></label>
             <input id="field-editcustomermodal-2291"
@@ -105,14 +106,14 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
             >
               Cancel
             </button>
-            <button
+            <ActionButton
               type="submit"
               className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-semibold text-xs shadow-xs transition-colors disabled:opacity-50"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Updating...' : 'Save Changes'}
-            </button>
-          </div></div></form>
+            </ActionButton>
+          </div></div></ActionForm>
       </div>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React from 'react';
 import useShareLink from '../hooks/useShareLink';
@@ -51,7 +52,7 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
                 </ul>
               </div>
 
-              <button
+              <ActionButton showIndicator={false}
                 key="generate"
                 autoFocus
                 onClick={generateShareLink}
@@ -66,7 +67,7 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
                 ) : (
                   'Generate Service Share Link'
                 )}
-              </button>
+              </ActionButton>
             </div>
           ) : (
             <div>
@@ -92,12 +93,12 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
                     onFocus={(e) => e.target.select()}
                     className="flex-1 px-3 py-2 bg-canvas border border-stroke rounded-lg text-xs font-mono text-charcoal select-all"
                   />
-                  <button
+                  <ActionButton
                     onClick={copyToClipboard}
                     className="px-3.5 py-2 bg-charcoal text-white rounded-lg hover:bg-charcoal-dark transition-colors text-xs font-semibold whitespace-nowrap shadow-xs"
                   >
                     Copy
-                  </button>
+                  </ActionButton>
                 </div>
               </div>
 

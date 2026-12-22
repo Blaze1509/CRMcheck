@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useBrandingStore from '../store/brandingStore';
 import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
@@ -176,7 +177,7 @@ const Login = () => {
           </div>
         )}
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <ActionForm className="space-y-4" onSubmit={handleSubmit}>
           <div>
             <label htmlFor="field-login-7541" className="block text-xs font-medium text-charcoal mb-1.5">
               Username
@@ -208,7 +209,7 @@ const Login = () => {
             />
           </div>
 
-          <button
+          <ActionButton showIndicator={false}
             type="submit"
             disabled={isLoading || lockoutSeconds > 0}
             className="w-full py-2.5 px-4 text-xs font-bold text-white bg-brand hover:bg-brand-dark rounded-lg shadow-xs focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-3"
@@ -223,8 +224,8 @@ const Login = () => {
             ) : (
               'Sign In'
             )}
-          </button>
-        </form>
+          </ActionButton>
+        </ActionForm>
 
         <div className="mt-8 pt-5 border-t border-stroke text-center">
           <p className="text-[11px] text-charcoal-muted">

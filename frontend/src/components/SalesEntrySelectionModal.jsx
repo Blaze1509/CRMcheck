@@ -1,4 +1,5 @@
 import Dialog, { DialogHeader } from './Dialog';
+import { ActionButton } from './AsyncAction';
 import React, { useState, useMemo } from 'react';
 
 const SalesEntrySelectionModal = ({ 
@@ -263,7 +264,7 @@ const SalesEntrySelectionModal = ({
             </button>
 
             {onBatchAdd && (
-              <button
+              <ActionButton busy={isAddingBatch}
                 type="button"
                 onClick={() => onBatchAdd(selectedEntries)}
                 disabled={selectedEntries.length === 0 || isAddingBatch}
@@ -272,7 +273,7 @@ const SalesEntrySelectionModal = ({
                 {isAddingBatch 
                   ? 'Importing...' 
                   : `Batch Add Selected (${selectedEntries.length})`}
-              </button>
+              </ActionButton>
             )}
           </div>
         </div>

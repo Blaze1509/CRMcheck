@@ -1,3 +1,4 @@
+import { ActionButton } from './components/AsyncAction';
 import usePermissions, { isCustomRole } from './store/permissionsStore';
 import useBrandingStore from './store/brandingStore';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
@@ -5,6 +6,7 @@ import { Toaster } from 'react-hot-toast';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import ProtectedRoute from './components/ProtectedRoute';
+import PageSkeleton from './components/LoadingSkeleton';
 import Navbar from './components/Navbar';
 import useAuthStore from './store/authStore';
 import useSocket from './hooks/useSocket';
@@ -33,17 +35,6 @@ const AdminUserManagement = lazy(() => import('./pages/AdminUserManagement'));
 const PublicCallForm = lazy(() => import('./pages/PublicCallForm'));
 const PublicServiceForm = lazy(() => import('./pages/PublicServiceForm'));
 const PublicSalesForm = lazy(() => import('./pages/PublicSalesForm'));
-
-function RouteLoading() {
-  return (
-    <div className="crm-route-loading" role="status" aria-live="polite">
-      <span className="sr-only">Loading page...</span>
-      <div className="crm-loading-heading" aria-hidden="true" />
-      <div className="crm-loading-overview" aria-hidden="true"><div /><div><span /><span /><span /></div></div>
-      <div className="crm-loading-panel" aria-hidden="true" />
-    </div>
-  );
-}
 
 function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -103,21 +94,16 @@ function App() {
           <div role="alert" className="crm-panel max-w-md rounded-lg border border-stroke bg-white p-6 text-center">
             <h1 className="text-lg font-bold text-charcoal">Connection temporarily unavailable</h1>
             <p className="mt-3 text-sm text-charcoal-muted">{authError}</p>
-            <button type="button" onClick={() => initializeAuth()}
+            <ActionButton type="button" onClick={() => initializeAuth()}
               className="mt-5 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white">
               Retry connection
-            </button>
+            </ActionButton>
           </div>
         </div>
       );
     }
     return (
-      <div className="flex items-center justify-center min-h-screen bg-canvas">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto mb-4"></div>
-          <p className="text-charcoal-muted font-medium text-sm">Loading CallFlow Portal...</p>
-        </div>
-      </div>
+      <main className="crm-auth-skeleton"><PageSkeleton pathname={token ? pathname : '/login'} /></main>
     );
   }
 
@@ -125,7 +111,7 @@ function App() {
     <div className={`crm-app ${showNavbar ? "crm-app--authenticated" : "crm-app--standalone"}`} data-sidebar-collapsed={sidebarCollapsed}>
       {showNavbar && <Navbar collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed(value => !value)} />}
       <main id="main-content" className="crm-main" tabIndex={-1}>
-        <Suspense fallback={<RouteLoading />}>
+        <Suspense key={pathname} fallback={<PageSkeleton pathname={pathname} />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />

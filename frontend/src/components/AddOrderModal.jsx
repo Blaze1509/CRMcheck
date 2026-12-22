@@ -1,3 +1,4 @@
+import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect, useRef } from 'react';
 import useOrderStore from '../store/orderStore';
@@ -543,13 +544,13 @@ const AddOrderModal = ({ onClose }) => {
                 >
                   ← Back
                 </button>
-                <button
+                <ActionButton
                   onClick={handleConfirm}
                   disabled={(hasProducts ? !isTableValid : !orderRemark.trim()) || !brandName || dispatchFrom.length === 0 || isSubmitting}
                   className="flex-1 bg-brand hover:bg-brand-dark text-white py-2 rounded-lg font-bold text-xs shadow-xs transition-all disabled:opacity-50"
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Order'}
-                </button>
+                </ActionButton>
               </div>
             </div>
           )}

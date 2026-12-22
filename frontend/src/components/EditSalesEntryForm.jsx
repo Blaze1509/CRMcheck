@@ -1,3 +1,4 @@
+import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React, { useState, useEffect } from 'react';
 import useSalesStore from '../store/salesStore';
@@ -117,7 +118,7 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
           </button>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form p-6 overflow-y-auto flex-1 space-y-4"><div className="crm-dialog-form-body">
+        <ActionForm onSubmit={handleSubmit} className="crm-dialog-form crm-structured-form p-6 overflow-y-auto flex-1 space-y-4"><div className="crm-dialog-form-body">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label htmlFor="field-editsalesentryform-5205" className="block text-xs font-medium text-gray-600 mb-1.5">Firm Name <span className="text-brand">*</span></label>
@@ -290,14 +291,14 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
             >
               Cancel
             </button>
-            <button
+            <ActionButton
               type="submit"
               disabled={isSubmitting}
               className="flex-1 py-2 px-4 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 text-xs font-bold transition-all shadow-xs"
             >
               {isSubmitting ? 'Updating...' : 'Update Entry'}
-            </button>
-          </div></div></form>
+            </ActionButton>
+          </div></div></ActionForm>
       </div>
     </Dialog>
   );

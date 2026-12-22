@@ -1,3 +1,5 @@
+import PageSkeleton from '../components/LoadingSkeleton';
+import { ActionButton } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
 import CustomerInsights from '../components/CustomerInsights';
 import CustomerCards from '../components/CustomerCards';
@@ -38,7 +40,6 @@ const CustomerDirectory = () => {
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
-  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
   const statsRef = useRef(null);
   const directoryRef = useRef(null);
   const [customerLayout, setCustomerLayout] = useState(() => localStorage.getItem('cf.customers.layout') === 'workspace' ? 'workspace' : 'current');
@@ -51,9 +52,6 @@ const CustomerDirectory = () => {
   const changeDirectoryView = (view) => { setDirectoryView(view); localStorage.setItem('cf.customers.view', view); };
   const tbodyRef = useRef(null);
 
-  useEffect(() => {
-    animatePageHeader(headerRef.current);
-  }, []);
 
   // A01: bounded pages; search, status, date range, sort and the summary cards are computed by the server.
   const [total, setTotal] = useState(0);
@@ -236,21 +234,21 @@ const CustomerDirectory = () => {
   };
   const loadMoreButton = customers.length < total && (
     <div className="flex flex-col items-center gap-1 py-4">
-      <button type="button" onClick={() => fetchCustomers({ append: true })} disabled={loadingMore}
+      <ActionButton type="button" onClick={() => fetchCustomers({ append: true })} disabled={loadingMore}
         className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border border-stroke bg-white text-charcoal hover:bg-canvas-alt disabled:opacity-60">
         {loadingMore ? 'Loading…' : 'Load more'}
-      </button>
+      </ActionButton>
       <p className="text-[11px] text-charcoal-muted">Showing {customers.length} of {total}</p>
     </div>
   );
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="text-lg">Loading customers...</div>
-      </div>
-    );
-  }
+  const loadingPage = loading;
+  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2', !loadingPage);
+  useEffect(() => {
+    if (!loadingPage) animatePageHeader(headerRef.current);
+  }, [loadingPage]);
+
+  if (loadingPage) return <PageSkeleton pathname="/customers" />;
 
   return (
     <div ref={pageRef} className={isWorkspace ? 'crm-page cu-workspace' : 'crm-page'}>

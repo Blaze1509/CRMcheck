@@ -17,6 +17,7 @@ const ICONS = {
   customers: 'M20 21v-2a5 5 0 00-5-5H9a5 5 0 00-5 5v2 M12 10a4 4 0 100-8 4 4 0 000 8',
   analytics: 'M4 20V10 M10 20V4 M16 20v-8 M22 20H2',
   settings: 'M12 8a4 4 0 100 8 4 4 0 000-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z',
+  configuration: 'M4 7h5m4 0h7M4 17h11m4 0h1 M9 5h4v4H9z M15 15h4v4h-4z',
   sales: 'M4 20V4h16v16H4z M8 8h8 M8 12h5 M8 16h8',
   orders: 'M3 7l9-4 9 4v10l-9 4-9-4V7z M3 7l9 4 9-4 M12 11v10 M8 5l9 4',
   logout: 'M9 4H4v16h5 M13 8l4 4-4 4 M8 12h13',
@@ -28,6 +29,7 @@ const ICONS = {
   building: 'M4 21V5l8-3 8 3v16 M9 9h1 M14 9h1 M9 13h1 M14 13h1 M10 21v-4h4v4',
   calendar: 'M4 6h16v15H4z M4 10h16 M8 3v4 M16 3v4',
 };
+const configuration = { to: '/configuration', label: 'Configuration', icon: 'configuration' };
 
 function Icon({ name, ...props }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={ICONS[name] || ICONS.dc} /></svg>;
@@ -61,17 +63,19 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
     ...(SALES_DASHBOARD_ROLES.includes(user?.role) ? [{ to: '/sales-dashboard', label: 'Sales activity', icon: 'sales' }] : []),
     ...(ORDERS_ROLES.includes(user?.role) ? [{ to: '/orders', label: 'Orders', icon: 'orders' }] : []),
   ];
-  const allSettings = [{ to: '/settings/configuration', label: 'Configuration' }, { to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const allSettings = [{ to: '/settings/categories', label: 'Categories' }, { to: '/settings/brands', label: 'Brands' }, { to: '/settings/locations', label: 'Locations' }];
+  const canConfigure = user?.role === 'HOST';
   const settings = custom ? allSettings.filter(item => canView(item.to)) : allSettings;
   const navigationGroups = [
     { label: 'SERVICE OPERATIONS', paths: ['/', '/carry-in-service', '/dc'] },
     { label: 'CUSTOMERS & SALES', paths: ['/customers', '/sales-dashboard', '/orders'] },
     { label: 'ADMINISTRATION', paths: ['/users', '/analytics'] },
   ];
-  const title = [...items, ...settings, { to: '/profile', label: 'My Profile' }].find(item => item.to === pathname)?.label || 'CallFlow';
+  const destinations = [...items, ...settings.map(item => ({ ...item, icon: 'settings' })), ...(canConfigure ? [configuration] : []), { to: '/profile', label: 'My Profile', icon: 'customers' }];
+  const title = destinations.find(item => item.to === pathname)?.label || 'CallFlow';
   const [jump, setJump] = useState('');
   const jumpTerm = jump.trim().toLowerCase();
-  const jumpMatches = jumpTerm ? [...items, ...settings.map(s => ({ ...s, icon: 'settings' })), { to: '/profile', label: 'My Profile', icon: 'customers' }].filter(item => item.label.toLowerCase().includes(jumpTerm)) : [];
+  const jumpMatches = jumpTerm ? destinations.filter(item => item.label.toLowerCase().includes(jumpTerm)) : [];
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   const openCalls = useCallStore(state => state.counters?.pending || 0);
   const badges = { '/': openCalls };
@@ -158,6 +162,7 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
           </button>
           {settingsOpen && <div id="settings-navigation" className="crm-subnav">{settings.map(item => <Link key={item.to} to={item.to} onClick={closeMobile} className={active(item.to) ? 'is-active' : ''} aria-current={active(item.to) ? 'page' : undefined} title={item.label}>{item.label}</Link>)}</div>}
         </div>}
+        {canConfigure && navLink(configuration)}
         </>}
       </nav>
       <div className="crm-sidebar-bottom">

@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
  */
 
 import { AGING_DAYS, DAY, fmt, startOfDay, dayKey, isoDate, pct, plural } from '../utils/serviceInsights';
+import '../styles/service-overview.css';
 
 const ICON_PATHS = {
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
@@ -19,6 +20,8 @@ const ICON_PATHS = {
   doc: 'M8 3h8l4 4v14H4V3h4 M14 3v5h6 M8 13h8 M8 17h5',
   trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6',
   categories: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  arrow: 'M4 12h15m-6-6 6 6-6 6',
+  pulse: 'M3 12h4l3-7 4 14 3-7h4',
 };
 export function InsightIcon({ name }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>;
@@ -196,79 +199,157 @@ function CallBreakdown({ title, subtitle, rows, empty, icon, totalLabel, tone })
   </article>;
 }
 
-/** Top half of the page: navy hero, KPI tiles, highlights and alerts. */
-export function ServiceOverview({ insights, counters, loading, canSeeChallans }) {
-  const i = insights;
-  const skeleton = <ul className="cf-skeleton" aria-hidden="true">{[86, 72, 90, 64].map(w => <li key={w} style={{ width: `${w}%` }} />)}</ul>;
-  const today = counters.today ?? i.todayCalls.length;
-  const delta = i.todayCalls.length - i.yesterdayCalls.length;
-  const completionRate = pct(counters.completed, counters.total);
-  const highlights = [
-    `${plural(i.todayCalls.length, 'call')} logged today${i.yesterdayCalls.length ? `, ${fmt(i.yesterdayCalls.length)} yesterday` : ''}.`,
-    `${plural(i.completedWeek.length, 'call')} completed in the last 7 days against ${fmt(i.receivedWeek.length)} received.`,
-    i.closers[0] ? `${i.closers[0][0]} closed the most this week (${fmt(i.closers[0][1])}).` : 'No calls were closed in the last 7 days.',
-    i.categoriesWeek[0] ? `Busiest category this week: ${i.categoriesWeek[0][0]} (${fmt(i.categoriesWeek[0][1])}).` : null,
-    i.avgResolution !== null ? `Average time to complete a call: ${i.avgResolution < 1 ? 'under a day' : `${i.avgResolution.toFixed(1)} days`}.` : null,
-  ].filter(Boolean);
-  const alerts = [
-    i.aging.length ? `${plural(i.aging.length, 'open call')} ${i.aging.length === 1 ? 'is' : 'are'} ${AGING_DAYS}+ days old.` : null,
-    i.unassigned.length ? `${plural(i.unassigned.length, 'call')} waiting for an engineer.` : null,
-    i.oldestOpen && i.oldestDays >= AGING_DAYS ? `Oldest open call is ${fmt(i.oldestDays)} days old: ${i.oldestOpen.customerName}.` : null,
-    canSeeChallans && i.dcPending.length ? `${plural(i.dcPending.length, 'challan')} still pending after completion.` : null,
-    i.repeat.length ? `${plural(i.repeat.length, 'open call')} from customers who called more than once.` : null,
-  ].filter(Boolean);
-  return <section className="cf-overview" aria-label="Service overview">
-    <div className="cf-hero">
-      <span className="cf-hero-kicker">OPEN SERVICE WORK</span>
-      <strong className="cf-hero-value">{fmt(counters.pending)}</strong>
-      <span className={`cf-chip ${delta >= 0 ? 'cf-chip--up' : 'cf-chip--down'}`}>{delta >= 0 ? '▲' : '▼'} {fmt(Math.abs(delta))} vs yesterday</span>
-      <p>{counters.pending ? `${pct(i.unassigned.length, i.open.length)}% of open calls have no engineer yet and ${fmt(i.aging.length)} ${i.aging.length === 1 ? 'is' : 'are'} older than ${AGING_DAYS} days.` : 'Nothing open right now. Every call is completed.'}</p>
-      <div className="cf-hero-minis">
-        <div><b>{fmt(counters.total)}</b><span>Total</span></div>
-        <div><b>{fmt(today)}</b><span>Today</span></div>
-        <div><b>{fmt(counters.completed)}</b><span>Completed</span></div>
-      </div>
-    </div>
-    <div className="cf-kpis">
-      <div className="cf-kpi"><span>Total calls</span><b>{fmt(counters.total)}</b><small className="cf-kpi-change">All time</small></div>
-      <div className="cf-kpi"><span>Received today</span><b>{fmt(today)}</b><small className={`cf-kpi-change ${delta > 0 ? 'is-up' : ''}`}>{delta === 0 ? 'Same as yesterday' : `${delta > 0 ? '+' : '−'}${fmt(Math.abs(delta))} vs yesterday`}</small></div>
-      <div className="cf-kpi"><span>Open</span><b>{fmt(counters.pending)}</b><small className={`cf-kpi-change ${i.aging.length ? 'is-alert' : ''}`}>{i.aging.length ? `${fmt(i.aging.length)} older than ${AGING_DAYS} days` : 'None aging'}</small></div>
-      <div className="cf-kpi"><span>Completed</span><b>{fmt(counters.completed)}</b><small className="cf-kpi-change">{completionRate}% of all calls</small></div>
-    </div>
-    <div className="cf-highlights cf-card">
-      <h3><span className="cf-heading-icon cf-tone-teal"><InsightIcon name="trend" /></span>Today's highlights</h3>
-      {loading ? skeleton : <ul>{highlights.map((text, n) => <li key={n}><span className={`cf-dot ${n % 2 ? 'cf-dot--brand' : 'cf-dot--teal'}`} />{text}</li>)}</ul>}
-    </div>
-    <div className={`cf-alerts ${alerts.length ? '' : 'is-clear'}`}>
-      <h3><span className="cf-heading-icon"><InsightIcon name={alerts.length ? 'clock' : 'check'} /></span>{alerts.length ? 'Needs attention' : 'All clear'}{alerts.length > 0 && <span className="cf-alert-count">{alerts.length}</span>}</h3>
-      {loading ? skeleton : alerts.length ? <ul>{alerts.map((text, n) => <li key={n}><span className="cf-dot cf-dot--danger" />{text}</li>)}</ul> : <p>No aging or unassigned calls</p>}
-    </div>
-  </section>;
+const challansLink = { to: '/dc', state: { filter: 'PENDING' } };
+const assignmentFilter = { tab: 'PENDING' };
+
+function agingFilter(cutoff) {
+  return {
+    tab: 'ASSIGNED_AND_PENDING',
+    date: { type: 'createdAt', start: '2000-01-01', end: isoDate(new Date(cutoff.getTime() - DAY)) },
+    sort: { key: 'date', direction: 'asc' },
+  };
 }
 
-/** "Today's priorities": each tile counts something actionable and applies the matching queue filter. */
-export function ServicePriorities({ insights, onFilter, canSeeChallans, canAssign }) {
-  const todayIso = isoDate(new Date());
-  const agingEnd = isoDate(new Date(insights.agingCutoff.getTime() - DAY));
-  const tiles = [
-    canAssign && { label: 'Awaiting assignment', value: insights.unassigned.length, unit: 'calls', tone: 'warning', cta: 'Assign', action: { tab: 'PENDING' } },
-    { label: `Stuck ${AGING_DAYS}+ days`, value: insights.agingAssigned.length, unit: 'calls', tone: 'danger', cta: 'Review', action: { tab: 'ASSIGNED_AND_PENDING', date: { type: 'createdAt', start: '2000-01-01', end: agingEnd }, sort: { key: 'date', direction: 'asc' } } },
-    { label: 'Visited, not closed', value: insights.visited.length, unit: 'calls', tone: 'violet', cta: 'Complete', action: { status: 'VISITED' } },
-    { label: 'Logged today', value: insights.todayCalls.length, unit: 'new', tone: 'brand', cta: 'View', action: { date: { type: 'createdAt', start: todayIso, end: todayIso } } },
-    { label: 'Completed today', value: insights.completedToday.length, unit: 'closed', tone: 'teal', cta: 'View log', action: { tab: 'COMPLETED', date: { type: 'completedAt', start: todayIso, end: todayIso } } },
-    canSeeChallans && { label: 'Challans pending', value: insights.dcPending.length, unit: 'open', tone: 'blue', cta: 'Open challans', to: '/dc', state: { filter: 'PENDING' } },
+function SummaryAction({ item, className, onFilter, children }) {
+  const presentation = { className, 'data-tone': item.tone };
+  if (item.to) return <Link {...presentation} to={item.to} state={item.state}>{children}</Link>;
+  if (item.action) return <button {...presentation} type="button" onClick={() => onFilter(item.action)}>{children}</button>;
+  return <div {...presentation}>{children}</div>;
+}
+
+function ServiceBacklog({ counters, insights, ready }) {
+  const rate = pct(counters.completed, counters.total);
+  return (
+    <article className="service-summary-card service-backlog">
+      <h2><span className="service-summary-icon"><InsightIcon name="pulse" /></span> Open service work</h2>
+      <div className="service-backlog-main">
+        <div><strong>{fmt(counters.pending)}</strong><span>{counters.pending === 1 ? 'open call' : 'open calls'}</span></div>
+        <div className="service-completion" role="img" aria-label={`${rate}% of all calls completed`}>
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle className="service-completion-track" cx="40" cy="40" r="34" />
+            {rate > 0 && <circle className="service-completion-fill" cx="40" cy="40" r="34" pathLength="100" strokeDasharray={`${rate} 100`} />}
+          </svg>
+          <span aria-hidden="true"><b>{rate}%</b><small>closed</small></span>
+        </div>
+      </div>
+      <p className="service-backlog-total"><b>{fmt(counters.completed)}</b> completed out of <b>{fmt(counters.total)}</b> total</p>
+      <dl className="service-backlog-detail">
+        <div><dt><i /> Unassigned</dt><dd>{ready ? fmt(insights.unassigned.length) : '—'}</dd></div>
+        <div><dt><i /> Open {AGING_DAYS}+ days</dt><dd>{ready ? fmt(insights.aging.length) : '—'}</dd></div>
+      </dl>
+    </article>
+  );
+}
+
+function ServiceWeek({ insights, ready, loading }) {
+  const received = insights.receivedWeek.length;
+  const closed = insights.completedWeek.length;
+  const scale = Math.max(received, closed, 1);
+  const [category, categoryCount] = insights.categoriesWeek[0] || [];
+  const [closer, closeCount] = insights.closers[0] || [];
+
+  return (
+    <article className="service-summary-card service-week">
+      <header className="service-summary-heading">
+        <h2><span className="service-summary-icon"><InsightIcon name="trend" /></span> Weekly activity</h2>
+        <span>Last 7 days</span>
+      </header>
+      {ready ? <>
+        <dl className="service-week-bars">
+          <div><dt>Received</dt><dd>{fmt(received)}<span aria-hidden="true"><i style={{ '--share': `${received / scale * 100}%` }} /></span></dd></div>
+          <div><dt>Completed</dt><dd>{fmt(closed)}<span aria-hidden="true"><i style={{ '--share': `${closed / scale * 100}%` }} /></span></dd></div>
+        </dl>
+        <dl className="service-week-detail">
+          <div><dt>Top category</dt><dd>{category ? `${category} · ${plural(categoryCount, 'call')}` : '—'}</dd></div>
+          <div><dt>Most calls closed</dt><dd>{closer ? `${closer} · ${fmt(closeCount)}` : '—'}</dd></div>
+          <div><dt>Avg. resolution <small>(all calls)</small></dt><dd>{insights.avgResolution === null ? '—' : insights.avgResolution < 1 ? 'Under 1 day' : `${insights.avgResolution.toFixed(1)} days`}</dd></div>
+        </dl>
+      </> : <p className="service-summary-empty" role="status">{loading ? 'Loading weekly activity…' : 'Weekly activity is unavailable.'}</p>}
+    </article>
+  );
+}
+
+export function ServiceOverview({ insights, queueInsights, counters, loading, ready, canManageQueue, onFilter }) {
+  const alerts = [
+    queueInsights.agingAssigned.length > 0 && { label: 'Assigned calls aging', detail: `Open ${AGING_DAYS}+ days`, value: queueInsights.agingAssigned.length, icon: 'clock', tone: 'amber', action: agingFilter(queueInsights.agingCutoff) },
+    insights.unassigned.length > 0 && { label: 'Awaiting assignment', detail: 'No engineer assigned', value: insights.unassigned.length, icon: 'user', tone: 'indigo', action: canManageQueue ? assignmentFilter : undefined },
+    canManageQueue && insights.dcPending.length > 0 && { label: 'Pending challans', detail: 'Work is already completed', value: insights.dcPending.length, icon: 'doc', tone: 'violet', ...challansLink },
+    insights.repeat.length > 0 && { label: 'Repeat callers', detail: 'Customers who called again', value: insights.repeat.length, icon: 'phone', tone: 'teal' },
   ].filter(Boolean);
-  const actionable = tiles.filter(t => t.value > 0 && ['warning', 'danger', 'violet', 'blue'].includes(t.tone)).length;
-  return <section className="cf-section" aria-label="Today's priorities">
-    <div className="cf-section-head"><h2>Today's <em>priorities</em></h2><span className="cf-badge">{plural(actionable, 'action item')}</span></div>
-    <div className="cf-priorities">
-      {tiles.map(t => <div key={t.label} className={`cf-card cf-priority cf-tone-${t.tone} ${t.value > 0 ? 'has-items' : 'is-zero'}`}>
-        <div className="cf-priority-top"><span>{t.label}</span><span className={`cf-dot cf-tone-${t.tone}`} /></div>
-        <div className={`cf-priority-value cf-text-${t.tone}`}><b>{fmt(t.value)}</b><small>{t.unit}</small></div>
-        {t.to ? <Link to={t.to} state={t.state} className="cf-priority-cta">{t.cta}<span aria-hidden="true">→</span></Link> : <button type="button" className="cf-priority-cta" onClick={() => onFilter(t.action)}>{t.cta}<span aria-hidden="true">→</span></button>}
-      </div>)}
-    </div>
-  </section>;
+  const oldest = queueInsights.oldestDays >= AGING_DAYS ? queueInsights.oldestOpen : null;
+
+  return (
+    <section className="service-summary" aria-label="Service overview">
+      <ServiceBacklog counters={counters} insights={queueInsights} ready={ready} />
+      <article className="service-summary-card service-attention">
+        <header className="service-summary-heading">
+          <h2><span className="service-summary-icon"><InsightIcon name="clock" /></span> Needs attention</h2>
+          {ready && alerts.length > 0 && <span className="service-attention-count">{plural(alerts.length, 'issue type')}</span>}
+        </header>
+        {ready ? <>
+          {alerts.length ? (
+            <ul className="service-attention-list">
+              {alerts.map(item => <li key={item.label}>
+                <SummaryAction item={item} className="service-attention-row" onFilter={onFilter}>
+                  <span className="service-summary-icon" data-tone={item.tone}><InsightIcon name={item.icon} /></span>
+                  <span className="service-attention-label"><b>{item.label}</b><small>{item.detail}</small></span>
+                  <strong>{fmt(item.value)}</strong>
+                  {(item.action || item.to) && <span className="service-action-arrow"><InsightIcon name="arrow" /></span>}
+                </SummaryAction>
+              </li>)}
+            </ul>
+          ) : <div className="service-summary-empty"><span className="service-summary-icon" data-tone="teal"><InsightIcon name="check" /></span><div><b>All clear</b><p>No service alerts in your queue.</p></div></div>}
+          {oldest && <p className="service-oldest"><span>Oldest open call</span><b>{oldest.customerName} · {plural(queueInsights.oldestDays, 'day')}</b></p>}
+        </> : <p className="service-summary-empty" role="status">{loading ? 'Checking the service queue…' : 'Queue alerts are unavailable.'}</p>}
+      </article>
+      <ServiceWeek insights={insights} ready={ready} loading={loading} />
+    </section>
+  );
+}
+
+export function ServicePriorities({ insights, onFilter, canManageQueue, loading, ready }) {
+  const today = isoDate(new Date());
+  const intakeChange = insights.todayCalls.length - insights.yesterdayCalls.length;
+  const tasks = [
+    canManageQueue && { label: 'Awaiting assignment', value: insights.unassigned.length, icon: 'user', tone: 'indigo', cta: 'Assign calls', action: assignmentFilter },
+    { label: `Assigned, open ${AGING_DAYS}+ days`, value: insights.agingAssigned.length, icon: 'clock', tone: 'amber', cta: 'Review calls', action: agingFilter(insights.agingCutoff) },
+    { label: 'Visited, still open', value: insights.visited.length, icon: 'visit', tone: 'teal', cta: 'Review visits', action: { status: 'VISITED' } },
+    canManageQueue && { label: 'Pending challans', value: insights.dcPending.length, icon: 'doc', tone: 'violet', cta: 'Open challans', ...challansLink },
+  ].filter(Boolean);
+  const todayActivity = [
+    { label: 'Logged today', detail: intakeChange ? `${intakeChange > 0 ? '+' : '−'}${fmt(Math.abs(intakeChange))} vs yesterday` : 'Same as yesterday', value: insights.todayCalls.length, icon: 'inbox', tone: 'indigo', action: { date: { type: 'createdAt', start: today, end: today } } },
+    { label: 'Completed today', value: insights.completedToday.length, icon: 'check', tone: 'teal', action: { tab: 'COMPLETED', date: { type: 'completedAt', start: today, end: today } } },
+  ];
+  const activeQueues = tasks.filter(task => task.value > 0).length;
+
+  return (
+    <section className="service-priorities" aria-labelledby="service-priorities-title">
+      <header className="service-priorities-heading">
+        <h2 id="service-priorities-title">Today's <em>priorities</em></h2>
+        {ready && <span className="service-priority-status" data-active={activeQueues > 0}><i />{activeQueues ? plural(activeQueues, 'queue with work', 'queues with work') : 'Queues clear'}</span>}
+      </header>
+      {ready ? (
+        <div className="service-priorities-body" data-compact={!canManageQueue}>
+          {tasks.map(task => (
+            <SummaryAction key={task.label} className={`service-priority-card${task.value ? ' has-work' : ''}`} item={task} onFilter={onFilter}>
+              <span className="service-summary-icon" data-tone={task.tone}><InsightIcon name={task.icon} /></span>
+              <strong>{fmt(task.value)}</strong>
+              <span className="service-priority-label">{task.label}</span>
+              <span className="service-priority-action">{task.cta}<InsightIcon name="arrow" /></span>
+            </SummaryAction>
+          ))}
+          <div className="service-day-activity" role="group" aria-label="Today's activity">
+            {todayActivity.map(item => (
+              <SummaryAction key={item.label} className="service-day-row" item={item} onFilter={onFilter}>
+                <span className="service-summary-icon" data-tone={item.tone}><InsightIcon name={item.icon} /></span>
+                <span>{item.label}{item.detail && <small>{item.detail}</small>}</span><strong>{fmt(item.value)}</strong>
+              </SummaryAction>
+            ))}
+          </div>
+        </div>
+      ) : <p className="service-summary-empty" role="status">{loading ? 'Loading today’s priorities…' : 'Today’s priorities are unavailable.'}</p>}
+    </section>
+  );
 }
 
 /** Charts and breakdowns. */

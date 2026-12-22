@@ -21,7 +21,8 @@ import ExportModal from '../components/ExportModal';
 import BulkDeleteModal from '../components/BulkDeleteModal';
 import ShareModal from '../components/ShareModal';
 import { exportCallsToExcel } from '../utils/excelExport';
-import { animatePageHeader, animateStaggerCascade } from '../utils/animations';
+import { animatePageHeader } from '../utils/animations';
+import { prefersReducedMotion } from '../utils/motion';
 import { useScrollReveal } from '../hooks/useMotion';
 import toast from 'react-hot-toast';
 
@@ -46,12 +47,9 @@ const Dashboard = () => {
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
-  useScrollReveal(pageRef, '.crm-record-workspace, .cf-section-head, .cf-grid-2');
-  const statsRef = useRef(null);
-
+  useScrollReveal(pageRef, '.cf-section-head, .cf-grid-2');
   useEffect(() => {
     animatePageHeader(headerRef.current);
-    animateStaggerCascade(statsRef.current, '> div');
   }, []);
 
   const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
@@ -79,6 +77,7 @@ const Dashboard = () => {
   const insights = useMemo(() => computeInsights(insightCalls), [insightCalls]);
   // Tiles that open the queue count what the queue will show: an engineer's tabs list only calls assigned to them.
   const isEngineer = user?.role === 'ENGINEER';
+  const canManageQueue = ['HOST', 'ADMIN'].includes(user?.role);
   const queueInsights = useMemo(() => isEngineer ? computeInsights(insightCalls.filter(call => call.assignedTo === user.username)) : insights, [isEngineer, insightCalls, insights, user?.username]);
 
   // A05: live events refresh this list only while the page is mounted.
@@ -140,7 +139,8 @@ const Dashboard = () => {
     setAppliedDateFilter(nextDate);
     setSortConfig(sort || { key: null, direction: null });
     scrollAfterInsights.current = insightsLoading;
-    queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    queueRef.current?.focus({ preventScroll: true });
+    queueRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
   // A tile clicked while the charts above are still loading: they grow and push the queue down, so go to it again.
@@ -148,7 +148,7 @@ const Dashboard = () => {
   useEffect(() => {
     if (insightsLoading || !scrollAfterInsights.current) return;
     scrollAfterInsights.current = false;
-    queueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    queueRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }, [insightsLoading]);
 
   // Rows arrive filtered and sorted by the server (one or more loaded pages).
@@ -199,10 +199,6 @@ const Dashboard = () => {
   const uniqueUsers = userFilterType === 'ASSIGNED_TO'
     ? [...new Set([...(selectedUser !== 'ALL' ? [selectedUser] : []), ...users.filter(item => ['ENGINEER', 'ADMIN'].includes(item.role)).map(item => item.username)])].sort()
     : callUsers;
-  const getTotalCalls = () => counters.total;
-  const getTodaysCalls = () => counters.today;
-  const getPendingCalls = () => counters.pending;
-  const getCompletedCalls = () => counters.completed;
 
   const handleExport = async (exportType, password) => {
     if (isExporting) return;
@@ -272,15 +268,15 @@ const Dashboard = () => {
       </PageHeader>
 
       <InsightsPanel>
-      <div ref={statsRef}>
-        <ServiceOverview insights={insights} counters={{ total: getTotalCalls(), today: getTodaysCalls(), pending: getPendingCalls(), completed: getCompletedCalls() }} loading={insightsLoading} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} calls={insightCalls} />
+      <div className="service-dashboard-summary">
+        <ServiceOverview insights={insights} queueInsights={queueInsights} counters={counters} loading={insightsLoading} ready={Boolean(insightsUpdatedAt)} canManageQueue={canManageQueue} onFilter={applyQuickFilter} />
+        <ServicePriorities insights={queueInsights} onFilter={applyQuickFilter} canManageQueue={canManageQueue} loading={insightsLoading} ready={Boolean(insightsUpdatedAt)} />
       </div>
-      <ServicePriorities insights={queueInsights} onFilter={applyQuickFilter} canSeeChallans={['HOST', 'ADMIN'].includes(user?.role)} canAssign={['HOST', 'ADMIN'].includes(user?.role)} />
       <ServiceAnalytics insights={insights} queueInsights={queueInsights} calls={insightCalls} onFilter={applyQuickFilter} updatedAt={insightsUpdatedAt} />
       </InsightsPanel>
 
       {/* Service queue */}
-      <section className="crm-record-workspace cf-queue" ref={queueRef}>
+      <section className="crm-record-workspace cf-queue" ref={queueRef} tabIndex={-1} aria-label="Service queue">
 <QueryToolbar actions={<> <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <div className="cf-view-toggle" role="group" aria-label="Queue view">
             <button type="button" aria-pressed={queueView === 'list'} onClick={() => setQueueView('list')}>☷ List</button>

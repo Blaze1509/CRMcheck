@@ -19,6 +19,7 @@ import { shareRoutes } from './share.routes.js';
 import { usersRoutes } from './users.routes.js';
 import { observesWhatsAppActivity, whatsappActivity } from '../middleware/whatsappActivity.js';
 import type { createWhatsAppService } from '../integrations/whatsapp.js';
+import { describeConfigurationChanges, type WorkspaceSettings } from '../services/configurationHistory.js';
 
 export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>) {
     const { prisma, authMiddleware, requireRole } = dependencies;
@@ -54,6 +55,7 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
     app.get('/configuration', ...configurationAccess, async (req, res, next) => {
         try {
             const [configuration] = await prisma.$queryRaw<object[]>`SELECT revision, settings, history FROM "WorkspaceConfiguration" WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id})`;
+            res.setHeader('Cache-Control', 'no-store');
             res.json(configuration);
         } catch (error) { next(error); }
     });
@@ -72,10 +74,29 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
         if (new Set(roles.map((role: any) => role.name.trim().toLowerCase())).size !== roles.length) {
             return res.status(400).json({ error: 'Role names must be unique' });
         }
-        settings.roles = roles.map((role: any) => ({ ...role, id: role.id || `custom:${randomUUID()}`, name: role.name.trim() }));
+        const nextSettings = { ...settings, roles: roles.map((role: any) => ({ ...role, id: role.id || `custom:${randomUUID()}`, name: role.name.trim() })) };
         try {
-            const count = await prisma.$executeRaw`UPDATE "WorkspaceConfiguration" SET settings = ${JSON.stringify(settings)}::jsonb, history = history || jsonb_build_array(jsonb_build_object('actor', ${req.user!.username}::text, 'at', CURRENT_TIMESTAMP, 'revision', revision + 1)), revision = revision + 1 WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id}) AND revision = ${revision}`;
-            if (count) dependencies.io.to(`workspace:${req.user!.workspaceId}`).emit('workspace_configuration_changed');
+            const user = req.user!;
+            const [previous] = await prisma.$queryRaw<{ id: number; settings: WorkspaceSettings }[]>`
+                SELECT id, settings FROM "WorkspaceConfiguration"
+                WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${user.id}) AND revision = ${revision}
+            `;
+            if (!previous) { res.sendStatus(409); return; }
+
+            const changes = describeConfigurationChanges(previous.settings, nextSettings);
+            // The revision check ensures the audit compares against the exact settings being replaced.
+            const count = await prisma.$executeRaw`
+                UPDATE "WorkspaceConfiguration"
+                SET settings = ${JSON.stringify(nextSettings)}::jsonb,
+                    history = history || jsonb_build_array(jsonb_build_object(
+                        'actor', ${user.username}::text, 'actorId', ${user.id}::int, 'at', CURRENT_TIMESTAMP,
+                        'revision', revision + 1, 'changes', ${JSON.stringify(changes)}::jsonb
+                    )),
+                    revision = revision + 1
+                WHERE id = ${previous.id} AND revision = ${revision}
+                    AND id = (SELECT "workspaceId" FROM "User" WHERE id = ${user.id})
+            `;
+            if (count) dependencies.io.to(`workspace:${previous.id}`).emit('workspace_configuration_changed');
             res.sendStatus(count ? 204 : 409);
         } catch (error) {
             if (['23503', '23001'].includes((error as { meta?: { code?: string } }).meta?.code ?? '')) {

@@ -145,7 +145,8 @@ function App() {
           } />
           <Route path="/sales-dashboard" element={<ProtectedRoute allowedRoles={['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN']}><SalesDashboard /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute allowedRoles={['HOST', 'ACCOUNTANT', 'SALES_EXECUTIVE', 'COMPANY_PAYROLL', 'SALES_ADMIN', 'COMPANY_BASED_ACCESS']}><OrdersPage /></ProtectedRoute>} />
-          <Route path="/settings/configuration" element={<ProtectedRoute allowedRoles={['HOST']}><Configuration /></ProtectedRoute>} />
+          <Route path="/configuration" element={<ProtectedRoute allowedRoles={['HOST']}><Configuration /></ProtectedRoute>} />
+          <Route path="/settings/configuration" element={<Navigate to="/configuration" replace />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute allowedRoles={['HOST']}><UserManagement /></ProtectedRoute>} />
           <Route path="/analytics" element={<ProtectedRoute allowedRoles={['HOST']}><EngineerAnalytics /></ProtectedRoute>} />

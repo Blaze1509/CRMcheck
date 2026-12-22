@@ -46,7 +46,7 @@ export function FilterDetails({ children, active = false, label = 'Refine result
 }
 
 export function SettingsFrame({ children }) {
-  return <div className="crm-settings-layout"><aside className="crm-settings-rail"><span className="crm-section-kicker">CONFIGURATION</span><h2>Workspace settings</h2><p>Manage the shared information used by your service and sales teams.</p><nav aria-label="Settings sections">{[{ to: '/settings/categories', title: 'Categories', detail: 'Service classifications' }, { to: '/settings/brands', title: 'Brands', detail: 'Partners & product catalog' }, { to: '/settings/locations', title: 'Locations', detail: 'Dispatch hubs' }].map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? 'is-active' : ''}><strong>{item.title}</strong><span>{item.detail}</span><span aria-hidden="true">↗</span></NavLink>)}</nav></aside><div className="crm-settings-content">{children}</div></div>;
+  return <div className="crm-settings-layout"><aside className="crm-settings-rail"><h2>Workspace settings</h2><p>Manage the shared information used by your service and sales teams.</p><nav aria-label="Settings sections">{[{ to: '/settings/categories', title: 'Categories', detail: 'Service classifications' }, { to: '/settings/brands', title: 'Brands', detail: 'Partners & product catalog' }, { to: '/settings/locations', title: 'Locations', detail: 'Dispatch hubs' }].map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? 'is-active' : ''}><strong>{item.title}</strong><span>{item.detail}</span><span aria-hidden="true">↗</span></NavLink>)}</nav></aside><div className="crm-settings-content">{children}</div></div>;
 }
 
 export function IntakeLayout({ brand, intro, children }) {

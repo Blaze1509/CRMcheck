@@ -75,6 +75,61 @@ test('every explicit role middleware rejects an authenticated engineer before bu
     assert.ok(f.queries.every(([name]) => name === 'user.findUnique'));
 });
 
+test('configuration history retains old entries and records the exact winning revision', async t => {
+    const f = await fixture(t);
+    const path = f.base + '/configuration';
+    assert.equal((await fetch(path, { headers: { Authorization: 'Bearer ' + f.token() } })).status, 403);
+    f.setAccount({ ...f.getAccount(), role: 'HOST', workspaceId: 1 });
+    const headers = { Authorization: 'Bearer ' + f.token(), 'Content-Type': 'application/json' };
+    const dispatcher = 'custom:3e0960af-2673-43c3-831e-478bcfa12484';
+    const auditor = 'custom:48931542-ac94-4eb2-8110-3eda82590486';
+    const legacy = { actor: 'fixture-user', at: '2026-01-01T08:00:00.000Z', revision: 4 };
+    let state = {
+        revision: 4,
+        settings: { name: 'Previous name', logo: 'previous-logo', roles: [{ id: dispatcher, name: 'Dispatcher', permissions: { Orders: ['View', 'Edit'] } }, { id: auditor, name: 'Auditor', permissions: { Orders: ['View'] } }] },
+        history: [legacy],
+    };
+    f.prisma.$queryRaw = async (sql: TemplateStringsArray, userId: number, revision?: number) => {
+        assert.equal(userId, 1);
+        if (sql.join(' ').includes('SELECT id, settings')) {
+            return revision === state.revision ? [{ id: 1, settings: state.settings }] : [];
+        }
+        return [state];
+    };
+    f.prisma.$executeRaw = async (_sql: TemplateStringsArray, settings: string, actor: string, actorId: number, changes: string, workspaceId: number, revision: number, memberId: number) => {
+        assert.equal(workspaceId, 1);
+        assert.equal(memberId, actorId);
+        if (state.revision !== revision) return 0;
+        const entry = { actor, actorId, at: '2026-01-01T09:00:00.000Z', revision: revision + 1, changes: JSON.parse(changes) };
+        state = { revision: entry.revision, settings: JSON.parse(settings), history: [...state.history, entry] };
+        return 1;
+    };
+    const save = (revision: number, settings: object) => fetch(path, { method: 'PUT', headers, body: JSON.stringify({ revision, settings }) });
+    const settings = { name: 'New name', logo: '', roles: [{ id: dispatcher, name: 'Coordinator', permissions: { Orders: ['View', 'Export'] } }] };
+    const concurrent = await Promise.all([save(4, settings), save(4, settings)]);
+    assert.deepEqual(concurrent.map(response => response.status).sort(), [204, 409]);
+
+    const response = await fetch(path, { headers });
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const saved = await response.json() as typeof state;
+    assert.equal(saved.revision, 5);
+    assert.deepEqual(saved.history[0], legacy);
+    assert.deepEqual(saved.history[1], {
+        actor: 'fixture-user', actorId: 1, at: '2026-01-01T09:00:00.000Z', revision: 5,
+        changes: {
+            name: { before: 'Previous name', after: 'New name' }, logo: 'removed', roles: [
+                { id: dispatcher, beforeName: 'Dispatcher', afterName: 'Coordinator', permissions: [{ page: 'Orders', before: ['Edit', 'View'], after: ['Export', 'View'], granted: ['Export'], revoked: ['Edit'] }] },
+                { id: auditor, beforeName: 'Auditor', afterName: null, permissions: [{ page: 'Orders', before: ['View'], after: [], granted: [], revoked: ['View'] }] },
+            ],
+        },
+    });
+    assert.equal((await save(5, { ...settings, roles: [{ ...settings.roles[0], permissions: { Orders: ['Export', 'View', 'View'] } }] })).status, 204);
+    assert.deepEqual(state.history[2], {
+        actor: 'fixture-user', actorId: 1, at: '2026-01-01T09:00:00.000Z', revision: 6,
+        changes: { name: null, logo: null, roles: [] },
+    });
+});
+
 test('login/profile, live account invalidation and transient auth failure retain wire contracts', async t => {
     t.mock.method(console, 'error', () => {});
     const f = await fixture(t);

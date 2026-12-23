@@ -1,3 +1,4 @@
+import { BrandMark } from './WorkspaceUI';
 import usePermissions, { pagesByPath, isCustomRole } from '../store/permissionsStore';
 import useBrandingStore from '../store/brandingStore';
 import { useEffect, useRef, useState } from 'react';
@@ -135,8 +136,8 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
     {mobileOpen && <button className="crm-nav-backdrop" onClick={closeMobile} aria-label="Close navigation" tabIndex={-1} />}
     <aside id="app-navigation" ref={sidebarRef} className={`crm-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Main navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined}>
       <Link to="/" onClick={closeMobile} className="crm-brand" aria-label={name + " home"}>
-        {logo && <span className="crm-brand-logo"><img src={logo} alt={name} /></span>}
-        <span className="crm-brand-copy"><strong>CallFlow</strong><small>{name}</small></span>
+        <BrandMark name={name} logo={logo} className="crm-brand-logo" />
+        <span className="crm-brand-copy"><strong title={name}>{name}</strong><small>CallFlow</small></span>
       </Link>
       <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
       <form className="cf-jump" role="search" onSubmit={(event) => { event.preventDefault(); if (jumpMatches[0]) { navigate(jumpMatches[0].to); setJump(''); closeMobile(); } }}>

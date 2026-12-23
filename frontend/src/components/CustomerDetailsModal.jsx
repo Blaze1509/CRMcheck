@@ -1,3 +1,4 @@
+import CustomerSourceBadge from './CustomerSourceBadge';
 import { ActionButton } from './AsyncAction';
 import { ContentSkeleton } from './LoadingSkeleton';
 import Dialog, { DialogHeader } from './Dialog';
@@ -106,11 +107,12 @@ const CustomerDetailsModal = ({ customer, isOpen, onClose, drawer = false }) => 
                 <span className="text-[10px] font-bold uppercase tracking-widest text-brand-hover">CUSTOMER PROFILE</span>
                 <h2 className="text-lg sm:text-xl font-bold text-white">{customer.name}</h2>
                 <p className="text-xs text-stroke mt-0.5">{customer.phone}</p>
+                <CustomerSourceBadge customer={customer} className="mt-1.5" />
               </div>
             </div>
             <button aria-label="Close dialog"
               onClick={onClose}
-              className="text-stroke hover:text-white text-lg font-bold p-1 leading-none rounded-lg"
+              className="text-gray-500 hover:text-charcoal hover:bg-canvas text-lg font-bold p-1 leading-none rounded-lg transition-colors"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />

@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCallsService } from '../services/calls.service.js';
 import { createCallWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
-import { listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
+import { listCallInsights, listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
+import { jsonWithRows } from '../services/jsonRows.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
 import { InputError } from '../validators/queryFilters.js';
@@ -19,6 +20,11 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
             try {
                 // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
                 if (req.query.limit !== undefined && req.user) return res.json(await listCalls(prisma, req.user, parseCallListQuery(req.query)));
+                // Dashboard overview: the legacy scope with only the fields the charts read (see listCallInsights).
+                if (req.query.view === 'insights' && req.user) {
+                    const { fields, rowsJson } = await listCallInsights(prisma, req.user);
+                    return res.type('application/json').send(jsonWithRows(fields, rowsJson));
+                }
                 const userRole = req.user?.role;
                 const username = req.user?.username;
 

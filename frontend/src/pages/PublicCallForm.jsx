@@ -1,4 +1,5 @@
 import PageSkeleton from '../components/LoadingSkeleton';
+import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
@@ -7,6 +8,7 @@ import toast from 'react-hot-toast';
 const fieldClass = 'w-full px-3.5 py-2.5 bg-white border border-stroke rounded-lg text-sm text-charcoal placeholder:text-gray-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors';
 
 const PublicCallForm = () => {
+  const organisation = useBrandingStore(state => state.name);
   const { linkId } = useParams();
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [isValidating, setIsValidating] = useState(true);
@@ -121,7 +123,7 @@ const PublicCallForm = () => {
             This share link is either invalid, has expired after 24 hours, or has already been used.
           </p>
           <div className="bg-canvas rounded-lg p-3 text-xs text-gray-500 border border-stroke">
-            Please contact the team at Deep Infotech to request a new link.
+            Please contact the team at {organisation} to request a new link.
           </div>
         </div>
       </div>

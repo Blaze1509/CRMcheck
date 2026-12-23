@@ -368,7 +368,7 @@ const SalesDashboard = () => {
         <div className="sa-detail-wrap" ref={detailRef}>
           {activeEntry ? (
             <SalesFirmDetail key={activeEntry.id} entry={activeEntry} canEdit={canEdit}
-              onBack={closeFirm} onClose={closeFirm} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} onShare={() => setShowShareModal(true)} />
+              onBack={closeFirm} onClose={closeFirm} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} />
           ) : !loading && (
             <div className="sa-empty-state sa-empty-state--panel"><SalesIcon name="building" size={22} /><p><b>Pick a firm</b>Its contacts and activity history show here.</p></div>
           )}

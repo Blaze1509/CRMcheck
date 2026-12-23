@@ -48,7 +48,9 @@ function App() {
       if (!document.hidden) useBrandingStore.getState().loadBranding(user ? token : null, controller.signal);
     };
     refresh();
-    const interval = window.setInterval(refresh, 15000);
+    // Signed in, the socket reports every saved change (workspace_configuration_changed) and reconnects refresh, so
+    // only the signed-out screens, which have no socket, keep polling.
+    const interval = user ? null : window.setInterval(refresh, 15000);
     window.addEventListener('focus', refresh);
     window.addEventListener('callflow:workspace-configuration-changed', refresh);
     window.addEventListener('callflow:reconnected', refresh);

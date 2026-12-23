@@ -3,14 +3,14 @@ import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate, fetchAllPages } from '../utils/sharedRequests';
 
 // A01: the DC page loads bounded pages; tab, search and counters are applied by the server.
 export const DC_PAGE_SIZE = 50;
 const dcRequest = createLatestRequest();
 let lastQuery = null;
 const viewers = createViewerGate();
-const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useDCStore.getState().refreshDCCalls() : undefined));
+const scheduleRefresh = createLiveRefresh(() => (viewers.active ? useDCStore.getState().refreshDCCalls() : undefined));
 
 const useDCStore = create((set, get) => ({
   dcCalls: [],
@@ -56,16 +56,10 @@ const useDCStore = create((set, get) => ({
   // DC insights: every pending challan (for backlog aging and per-engineer counts) and the most
   // recent completed ones (for closing speed and the 7-day trend). Bounded: 100 per request.
   fetchDCInsights: async () => {
-    const pageAll = async (tab, maxPages) => {
-      const rows = [];
-      for (let page = 0; page < maxPages; page += 1) {
-        const params = new URLSearchParams({ tab, limit: '100', offset: String(page * 100) });
-        const { data } = await apiClient.get(`/calls/dc?${params}`);
-        rows.push(...data.items);
-        if (rows.length >= data.total || data.items.length === 0) break;
-      }
-      return rows;
-    };
+    const pageAll = (tab, maxPages) => fetchAllPages(async (offset) => {
+      const params = new URLSearchParams({ tab, limit: '100', offset: String(offset) });
+      return (await apiClient.get(`/calls/dc?${params}`)).data;
+    }, { pageSize: 100, maxPages });
     const [pending, completed] = await Promise.all([pageAll('PENDING', 10), pageAll('COMPLETED', 3)]);
     return { pending, completed };
   },

@@ -15,7 +15,9 @@ export default function useCustomRoles(adminToken) {
     window.addEventListener('focus', refresh);
     window.addEventListener('callflow:workspace-configuration-changed', refresh);
     window.addEventListener('callflow:reconnected', refresh);
-    const timer = window.setInterval(refresh, 15000);
+    // Signed-in pages hear role changes through the socket (workspace_configuration_changed, reconnect); the special
+    // admin screen (adminToken) has no socket, so only it polls.
+    const timer = adminToken ? window.setInterval(refresh, 15000) : null;
     return () => {
       active = false;
       window.clearInterval(timer);

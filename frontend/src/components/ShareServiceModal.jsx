@@ -2,6 +2,7 @@ import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React from 'react';
 import useShareLink from '../hooks/useShareLink';
+import ShareChannels from './ShareChannels';
 
 const ShareServiceModal = ({ isOpen, onClose }) => {
   const { shareUrl, isGenerating, generate: generateShareLink, copy: copyToClipboard, reset } = useShareLink('/share/create-service-link');
@@ -101,6 +102,8 @@ const ShareServiceModal = ({ isOpen, onClose }) => {
                   </ActionButton>
                 </div>
               </div>
+
+              <ShareChannels url={shareUrl} onCopy={copyToClipboard} formName="Carry-In Service Form" />
 
               <div className="flex gap-2.5">
                 <button

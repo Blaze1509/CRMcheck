@@ -148,10 +148,12 @@ const OrdersPage = () => {
 
   // The banner reflects the live queue (not the filters); it refetches whenever the status counts move.
   useEffect(() => {
+    // Wait for the first page so the default (empty) counts do not trigger an extra fetch.
+    if (!loaded) return undefined;
     let alive = true;
     fetchDispatchSummary().then(result => { if (alive) setSummary(result); });
     return () => { alive = false; };
-  }, [fetchDispatchSummary, stats.billed, stats.pending, stats.completed, stats.cancelled]);
+  }, [loaded, fetchDispatchSummary, stats.billed, stats.pending, stats.completed, stats.cancelled]);
 
   const dispatch = useMemo(() => {
     if (!summary) return null;

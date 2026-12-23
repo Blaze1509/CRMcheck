@@ -14,6 +14,7 @@ const DATE_FIELDS = ['createdAt', 'completedAt', 'deliveredAt'] as const;
 export const MAX_SERVICE_PAGE = 100;
 
 export type ServiceListQuery = {
+    rowsOnly?: boolean;
     limit: number; offset: number; q?: string; status?: string; category?: string;
     userField?: typeof USER_FIELDS[keyof typeof USER_FIELDS]; user?: string;
     dateField?: typeof DATE_FIELDS[number]; from?: Date; to?: Date;
@@ -64,6 +65,7 @@ export function parseServiceListQuery(query: Record<string, unknown>): ServiceLi
     // Same rule as the page: the date filter applies only when field, start and end are all set.
     if (dateField && from && to) { result.dateField = dateField as ServiceListQuery['dateField'] & string; result.from = from; result.to = to; }
     if (sort) result.sort = sort as keyof typeof SORT_FIELDS;
+    if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
     return result;
 }
 
@@ -93,8 +95,18 @@ function orderBy(sort: ServiceListQuery['sort'], dir: 'asc' | 'desc'): Prisma.Ca
 
 export async function listServices(prisma: PrismaClient, query: ServiceListQuery) {
     const where = serviceWhere(query);
+    // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
+    // do not depend on the offset, and the client keeps those from the first page.
+    if (query.rowsOnly) {
+        const [total, items] = await Promise.all([
+            prisma.carryInService.count({ where }),
+            prisma.carryInService.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit }),
+        ]);
+        return { items, total, offset: query.offset, limit: query.limit, rowsOnly: true as const };
+    }
+    // SQL GROUP BY (Prisma's `distinct` reads every row and de-duplicates in memory); the names are sorted below.
     const distinctUsers = (field: 'createdBy' | 'completedBy' | 'deliveredBy') =>
-        prisma.carryInService.findMany({ ...(field === 'createdBy' ? {} : { where: { [field]: { not: null } } }), distinct: [field], select: { [field]: true } });
+        prisma.carryInService.groupBy({ by: [field], ...(field === 'createdBy' ? {} : { where: { [field]: { not: null } } }) });
     const [total, items, grouped, delivered, created, completed, deliveredBy] = await Promise.all([
         prisma.carryInService.count({ where }),
         prisma.carryInService.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit }),

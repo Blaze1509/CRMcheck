@@ -4,7 +4,7 @@ import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import useAuthStore from './authStore';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate } from '../utils/sharedRequests';
 
 const ordersRequest = createLatestRequest();
 // A01: the Orders page loads bounded pages; filters, search, sort, stats and creators are computed by the server.
@@ -13,7 +13,7 @@ const EMPTY_STATS = { total: 0, pending: 0, onHold: 0, billed: 0, completed: 0, 
 let lastQuery = null;
 // Live events refresh the loaded window once per burst (rows may enter/leave the filter; stats change).
 const viewers = createViewerGate();
-const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useOrderStore.getState().refreshOrders() : undefined));
+const scheduleRefresh = createLiveRefresh(() => (viewers.active ? useOrderStore.getState().refreshOrders() : undefined));
 
 const orderParams = (query, offset, limit) => {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
@@ -64,12 +64,15 @@ const useOrderStore = create((set, get) => ({
     const offset = append ? get().orders.length : 0;
     set(append ? { loadingMore: true } : { loading: true });
     try {
-      const response = await apiClient.get(`/orders?${orderParams(query, offset, limit)}`, { signal: request.signal });
+      // "Load more" needs only rows + total; stats and creators stay from the first page.
+      const params = orderParams(query, offset, limit);
+      if (append) params.append('rowsOnly', '1');
+      const response = await apiClient.get(`/orders?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, scopeTotal, stats, creators } = response.data;
+      const { items, total, scopeTotal, stats, creators, rowsOnly } = response.data;
       set(state => ({
         orders: append ? [...state.orders, ...items.filter(o => !state.orders.some(existing => existing.id === o.id))] : items,
-        total, scopeTotal, stats, creators, loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? { stats: { ...state.stats, total } } : { scopeTotal, stats, creators }), loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (err) {
       if (!request.isLatest() || isAbortError(err)) return;
@@ -94,8 +97,8 @@ const useOrderStore = create((set, get) => ({
   fetchDispatchSummary: async () => {
     try {
       const [billed, pending] = await Promise.all([
-        apiClient.get(`/orders?${orderParams({ status: 'BILLED', sort: 'date', dir: 'asc' }, 0, 100)}`),
-        apiClient.get(`/orders?${orderParams({ status: 'PENDING', sort: 'date', dir: 'asc' }, 0, 1)}`),
+        apiClient.get(`/orders?${orderParams({ status: 'BILLED', sort: 'date', dir: 'asc' }, 0, 100)}&rowsOnly=1`),
+        apiClient.get(`/orders?${orderParams({ status: 'PENDING', sort: 'date', dir: 'asc' }, 0, 1)}&rowsOnly=1`),
       ]);
       return { billed: billed.data.items || [], billedTotal: billed.data.total || 0, oldestPending: pending.data.items?.[0] || null };
     } catch {

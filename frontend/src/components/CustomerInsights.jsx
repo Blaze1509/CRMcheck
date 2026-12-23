@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInsightMotion } from '../hooks/useMotion';
 import apiClient from '../api/apiClient';
 import { directoryStatus } from '../utils/customerDirectory';
+import { insightRows } from '../utils/insightRows';
 
 // Customer analytics: who is active, who is drifting away, how loyal the base is, which
 // channels people use, how fast the base grows, and who the most engaged customers are.
@@ -15,9 +16,17 @@ const relative = days => (days == null ? 'No activity' : days === 0 ? 'Today' : 
 function useCustomerDirectory(refreshKey) {
   const [state, setState] = useState({ rows: null, failed: false });
   useEffect(() => {
+    // No key until the page's first summary arrives; reading before then would be repeated as soon as it does.
+    if (!refreshKey) return undefined;
     let live = true;
-    apiClient.get('/customers/directory')
-      .then(({ data }) => live && setState({ rows: Array.isArray(data) ? data : [], failed: false }))
+    // Every customer with only the analysed fields (see insightRows), plus `top`: the full directory rows of the top
+    // customers, which the list below opens in the details modal. (A legacy full array already has complete rows.)
+    apiClient.get('/customers/directory', { params: { view: 'insights' } })
+      .then(({ data }) => live && setState({
+        rows: insightRows(data),
+        fullById: Array.isArray(data) ? null : new Map(data.top.map(customer => [customer.id, customer])),
+        failed: false,
+      }))
       .catch(() => live && setState(prev => ({ ...prev, failed: true })));
     return () => { live = false; };
   }, [refreshKey]);
@@ -239,8 +248,12 @@ function WorkspaceOverview({ rows, summary, failed, onSegment }) {
 }
 
 export default function CustomerInsights({ refreshKey, onSegment, onOpenCustomer, workspaceSummary = null }) {
-  const { rows, failed } = useCustomerDirectory(refreshKey);
-  const a = useMemo(() => (rows && !workspaceSummary ? analyse(rows) : null), [rows, workspaceSummary]);
+  const { rows, fullById, failed } = useCustomerDirectory(refreshKey);
+  const a = useMemo(() => {
+    if (!rows || workspaceSummary) return null;
+    const result = analyse(rows);
+    return { ...result, top: result.top.map(customer => fullById?.get(customer.id) || customer) };
+  }, [rows, fullById, workspaceSummary]);
   const rootRef = useRef(null);
   useInsightMotion(rootRef, Boolean(a));
   if (workspaceSummary) return <WorkspaceOverview rows={rows} summary={workspaceSummary} failed={failed} onSegment={onSegment} />;

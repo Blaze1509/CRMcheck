@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useListMotion } from '../hooks/useMotion';
+import CustomerSourceBadge from './CustomerSourceBadge';
 // Card grid view of the loaded customer directory rows. Opening and editing call the page's own
 // handlers, so permissions and modals behave exactly as in the list view.
 const DAY = 86400000;
@@ -30,6 +31,7 @@ export default function CustomerCards({ customers, getStatus, canEdit, onOpen, o
           <span className="cu-card-avatar" aria-hidden="true">{initials}</span>
           <div className="cu-card-id">
             <h3><button type="button" onClick={() => onOpen(customer)}>{customer.name}</button></h3>
+            <CustomerSourceBadge customer={customer} />
             <div className="cu-card-contact">
               {customer.phone && <a href={`tel:${customer.phone}`}>{customer.phone}</a>}
               {(customer.address || customer.email) && <span>{customer.address || customer.email}</span>}

@@ -72,6 +72,10 @@ try {
     await execute(binary('createdb'), ['--host=127.0.0.1', '--port', String(port), '--username=mvc_fixture', database], env);
     // This URL is constructed above, never read from the application's .env.
     await execute(process.execPath, [path.join(backend, 'node_modules/prisma/build/index.js'), 'db', 'push', '--skip-generate', '--schema', path.join(backend, 'prisma/schema.prisma')], env);
+    // db push creates tables only; add the row migration 20261219000000_configuration seeds (User.workspaceId defaults to 1).
+    const seedFile = path.join(runDirectory, 'seed-workspace.sql');
+    fs.writeFileSync(seedFile, 'INSERT INTO "WorkspaceConfiguration" DEFAULT VALUES ON CONFLICT DO NOTHING;\n');
+    await execute(process.execPath, [path.join(backend, 'node_modules/prisma/build/index.js'), 'db', 'execute', '--file', seedFile, '--schema', path.join(backend, 'prisma/schema.prisma')], env);
     if (process.argv.includes('--call-list')) {
         await execute(process.execPath, ['--import', 'tsx', '--test', 'tests/callList.database.test.ts'], env);
     } else {

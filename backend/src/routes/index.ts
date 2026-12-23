@@ -27,14 +27,16 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
     app.get('/branding', async (_req, res, next) => {
         try {
             const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = 1`;
-            res.setHeader('Cache-Control', 'no-store');
+            // Revalidated on every read (never served stale); an unchanged logo comes back as a body-less 304 via the ETag.
+            res.setHeader('Cache-Control', 'private, no-cache');
             res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
         } catch (error) { next(error); }
     });
     app.get('/branding/me', authMiddleware, async (req, res, next) => {
         try {
             const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id})`;
-            res.setHeader('Cache-Control', 'no-store');
+            // Revalidated on every read (never served stale); an unchanged logo comes back as a body-less 304 via the ETag.
+            res.setHeader('Cache-Control', 'private, no-cache');
             res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
         } catch (error) { next(error); }
     });

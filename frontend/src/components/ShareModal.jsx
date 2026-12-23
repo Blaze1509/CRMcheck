@@ -2,6 +2,7 @@ import { ActionButton } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
 import React from 'react';
 import useShareLink from '../hooks/useShareLink';
+import ShareChannels from './ShareChannels';
 
 const ShareModal = ({ isOpen, onClose }) => {
   const { shareUrl, isGenerating, generate: generateShareLink, copy: copyToClipboard, reset } = useShareLink('/share/create-link');
@@ -109,6 +110,8 @@ const ShareModal = ({ isOpen, onClose }) => {
                 </ActionButton>
               </div>
             </div>
+
+            <ShareChannels url={shareUrl} onCopy={copyToClipboard} formName="Service Call Form" />
 
             <div className="flex gap-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg p-4 mb-5 text-sm">
               <svg className="w-5 h-5 mt-0.5 flex-shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

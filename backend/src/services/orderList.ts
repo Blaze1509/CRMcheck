@@ -13,6 +13,7 @@ const SORT_KEYS = ['date', 'firm', 'remark', 'calledBy', 'status', 'createdBy'] 
 export const MAX_ORDER_PAGE = 100;
 
 export type OrderListQuery = {
+    rowsOnly?: boolean;
     limit: number; offset: number; status?: string; createdBy?: string; q?: string;
     sort?: typeof SORT_KEYS[number]; dir: 'asc' | 'desc'; startDate?: string; endDate?: string;
 };
@@ -45,6 +46,7 @@ export function parseOrderListQuery(query: Record<string, unknown>): OrderListQu
     return {
         limit: integer(query.limit, 'limit', 1, MAX_ORDER_PAGE, 50),
         offset: integer(query.offset, 'offset', 0, 1_000_000, 0),
+        ...(single(query.rowsOnly, 'rowsOnly') === '1' ? { rowsOnly: true } : {}),
         ...(status && status !== 'ALL' ? { status } : {}),
         ...(createdBy && createdBy !== 'ALL' ? { createdBy } : {}),
         ...(q ? { q } : {}),
@@ -132,10 +134,24 @@ export async function listOrders(prisma: PrismaClient, user: SessionUser, query:
         where = { id: { in: candidates.filter(order => orderMatchesSearch(order, query.q!)).map(order => order.id) } };
     }
 
+    // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
+    // do not depend on the offset, and the client keeps those from the first page.
+    const pageArgs = {
+        where,
+        include: { salesEntry: LIST_SALES_ENTRY, holds: { orderBy: { heldAt: 'asc' as const } } },
+        orderBy: orderBy(query.sort, query.dir),
+        skip: query.offset,
+        take: query.limit,
+    };
+    if (query.rowsOnly) {
+        const [total, items] = await Promise.all([prisma.order.count({ where }), prisma.order.findMany(pageArgs)]);
+        return { items, total, offset: query.offset, limit: query.limit, rowsOnly: true as const };
+    }
     const [total, grouped, creators, items, scopeTotal] = await Promise.all([
         prisma.order.count({ where }),
         prisma.order.groupBy({ by: ['status'], where, _count: { _all: true } }),
-        prisma.order.findMany({ where: base, distinct: ['createdBy'], select: { createdBy: true }, orderBy: { createdBy: 'asc' } }),
+        // SQL GROUP BY in the same order (Prisma's `distinct` reads every row in scope and de-duplicates in memory).
+        prisma.order.groupBy({ by: ['createdBy'], where: base, orderBy: { createdBy: 'asc' } }),
         prisma.order.findMany({
             where,
             include: { salesEntry: LIST_SALES_ENTRY, holds: { orderBy: { heldAt: 'asc' } } },

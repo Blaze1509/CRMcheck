@@ -3,13 +3,13 @@ import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate } from '../utils/sharedRequests';
 
 export const SALES_PAGE_SIZE = 50;
 const entriesRequest = createLatestRequest();
 let lastQuery = null;
 const viewers = createViewerGate();
-const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useSalesStore.getState().refreshEntries() : undefined));
+const scheduleRefresh = createLiveRefresh(() => (viewers.active ? useSalesStore.getState().refreshEntries() : undefined));
 
 const useSalesStore = create((set, get) => ({
   entries: [],
@@ -38,13 +38,15 @@ const useSalesStore = create((set, get) => ({
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
       if (!append && get().optionsField !== query.field) params.append('withOptions', '1');
+      // "Load more" needs only rows + total; stats and filter lists stay from the first page.
+      if (append) params.append('rowsOnly', '1');
       const response = await apiClient.get(`/sales-entries?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, scopeTotal, stats, cities, areas, creators, options } = response.data;
+      const { items, total, scopeTotal, stats, cities, areas, creators, options, rowsOnly } = response.data;
       const optionsUpdate = options ? { options, optionsField: query.field } : {};
       set(state => ({
         entries: append ? [...state.entries, ...items.filter(e => !state.entries.some(existing => existing.id === e.id))] : items,
-        total, scopeTotal, stats, cities, areas, creators, ...optionsUpdate, loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? { stats: { ...state.stats, totalEntries: total } } : { scopeTotal, stats, cities, areas, creators }), ...optionsUpdate, loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;

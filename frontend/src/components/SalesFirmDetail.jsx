@@ -28,7 +28,7 @@ function Person({ role, name, number }) {
 }
 
 /** Right-hand firm profile: header and actions, numbers, relationship strip, details, and history with a map. */
-export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdit, onLogCall, onLogVisit, onShare }) {
+export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdit, onLogCall, onLogVisit }) {
   const getEntryDetails = useSalesStore(state => state.getEntryDetails);
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,7 +94,6 @@ export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdi
           <button type="button" className="cf-btn cf-btn--ghost" onClick={() => onLogCall(entry)}><SalesIcon name="phone" />Log call</button>
           <button type="button" className="cf-btn cf-btn--ghost" onClick={() => onEdit(entry)} disabled={!canEdit} title={canEdit ? undefined : 'Only HOST and Sales admin can edit firms'}><SalesIcon name="edit" />Edit firm</button>
           {whatsapp && <a className="cf-btn cf-btn--ghost" href={`https://wa.me/${digits(whatsapp)}`} target="_blank" rel="noreferrer"><SalesIcon name="chat" />WhatsApp</a>}
-          <button type="button" className="cf-btn cf-btn--ghost" onClick={onShare}><SalesIcon name="share" />Share intake</button>
         </div>
       </header>
 

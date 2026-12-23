@@ -1,6 +1,6 @@
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useBrandingStore from '../store/brandingStore';
-import { AuthLayout } from '../components/WorkspaceUI';
+import { AuthLayout, BrandMark } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -142,14 +142,10 @@ const Login = () => {
     <AuthLayout>
       <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
-          <div className="flex justify-center mb-4">
-            {logo && <img src={logo} alt={name} width={290} height={120} className="h-10 w-auto object-contain" />}
-          </div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand bg-brand-light px-2.5 py-0.5 rounded-md mb-3 border border-brand/20">
-            Enterprise Portal
-          </div>
-          <h1 className="text-2xl font-extrabold text-charcoal tracking-tight">Welcome Back</h1>
-          <p className="mt-1 text-xs text-charcoal-muted">Sign in to access your CallFlow account</p>
+          {/* Shown only on small screens, where the identity panel (with the same mark) is hidden. */}
+          <div className="crm-auth-card-brand"><BrandMark name={name} logo={logo} /><span>{name}</span></div>
+          <h1 className="text-2xl font-extrabold text-charcoal tracking-tight">Welcome back</h1>
+          <p className="mt-1 text-sm text-charcoal-muted">Sign in to your workspace</p>
         </div>
 
         {/* Lockout Timer Active Banner */}

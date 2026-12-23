@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import type { SessionUser } from '../policies/authorization.js';
 import { InputError } from '../validators/queryFilters.js';
 import { boundedDatabaseRead } from '../utils/boundedDatabaseRead.js';
+import { isoTimestamp } from './jsonRows.js';
 
 /**
  * A01: bounded call list. Reproduces on the server what Dashboard.jsx/CallTable.jsx computed from the full list:
@@ -20,6 +21,7 @@ const NULLABLE_SORT = new Set(['engineerRemark', 'remark']);
 export const MAX_CALL_PAGE = 100;
 
 export type CallListQuery = {
+    rowsOnly?: boolean;
     limit: number; offset: number; tab: typeof TABS[number]; q?: string; status?: string; category?: string;
     userField?: typeof USER_FIELDS[keyof typeof USER_FIELDS]; user?: string;
     dateField?: typeof DATE_FIELDS[number]; from?: Date; to?: Date;
@@ -73,12 +75,31 @@ export function parseCallListQuery(query: Record<string, unknown>): CallListQuer
     if (dateField && from && to) { result.dateField = dateField as NonNullable<CallListQuery['dateField']>; result.from = from; result.to = to; }
     if (sort) result.sort = sort as keyof typeof SORT_FIELDS;
     if (todayFrom && todayTo) { result.todayFrom = todayFrom; result.todayTo = todayTo; }
+    if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
     return result;
 }
 
 /** Same scope as the legacy GET /calls handler. */
 export function callScope(user: SessionUser): Prisma.CallWhereInput {
     return user.role === 'ENGINEER' ? { OR: [{ createdBy: user.username }, { assignedTo: user.username }] } : {};
+}
+
+/**
+ * Dashboard overview (`GET /calls?view=insights`): the same calls the legacy full list returns (same role scope, same
+ * unordered read), but only the fields the browser's computeInsights/ActivityChart read, as one array per call in
+ * CALL_INSIGHT_FIELDS order. About a sixth of the legacy bytes.
+ * PostgreSQL builds the JSON (`rowsJson`), so no per-row JavaScript objects are created on the event loop. Values parse
+ * to exactly what the full list serializes: timestamp(3) columns hold UTC, formatted like Date#toJSON.
+ */
+export const CALL_INSIGHT_FIELDS = ['status', 'assignedTo', 'createdAt', 'completedAt', 'dcRequired', 'dcStatus', 'callCount', 'category', 'completedBy', 'customerName'] as const;
+export async function listCallInsights(prisma: PrismaClient, user: SessionUser) {
+    const scope = user.role === 'ENGINEER' ? Prisma.sql`WHERE "createdBy" = ${user.username} OR "assignedTo" = ${user.username}` : Prisma.empty;
+    const [result] = await boundedDatabaseRead(prisma, () => prisma.$queryRaw<Array<{ rows: string }>>(Prisma.sql`
+        SELECT coalesce(json_agg(json_build_array(status, "assignedTo", ${isoTimestamp('createdAt')}, ${isoTimestamp('completedAt')},
+            "dcRequired", "dcStatus", "callCount", category, "completedBy", "customerName")), '[]')::text AS rows
+        FROM "Call" ${scope}
+    `));
+    return { fields: CALL_INSIGHT_FIELDS, rowsJson: result!.rows };
 }
 
 function tabWhere(tab: CallListQuery['tab'], user: SessionUser): Prisma.CallWhereInput {
@@ -127,6 +148,15 @@ export async function listCalls(prisma: PrismaClient, user: SessionUser, query: 
     const sqlScope = engineer ? Prisma.sql`("createdBy" = ${user.username} OR "assignedTo" = ${user.username})` : Prisma.sql`TRUE`;
     const cardScope = engineer ? Prisma.sql`"assignedTo" = ${user.username}` : Prisma.sql`TRUE`;
     const today = query.todayFrom && query.todayTo ? Prisma.sql`"createdAt" >= ${query.todayFrom} AND "createdAt" < ${query.todayTo}` : Prisma.sql`FALSE`;
+    // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
+    // do not depend on the offset, and the client keeps those from the first page.
+    if (query.rowsOnly) {
+        const [total, items] = await Promise.all([
+            run(() => prisma.call.count({ where })),
+            run(() => prisma.call.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit })),
+        ]);
+        return { items, total, offset: query.offset, limit: query.limit, rowsOnly: true as const };
+    }
     type Counts = { scopeTotal: number; total: number; today: number; pending: number; completed: number; mineCreated: number; mineAssigned: number; mineCompleted: number; minePending: number };
     const [total, items, completed, aggregate, created, assignedBy, completedBy] = await Promise.all([
         run(() => prisma.call.count({ where })),

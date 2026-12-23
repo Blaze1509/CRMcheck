@@ -2498,7 +2498,7 @@ button.od-firm-name:hover { color: rgb(47 91 234); }
 .rd-steps time { display: block; margin-top: 2px; font-size: 12.5px; color: rgb(var(--crm-muted)); font-variant-numeric: tabular-nums; }
 
 /* --- Workshop work colours: checked violet, warranty blue, repairing green --- */
-.ws-check { --ws-bg: 243 236 255; --ws-line: 211 190 250; --ws-ink: 109 40 200; }
+.ws-check { --ws-bg: 226 212 255; --ws-line: 196 170 248; --ws-ink: 109 40 200; }
 .ws-warranty { --ws-bg: 225 241 254; --ws-line: 160 208 245; --ws-ink: 3 95 155; }
 .ws-repairing { --ws-bg: 224 245 232; --ws-line: 160 216 182; --ws-ink: 21 105 58; }
 .ws-complete { --ws-bg: var(--crm-primary-soft); --ws-line: var(--crm-primary); --ws-ink: var(--crm-primary); }
@@ -2794,3 +2794,96 @@ button.od-firm-name:hover { color: rgb(47 91 234); }
   .team-directory-head { padding-block: 16px; }
   .team-directory-actions button { min-height: 38px; }
 }
+
+/* --- Customer source label: the theme's quiet tag (stone pill, slate text) with a tone dot --- */
+.cu-source { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 2px 8px; border: 1px solid var(--cf-stone-line); border-radius: 6px; background: var(--cf-paper); color: rgb(51 65 85); font-size: 11px; font-weight: 600; letter-spacing: .01em; line-height: 1.45; white-space: nowrap; vertical-align: middle; }
+.cu-source::before { content: ''; flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--cu-source-dot, rgb(100 116 139)); }
+.cu-source--calls { --cu-source-dot: rgb(var(--crm-primary)); }
+.cu-source--carry-in { --cu-source-dot: rgb(217 119 6); }
+.cu-source--both { --cu-source-dot: var(--cf-ink); }
+.crm-dialog-heading .cu-source { font-size: 11.5px; }
+
+/* --- Order details dialog: uses the record-details layout (.rd-*) plus an item list --- */
+.rd-chip--danger { --rd-tone: rgb(var(--crm-danger)); }
+.od-section { display: grid; gap: 10px; }
+.od-section > h4 { font-size: 12.5px; font-weight: 500; color: rgb(var(--crm-muted)); }
+.od-items { overflow-x: auto; border: 1px solid rgb(var(--crm-border)); border-radius: 10px; }
+.od-items table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13.5px; }
+.od-items th, .od-items td { padding: 10px 14px; text-align: left; }
+.od-items thead th { background: rgb(var(--crm-canvas) / .6); border-bottom: 1px solid rgb(var(--crm-border)); color: rgb(var(--crm-muted)); font-size: 12px; font-weight: 600; }
+.od-items tbody tr + tr td { border-top: 1px solid rgb(var(--crm-border) / .7); }
+.od-items tbody td { color: rgb(var(--crm-text)); vertical-align: top; overflow-wrap: anywhere; }
+.od-items .is-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.od-items-code { font-family: var(--cf-mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.od-items-total { font-weight: 600; }
+.od-items tfoot th, .od-items tfoot td { border-top: 1px solid rgb(var(--crm-border)); background: rgb(var(--crm-canvas) / .4); }
+.od-items tfoot th { text-align: right; color: rgb(var(--crm-muted)); font-size: 12.5px; font-weight: 600; }
+.od-items tfoot td { font-size: 15px; font-weight: 700; color: rgb(var(--crm-text)); }
+.od-holds { display: grid; gap: 10px; margin-top: 6px; }
+.od-holds li { padding-left: 12px; border-left: 2px solid rgb(var(--crm-border)); }
+.od-holds li p { margin-top: 0; }
+
+/* --- Order edit dialog: two-column fields and an editable item table --- */
+.oe-body { display: grid; gap: 22px; align-content: start; }
+.oe-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.oe-grid-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .oe-grid { grid-template-columns: minmax(0, 1fr); } }
+.oe-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--crm-text)); }
+.oe-optional { margin-left: 4px; font-size: 12px; font-weight: 500; color: rgb(var(--crm-muted)); }
+.oe-section { display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid rgb(var(--crm-border)); }
+.oe-section > .oe-label { margin-bottom: 0; }
+.oe-hint { margin-top: 6px; font-size: 12.5px; color: rgb(var(--crm-muted)); }
+.oe-hint--error { color: rgb(var(--crm-danger)); }
+.oe-items { display: grid; gap: 10px; }
+.oe-items-table { overflow: auto; max-height: 380px; border: 1px solid rgb(var(--crm-border)); border-radius: 10px; }
+.oe-items-table table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13.5px; }
+.oe-items-table th, .oe-items-table td { padding: 8px 12px; text-align: left; vertical-align: middle; }
+.oe-items-table thead th { position: sticky; top: 0; z-index: 1; background: rgb(247 246 242); border-bottom: 1px solid rgb(var(--crm-border)); color: rgb(var(--crm-muted)); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.oe-items-table tbody tr + tr td { border-top: 1px solid rgb(var(--crm-border) / .7); }
+.oe-items-table .is-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oe-items-code { font-family: var(--cf-mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; color: rgb(var(--crm-text)); }
+.oe-items-config { color: rgb(var(--crm-muted)); overflow-wrap: anywhere; }
+.oe-items-total { font-weight: 600; }
+.oe-items-empty { padding: 18px 12px !important; text-align: center !important; color: rgb(var(--crm-muted)); }
+.oe-num-input { width: 104px; height: 34px; padding: 0 10px; border: 1px solid rgb(var(--crm-border)); border-radius: 8px; background: white; text-align: right; font-variant-numeric: tabular-nums; }
+.oe-num-input--qty { width: 72px; }
+.oe-num-input:focus { outline: none; border-color: rgb(var(--crm-primary)); box-shadow: 0 0 0 3px rgb(var(--crm-primary) / .15); }
+.oe-num-input[aria-invalid='true'] { border-color: rgb(var(--crm-danger) / .6); }
+.crm-dialog-form-footer .cf-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.oe-items-table tr.is-added td { background: rgb(var(--crm-primary) / .045); }
+.oe-items-table tr.is-available:hover td { background: rgb(var(--crm-canvas) / .6); }
+.oe-items-blank { color: rgb(148 163 184); }
+.oe-items-action { width: 48px; text-align: center !important; }
+.oe-items-action button { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; transition: background-color .15s, color .15s, border-color .15s; }
+.oe-items-action .is-remove { color: rgb(var(--crm-muted)); }
+.oe-items-action .is-remove:hover { background: rgb(254 242 242); color: rgb(var(--crm-danger)); }
+.oe-items-action .is-add { border-color: rgb(var(--crm-border)); background: white; color: rgb(var(--crm-text)); }
+.oe-items-action .is-add:hover { border-color: rgb(var(--crm-primary)); background: rgb(var(--crm-primary)); color: white; }
+.oe-items-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 1px solid rgb(var(--crm-border)); border-radius: 10px; background: rgb(var(--crm-canvas) / .4); font-size: 13px; color: rgb(var(--crm-muted)); }
+.oe-items-summary strong { font-size: 15px; font-weight: 700; color: rgb(var(--crm-text)); font-variant-numeric: tabular-nums; }
+
+/* --- Organisation identity: named once per screen --- */
+.crm-brand-mark { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; }
+.crm-brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+.crm-brand-mark b { font-family: var(--cf-display, inherit); font-weight: 800; line-height: 1; }
+/* Sidebar: mark + organisation name, product name as a small caption. */
+.crm-brand .crm-brand-mark b { font-size: 17px; color: rgb(var(--crm-sidebar)); }
+.crm-brand-copy { min-width: 0; }
+.crm-brand-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px !important; line-height: 1.25; }
+.crm-brand-copy small { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; }
+/* Sign-in identity panel. */
+.crm-auth-wordmark .crm-brand-mark { width: 52px; height: 52px; padding: 6px; border-radius: 12px; background: white; }
+.crm-auth-wordmark .crm-brand-mark img { width: 100%; height: 100%; padding: 0; border-radius: 0; background: none; }
+.crm-auth-wordmark .crm-brand-mark b { font-size: 24px; color: rgb(var(--crm-sidebar)); }
+.crm-auth-wordmark > span { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.crm-auth-footer { letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+/* Sign-in card: the mark appears here only when the identity panel is hidden. */
+.crm-auth-card-brand { display: none; }
+@media (max-width: 1023px) {
+  .crm-auth-card-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .crm-auth-card-brand .crm-brand-mark { width: 56px; height: 56px; padding: 6px; border: 1px solid rgb(var(--crm-border)); border-radius: 14px; background: white; }
+  .crm-auth-card-brand .crm-brand-mark b { font-size: 24px; color: rgb(var(--crm-text)); }
+  .crm-auth-card-brand > span { font-size: 15px; font-weight: 700; color: rgb(var(--crm-text)); }
+}
+/* Top bar: the workspace chip repeats the sidebar's name, so show it only when the sidebar name is not visible. */
+@media (min-width: 1024px) { .crm-app[data-sidebar-collapsed='false'] .cf-workspace-chip { display: none; } }

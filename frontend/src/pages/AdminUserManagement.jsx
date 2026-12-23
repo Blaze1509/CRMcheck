@@ -1,4 +1,5 @@
 import PageSkeleton from '../components/LoadingSkeleton';
+import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useCustomRoles from '../hooks/useCustomRoles';
 import Dialog, { DialogHeader } from '../components/Dialog';
@@ -9,6 +10,7 @@ import toast from 'react-hot-toast';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const AdminUserManagement = () => {
+  const organisation = useBrandingStore(state => state.name);
   const customRoles = useCustomRoles(localStorage.getItem('adminToken'));
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
@@ -153,7 +155,7 @@ const AdminUserManagement = () => {
                 DI
               </div>
               <div>
-                <h1 className="text-sm sm:text-base font-bold leading-none text-white">Deep Infotech</h1>
+                <h1 className="text-sm sm:text-base font-bold leading-none text-white">{organisation}</h1>
                 <p className="text-[11px] text-stroke mt-0.5">Admin Management Console</p>
               </div>
             </div>

@@ -51,7 +51,7 @@ const Dashboard = () => {
   const headerRef = useRef(null);
   const pageRef = useRef(null);
 
-  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loaded, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, bulkDeleteCalls } = useCallStore();
+  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loaded, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, fetchCallInsights, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
   const [queueView, setQueueView] = useState('list');
@@ -65,15 +65,17 @@ const Dashboard = () => {
   const [waitForOverview] = useState(readCurrentInsightsOpen);
   const counterKey = `${counters.total}|${counters.today}|${counters.pending}|${counters.completed}`;
   useEffect(() => {
+    // Wait for the first page: its counters settle the key, so the full scope is read once, not once per key change.
+    if (!loaded) return undefined;
     let alive = true;
     const timer = setTimeout(() => {
-      fetchAllCalls()
+      fetchCallInsights()
         .then(rows => { if (alive) { setInsightCalls(rows); setInsightsUpdatedAt(new Date()); } })
         .catch(() => {})
         .finally(() => { if (alive) setInsightsLoading(false); });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [counterKey, fetchAllCalls]);
+  }, [loaded, counterKey, fetchCallInsights]);
   const insights = useMemo(() => computeInsights(insightCalls), [insightCalls]);
   // Tiles that open the queue count what the queue will show: an engineer's tabs list only calls assigned to them.
   const isEngineer = user?.role === 'ENGINEER';

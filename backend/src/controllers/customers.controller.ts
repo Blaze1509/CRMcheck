@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { InputError } from '../validators/queryFilters.js';
-import { listCustomers, parseCustomerListQuery } from '../services/customerList.js';
+import { listCustomerInsights, listCustomers, parseCustomerListQuery } from '../services/customerList.js';
+import { jsonWithRows } from '../services/jsonRows.js';
 import { HttpError } from '../errors/HttpError.js';
 import { customerHistory } from '../services/customerHistory.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
@@ -89,6 +90,11 @@ export function createCustomersController(dependencies: Pick<ControllerDependenc
             try {
                 // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
                 if (req.query.limit !== undefined) return res.json(await listCustomers(prisma, parseCustomerListQuery(req.query)));
+                // Customer insights: every customer with only the analysed fields (see listCustomerInsights).
+                if (req.query.view === 'insights') {
+                    const { fields, rowsJson, top } = await listCustomerInsights(prisma);
+                    return res.type('application/json').send(jsonWithRows(fields, rowsJson, { top }));
+                }
                 const customers = await prisma.customer.findMany({
                     select: {
                         id: true,

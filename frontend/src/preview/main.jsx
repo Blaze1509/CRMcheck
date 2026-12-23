@@ -72,7 +72,7 @@ useCallStore.setState({
   completedIds: calls.filter(c => c.status === 'COMPLETED').map(c => c.id),
   loading: false, loadingMore: false, failed: false,
   fetchCalls: noop, fetchCallPage: noop, refreshCalls: noop,
-  fetchAllCalls: async () => calls, attachView: () => () => {},
+  fetchAllCalls: async () => calls, fetchCallInsights: async () => calls, attachView: () => () => {},
 });
 useCategoryStore.setState({
   categories: categories.map((name, i) => ({ id: i + 1, name })),

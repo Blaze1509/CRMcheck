@@ -1,4 +1,5 @@
 import PageSkeleton from '../components/LoadingSkeleton';
+import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
@@ -8,6 +9,7 @@ import useClickOutside from '../hooks/useClickOutside';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
 
 const PublicSalesForm = () => {
+  const organisation = useBrandingStore(state => state.name);
   const { linkId } = useParams();
   const [isValidating, setIsValidating] = useState(true);
   const [isValidLink, setIsValidLink] = useState(false);
@@ -271,7 +273,7 @@ const PublicSalesForm = () => {
             This share link is either invalid, has expired after 24 hours, or has already been used.
           </p>
           <div className="bg-canvas rounded-lg p-3 text-xs text-gray-500 border border-stroke">
-            Please contact Deep Infotech to request a new dealer onboarding link.
+            Please contact {organisation} to request a new dealer onboarding link.
           </div>
         </div>
       </div>
@@ -721,7 +723,7 @@ const PublicSalesForm = () => {
                 <div>
                   <h4 className="font-bold text-charcoal text-xs uppercase tracking-wider mb-0.5">Single-Use Link:</h4>
                   <p className="text-xs text-gray-600 leading-relaxed">
-                    Once submitted, this dealer registration is recorded in Deep Infotech's central management portal and cannot be resubmitted with this link.
+                    Once submitted, this dealer registration is recorded in {organisation}'s central management portal and cannot be resubmitted with this link.
                   </p>
                 </div>
               </div>

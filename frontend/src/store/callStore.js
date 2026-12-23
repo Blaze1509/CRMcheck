@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate } from '../utils/sharedRequests';
+import { insightRows } from '../utils/insightRows';
 
 // A01: the Dashboard loads bounded pages; filters, sort, counters, users and select-all ids come from the server.
 export const CALL_PAGE_SIZE = 50;
@@ -11,7 +12,7 @@ const callsRequest = createLatestRequest();
 let lastQuery = null;
 // Live events refresh the loaded window once per burst (rows may enter/leave the tab or filter; counters change).
 const viewers = createViewerGate();
-const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useCallStore.getState().refreshCalls() : undefined));
+const scheduleRefresh = createLiveRefresh(() => (viewers.active ? useCallStore.getState().refreshCalls() : undefined));
 
 const useCallStore = create((set, get) => ({
   calls: [],
@@ -64,12 +65,14 @@ const useCallStore = create((set, get) => ({
     try {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+      // "Load more" needs only rows + total; counters, users and select-all ids stay from the first page.
+      if (append) params.append('rowsOnly', '1');
       const response = await apiClient.get(`/calls?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, scopeTotal, counters, users, completedIds } = response.data;
+      const { items, total, scopeTotal, counters, users, completedIds, rowsOnly } = response.data;
       set(state => ({
         calls: append ? [...state.calls, ...items.filter(c => !state.calls.some(existing => existing.id === c.id))] : items,
-        total, scopeTotal, counters, users, completedIds, loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? {} : { scopeTotal, counters, users, completedIds }), loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;
@@ -92,6 +95,9 @@ const useCallStore = create((set, get) => ({
     const response = await apiClient.get('/calls');
     return Array.isArray(response.data) ? response.data : [];
   },
+
+  // Dashboard overview: every call in the user's scope with only the fields the charts read (see insightRows).
+  fetchCallInsights: async () => insightRows((await apiClient.get('/calls', { params: { view: 'insights' } })).data),
 
   // Profile counters for the signed-in user (server-computed; no full list needed).
   fetchMyCallCounts: async () => (await apiClient.get('/calls?limit=1')).data.mine,

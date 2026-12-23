@@ -5,6 +5,9 @@ import useSalesStore from '../store/salesStore';
 import useClickOutside from '../hooks/useClickOutside';
 import CityAreaSelector from './CityAreaSelector';
 import useCitiesAndAreas from '../hooks/useCitiesAndAreas';
+import apiClient from '../api/apiClient';
+
+const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
 const EditSalesEntryForm = ({ entry, onClose }) => {
   const [formData, setFormData] = useState({
@@ -41,27 +44,35 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Invalid email format';
     return '';
   };
-  const { cities, areas } = useCitiesAndAreas();
+  const { cities } = useCitiesAndAreas();
   const modalRef = useClickOutside(onClose);
+  // True once the saved city/area have been matched to the lookup lists (or found missing).
+  const [locationPrefilled, setLocationPrefilled] = useState(false);
 
-  // Initialize selected city and area from existing data
+  // Prefill the saved city and area once the city list arrives. Names are matched ignoring case and spaces,
+  // and the area list is fetched for that city here, so both are set together and the selector keeps them.
   useEffect(() => {
-    if (entry.city && cities.length > 0) {
-      const city = cities.find(c => c.name === entry.city);
-      if (city) {
-        setSelectedCity(city);
+    if (locationPrefilled || cities.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const city = entry.city ? cities.find(c => sameName(c.name, entry.city)) || null : null;
+      let area = null;
+      if (city && entry.area) {
+        try {
+          const response = await apiClient.get(`/areas?cityId=${city.id}`);
+          area = response.data.find(a => sameName(a.name, entry.area)) || null;
+        } catch (error) {
+          console.error('Error loading areas for the saved city:', error);
+        }
       }
-    }
-  }, [entry.city, cities]);
-
-  useEffect(() => {
-    if (entry.area && areas.length > 0 && selectedCity) {
-      const area = areas.find(a => a.name === entry.area && a.cityId === selectedCity.id);
-      if (area) {
-        setSelectedArea(area);
-      }
-    }
-  }, [entry.area, areas, selectedCity]);
+      if (cancelled) return;
+      if (city) setSelectedCity(city);
+      if (area) setSelectedArea(area);
+      setFormData(prev => ({ ...prev, ...(city ? { city: city.name } : {}), ...(area ? { area: area.name } : {}) }));
+      setLocationPrefilled(true);
+    })();
+    return () => { cancelled = true; };
+  }, [cities, entry.city, entry.area, locationPrefilled]);
 
   const handleCityChange = (city) => {
     setSelectedCity(city);
@@ -69,6 +80,8 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
   };
 
   const handleAreaChange = (area) => {
+    // The selector clears the area while no city is selected; before the prefill that would erase the saved area.
+    if (!area && !locationPrefilled) return;
     setSelectedArea(area);
     setFormData(prev => ({ ...prev, area: area ? area.name : '' }));
   };
@@ -90,7 +103,7 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
     try {
       await updateEntry(entry.id, formData);
       onClose();
-    } catch (error) {
+    } catch {
       setIsSubmitting(false);
     }
   };
@@ -280,6 +293,12 @@ const EditSalesEntryForm = ({ entry, onClose }) => {
               required={true}
               disabled={isSubmitting}
             />
+            {locationPrefilled && entry.city && !selectedCity && (
+              <p className="mt-2 text-xs text-amber-700">Saved city "{entry.city}"{entry.area ? ` / area "${entry.area}"` : ''} is not in the city list. Choose a city and area to update it.</p>
+            )}
+            {locationPrefilled && selectedCity && entry.area && !selectedArea && sameName(selectedCity.name, entry.city) && (
+              <p className="mt-2 text-xs text-amber-700">Saved area "{entry.area}" is not in {selectedCity.name}'s area list. Choose an area to update it.</p>
+            )}
           </div>
 
           </div><div className="crm-dialog-form-footer"><div className="flex gap-3 pt-3 border-t border-stroke">

@@ -1,5 +1,6 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { InputError } from '../validators/queryFilters.js';
+import { isoTimestamp } from './jsonRows.js';
 
 /**
  * A01: bounded customer directory. Reproduces CustomerDirectory.jsx: search (name/phone/email/address), status
@@ -9,11 +10,14 @@ import { InputError } from '../validators/queryFilters.js';
  */
 const SORTS = { name: 'name', phone: 'phone', outsideCalls: 'outsideCalls', carryInServices: 'carryInServices', totalInteractions: 'totalInteractions', createdAt: 'createdAt', lastActivityDate: 'lastActivityDate', status: 'status' } as const;
 const DATE_FIELDS = ['lastActivityDate', 'createdAt'] as const;
+// Where a customer came from, read from the two activity counters: field calls only, carry-in only, or both.
+export const CUSTOMER_SOURCES = ['CALLS', 'CARRY_IN', 'BOTH'] as const;
 const SELECT = { id: true, name: true, phone: true, email: true, address: true, outsideCalls: true, carryInServices: true, totalInteractions: true, lastActivityDate: true, createdAt: true } as const;
 export const MAX_CUSTOMER_PAGE = 100;
 
 export type CustomerListQuery = {
-    limit: number; offset: number; q?: string; status?: 'ACTIVE' | 'INACTIVE'; activeSince: Date;
+    rowsOnly?: boolean;
+    limit: number; offset: number; q?: string; status?: 'ACTIVE' | 'INACTIVE'; source?: typeof CUSTOMER_SOURCES[number]; activeSince: Date;
     dateField?: typeof DATE_FIELDS[number]; from?: Date; to?: Date; sort?: keyof typeof SORTS; dir: 'asc' | 'desc';
 };
 
@@ -39,6 +43,8 @@ const instant = (value: unknown, name: string) => {
 export function parseCustomerListQuery(query: Record<string, unknown>): CustomerListQuery {
     const status = single(query.status, 'status');
     if (status && !['ALL_STATUS', 'ACTIVE', 'INACTIVE'].includes(status)) throw new InputError('Invalid status');
+    const source = single(query.source, 'source');
+    if (source && !['ALL_SOURCES', ...CUSTOMER_SOURCES].includes(source)) throw new InputError('Invalid source');
     const sort = single(query.sort, 'sort');
     if (sort && !(sort in SORTS)) throw new InputError('Invalid sort');
     const dir = single(query.dir, 'dir') ?? 'asc';
@@ -50,9 +56,11 @@ export function parseCustomerListQuery(query: Record<string, unknown>): Customer
     const result: CustomerListQuery = { limit: integer(query.limit, 'limit', 1, MAX_CUSTOMER_PAGE, 50), offset: integer(query.offset, 'offset', 0, 1_000_000, 0), activeSince, dir };
     const q = single(query.q, 'q')?.trim(); if (q) result.q = q;
     if (status === 'ACTIVE' || status === 'INACTIVE') result.status = status;
+    if (source && source !== 'ALL_SOURCES') result.source = source as NonNullable<CustomerListQuery['source']>;
     const from = instant(query.from, 'from'); const to = instant(query.to, 'to');
     if (dateField && from && to) { result.dateField = dateField as NonNullable<CustomerListQuery['dateField']>; result.from = from; result.to = to; }
     if (sort) result.sort = sort as keyof typeof SORTS;
+    if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
     return result;
 }
 
@@ -60,6 +68,27 @@ const active = (since: Date): Prisma.CustomerWhereInput => ({ lastActivityDate: 
 const inactive = (since: Date): Prisma.CustomerWhereInput => ({ OR: [{ lastActivityDate: null }, { lastActivityDate: { lt: since } }] });
 // Legacy order of GET /customers/directory (lastActivityDate desc; PostgreSQL puts nulls first) + id tiebreak.
 const LEGACY_ORDER: Prisma.CustomerOrderByWithRelationInput[] = [{ lastActivityDate: { sort: 'desc', nulls: 'first' } }, { id: 'desc' }];
+
+/**
+ * Customer insights (`GET /customers/directory?view=insights`): every customer, in the legacy directory order, with only
+ * the fields the analytics read, one array per customer in CUSTOMER_INSIGHT_FIELDS order (serialized by PostgreSQL;
+ * see jsonRows.ts). `top` carries the full directory rows of the "Top customers" list (opened in the details modal),
+ * chosen by the page's rule: a stable sort of these rows by totalInteractions descending (ties keep the directory
+ * order), positive totals only, first 5.
+ */
+export const CUSTOMER_INSIGHT_FIELDS = ['id', 'outsideCalls', 'carryInServices', 'totalInteractions', 'lastActivityDate', 'createdAt'] as const;
+export const TOP_CUSTOMERS = 5;
+export async function listCustomerInsights(prisma: PrismaClient) {
+    const [[result], top] = await Promise.all([
+        prisma.$queryRaw<Array<{ rows: string }>>(Prisma.sql`
+            SELECT coalesce(json_agg(json_build_array(id, "outsideCalls", "carryInServices", "totalInteractions", ${isoTimestamp('lastActivityDate')}, ${isoTimestamp('createdAt')})
+                ORDER BY "lastActivityDate" DESC NULLS FIRST, id DESC), '[]')::text AS rows
+            FROM "Customer"
+        `),
+        prisma.customer.findMany({ where: { totalInteractions: { gt: 0 } }, select: SELECT, orderBy: [{ totalInteractions: 'desc' }, ...LEGACY_ORDER], take: TOP_CUSTOMERS }),
+    ]);
+    return { fields: CUSTOMER_INSIGHT_FIELDS, rowsJson: result!.rows, top };
+}
 
 export function customerWhere(query: CustomerListQuery): Prisma.CustomerWhereInput {
     const and: Prisma.CustomerWhereInput[] = [];
@@ -69,6 +98,9 @@ export function customerWhere(query: CustomerListQuery): Prisma.CustomerWhereInp
     }
     if (query.status === 'ACTIVE') and.push(active(query.activeSince));
     if (query.status === 'INACTIVE') and.push(inactive(query.activeSince));
+    if (query.source === 'CALLS') and.push({ outsideCalls: { gt: 0 }, carryInServices: { lte: 0 } });
+    if (query.source === 'CARRY_IN') and.push({ carryInServices: { gt: 0 }, outsideCalls: { lte: 0 } });
+    if (query.source === 'BOTH') and.push({ outsideCalls: { gt: 0 }, carryInServices: { gt: 0 } });
     if (query.dateField && query.from && query.to) and.push({ [query.dateField]: { gte: query.from, lte: query.to } });
     return { AND: and };
 }
@@ -81,12 +113,20 @@ function orderBy(sort: CustomerListQuery['sort'], dir: 'asc' | 'desc'): Prisma.C
 
 export async function listCustomers(prisma: PrismaClient, query: CustomerListQuery) {
     const where = customerWhere(query);
-    const [total, aggregate] = await Promise.all([
+    // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
+    // do not depend on the offset, and the client keeps those from the first page.
+    // The plain page query runs alongside the counts (one round trip instead of two).
+    const plainPage = query.sort === 'status' ? null
+        : prisma.customer.findMany({ where, select: SELECT, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit });
+    const [total, aggregate, plainItems] = await Promise.all([
         prisma.customer.count({ where }),
-        prisma.customer.aggregate({ _count: { _all: true }, _sum: { outsideCalls: true, carryInServices: true, totalInteractions: true } }),
+        query.rowsOnly ? Promise.resolve(null) : prisma.customer.aggregate({ _count: { _all: true }, _sum: { outsideCalls: true, carryInServices: true, totalInteractions: true } }),
+        plainPage,
     ]);
     let items;
-    if (query.sort === 'status') {
+    if (plainItems) {
+        items = plainItems;
+    } else {
         // Stable sort by 'Active'/'Inactive' over the legacy order = two legacy-ordered segments.
         const [first, second] = query.dir === 'asc' ? [active(query.activeSince), inactive(query.activeSince)] : [inactive(query.activeSince), active(query.activeSince)];
         const firstWhere = { AND: [where, first] };
@@ -99,9 +139,8 @@ export async function listCustomers(prisma: PrismaClient, query: CustomerListQue
             ? await prisma.customer.findMany({ where: { AND: [where, second] }, select: SELECT, orderBy: LEGACY_ORDER, skip: Math.max(0, query.offset - firstCount), take: remaining })
             : [];
         items = [...fromFirst, ...fromSecond];
-    } else {
-        items = await prisma.customer.findMany({ where, select: SELECT, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit });
     }
+    if (!aggregate) return { items, total, offset: query.offset, limit: query.limit, rowsOnly: true as const };
     return {
         items, total, offset: query.offset, limit: query.limit,
         // Cards: every customer, as before (not the filtered set).

@@ -27,7 +27,7 @@
     "id": "API-019",
     "fingerprint": "65898a8e7dba3e82f5b628fc824e63c4af1dd3409242c7523dd73c37184ff9ae",
     "recommendation": "A01",
-    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts."
+    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts. With view=insights (and no limit) returns {fields,rows} built by one json_agg query in services/callList.ts#listCallInsights: the legacy scope (ENGINEER created/assigned) with only the fields the Dashboard charts read, ISO timestamps as Date#toJSON; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts."
   },
   {
     "id": "API-025",
@@ -51,7 +51,7 @@
     "id": "API-034",
     "fingerprint": "f065ac9f5b6b871b5c1dca35f8739b79915c9ec2a3ca00929353a401941d12a9",
     "recommendation": "A01",
-    "change": "GET /customers/directory: with limit returns {items,total,offset,limit,summary} from services/customerList.ts (search, active/inactive via client activeSince, date range, sorts incl. two-segment status sort in legacy order, cards over all customers); invalid input -> 400. Without limit the legacy full array is unchanged. Verified by tests/customerList.database.test.ts."
+    "change": "GET /customers/directory: with limit returns {items,total,offset,limit,summary} from services/customerList.ts (search, active/inactive via client activeSince, date range, sorts incl. two-segment status sort in legacy order, cards over all customers); invalid input -> 400. Without limit the legacy full array is unchanged. Verified by tests/customerList.database.test.ts. With view=insights (and no limit) returns {fields,rows,top} from services/customerList.ts#listCustomerInsights: the counters/dates CustomerInsights reads for every customer in legacy order, plus the full legacy rows of the top 5 by totalInteractions; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts."
   },
   {
     "id": "API-080",

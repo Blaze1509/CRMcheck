@@ -20,6 +20,8 @@ function useWorkshopInsights(refreshKey) {
   const fetchWorkshopInsights = useCarryInServiceStore(state => state.fetchWorkshopInsights);
   const [state, setState] = useState({ data: null, failed: false });
   useEffect(() => {
+    // No key until the page's counts arrive; reading before then would be repeated as soon as they do.
+    if (!refreshKey) return undefined;
     let live = true;
     fetchWorkshopInsights(7)
       .then(data => live && setState({ data, failed: false }))

@@ -1,4 +1,5 @@
 import PageSkeleton from '../components/LoadingSkeleton';
+import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { IntakeLayout } from '../components/RecordWorkspace';
 import React, { useState, useEffect } from 'react';
@@ -6,6 +7,7 @@ import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 const PublicServiceForm = () => {
+  const organisation = useBrandingStore(state => state.name);
   const { linkId } = useParams();
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [isValidating, setIsValidating] = useState(true);
@@ -120,7 +122,7 @@ const PublicServiceForm = () => {
             This service share link is either invalid, has expired after 24 hours, or has already been used.
           </p>
           <div className="bg-canvas rounded-lg p-3 text-xs text-gray-500 border border-stroke">
-            Please contact Deep Infotech support for assistance.
+            Please contact {organisation} support for assistance.
           </div>
         </div>
       </div>

@@ -81,3 +81,51 @@ export function createViewerGate() {
     get active() { return viewers > 0; },
   };
 }
+
+/**
+ * Live-update refresh for list pages. Socket events from other users only *schedule* a reload:
+ * - a burst of events within `delay` ms becomes one reload (the changed row is already patched in place);
+ * - while the tab is hidden nothing is fetched; one reload runs when the tab becomes visible again.
+ * Runs through createCoalescedTask, so a reload never overlaps another. cancel() drops anything pending.
+ */
+export function createLiveRefresh(task, { delay = 700, doc = globalThis.document, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  const run = createCoalescedTask(task);
+  let timer = null;
+  let pendingWhileHidden = false;
+  const hidden = () => Boolean(doc?.hidden);
+  const fire = () => { timer = null; if (hidden()) { pendingWhileHidden = true; return; } run(); };
+  const schedule = () => {
+    if (hidden()) { pendingWhileHidden = true; return; }
+    if (timer !== null) clearTimer(timer);
+    timer = setTimer(fire, delay);
+  };
+  doc?.addEventListener?.('visibilitychange', () => {
+    if (!hidden() && pendingWhileHidden) { pendingWhileHidden = false; schedule(); }
+  });
+  schedule.cancel = () => {
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+    pendingWhileHidden = false;
+    run.cancel();
+  };
+  return schedule;
+}
+
+// Reads a bounded list API to the end: the first page gives the total, then the remaining pages
+// (at most maxPages in all) are requested a few at a time instead of one after another.
+// fetchPage(offset) must resolve to { items, total }. Rows come back in offset order.
+export async function fetchAllPages(fetchPage, { pageSize = 100, maxPages = 10, concurrency = 3 } = {}) {
+  const first = await fetchPage(0);
+  const pages = [first.items || []];
+  const count = Math.min(maxPages, Math.ceil((first.total || 0) / pageSize));
+  if (pages[0].length === 0 || count <= 1) return pages[0];
+  let next = 1;
+  const worker = async () => {
+    while (next < count) {
+      const index = next++;
+      pages[index] = (await fetchPage(index * pageSize)).items || [];
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, count - 1) }, worker));
+  return pages.flat();
+}

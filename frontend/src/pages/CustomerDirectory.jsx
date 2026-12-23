@@ -14,7 +14,8 @@ import apiClient from '../api/apiClient';
 import useAuthStore from '../store/authStore';
 import CustomerDetailsModal from '../components/CustomerDetailsModal';
 import EditCustomerModal from '../components/EditCustomerModal';
-import { patchDirectoryRow, customerMatchesPage } from '../utils/customerDirectory';
+import CustomerSourceBadge from '../components/CustomerSourceBadge';
+import { patchDirectoryRow, customerMatchesPage, CUSTOMER_SOURCES } from '../utils/customerDirectory';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
 import { dateRangeInstants } from '../utils/serviceFilters';
 import ExportModal from '../components/ExportModal';
@@ -29,6 +30,7 @@ const CustomerDirectory = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
   const [activityFilter, setActivityFilter] = useState('ALL_ACTIVITY');
   const [statusFilter, setStatusFilter] = useState('ALL_STATUS');
+  const [sourceFilter, setSourceFilter] = useState('ALL_SOURCES');
   const [dateRangeFilter, setDateRangeFilter] = useState({ type: '', start: '', end: '' });
   const [appliedDateRange, setAppliedDateRange] = useState({ type: '', start: '', end: '' });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -56,6 +58,7 @@ const CustomerDirectory = () => {
   // A01: bounded pages; search, status, date range, sort and the summary cards are computed by the server.
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState({ customers: 0, outsideCalls: 0, carryInServices: 0, totalInteractions: 0 });
+  const [summaryReady, setSummaryReady] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [listFailed, setListFailed] = useState(false);
@@ -76,17 +79,20 @@ const CustomerDirectory = () => {
       activeSince: new Date(Date.now() - activeDays * 24 * 60 * 60 * 1000).toISOString(),
       ...(debouncedSearch ? { q: debouncedSearch } : {}),
       ...(statusFilter !== 'ALL_STATUS' ? { status: statusFilter } : {}),
+      ...(sourceFilter !== 'ALL_SOURCES' ? { source: sourceFilter } : {}),
       ...(range ? { dateField: appliedDateRange.type, from: range.from.toISOString(), to: range.to.toISOString() } : {}),
       ...(sortConfig.key && sortConfig.direction ? { sort: sortConfig.key, dir: sortConfig.direction } : {}),
+      // "Load more" needs only rows + total; the summary cards stay from the first page.
+      ...(append ? { rowsOnly: '1' } : {}),
     });
     if (append) setLoadingMore(true); else setRefreshing(true);
     try {
       const response = await apiClient.get(`/customers/directory?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total: count, summary: cards } = response.data;
+      const { items, total: count, summary: cards, rowsOnly } = response.data;
       setCustomers(current => append ? [...current, ...items.filter(c => !current.some(existing => existing.id === c.id))] : items);
       setTotal(count);
-      setSummary(cards);
+      if (!rowsOnly) { setSummary(cards); setSummaryReady(true); }
       setListFailed(false);
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;
@@ -100,7 +106,7 @@ const CustomerDirectory = () => {
   useEffect(() => {
     fetchCustomers();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch exactly when a server-side input changes
-  }, [debouncedSearch, statusFilter, activityFilter, appliedDateRange.type, appliedDateRange.start, appliedDateRange.end, sortConfig.key, sortConfig.direction]);
+  }, [debouncedSearch, statusFilter, sourceFilter, activityFilter, appliedDateRange.type, appliedDateRange.start, appliedDateRange.end, sortConfig.key, sortConfig.direction]);
 
   // Reload the rows currently shown (at least one page, at most 100) after a reconnect.
   useRealtimeRefresh(() => fetchCustomers({ limit: Math.min(100, Math.max(50, customers.length)) }));
@@ -148,7 +154,7 @@ const CustomerDirectory = () => {
         // Complete directory filtered with the page rule (the page itself holds only the loaded pages).
         const all = (await apiClient.get('/customers/directory')).data;
         const activeDays = getActivityDays(activityFilter) || 30;
-        dataToExport = all.filter(customer => customerMatchesPage(customer, { searchQuery, statusFilter, appliedDateRange, activeDays }));
+        dataToExport = all.filter(customer => customerMatchesPage(customer, { searchQuery, statusFilter, sourceFilter, appliedDateRange, activeDays }));
         filename = `Customer_Directory_Filtered_${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}`;
       } else {
         const response = await apiClient.get('/customers');
@@ -229,6 +235,7 @@ const CustomerDirectory = () => {
   const resetFilters = () => {
     setSearchQuery('');
     filterByStatus('ALL_STATUS');
+    setSourceFilter('ALL_SOURCES');
     setDateRangeFilter({ type: '', start: '', end: '' });
     setAppliedDateRange({ type: '', start: '', end: '' });
   };
@@ -267,7 +274,7 @@ const CustomerDirectory = () => {
 
       {/* Stats Cards */}
       <InsightsPanel><div ref={statsRef}>
-        <CustomerInsights refreshKey={`${summary.customers}-${summary.totalInteractions}`} onOpenCustomer={handleCustomerClick} workspaceSummary={isWorkspace ? summary : null}
+        <CustomerInsights refreshKey={summaryReady ? `${summary.customers}-${summary.totalInteractions}` : ''} onOpenCustomer={handleCustomerClick} workspaceSummary={isWorkspace ? summary : null}
           onSegment={(segment) => {
             setActivityFilter(segment === 'dormant' ? '3_MONTHS' : '1_MONTH');
             setStatusFilter(segment === 'active' ? 'ACTIVE' : 'INACTIVE');
@@ -346,6 +353,15 @@ const CustomerDirectory = () => {
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>}
+
+          <select aria-label="Customer source"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+            className="px-3.5 py-2 border border-stroke rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand bg-white text-charcoal hover:border-charcoal transition-colors"
+          >
+            <option value="ALL_SOURCES">All Sources</option>
+            {Object.entries(CUSTOMER_SOURCES).map(([value, { label }]) => <option key={value} value={value}>{label} only</option>)}
+          </select>
           {isWorkspace && <button type="button" className="cu-workspace-reset" onClick={resetFilters}>Reset filters</button>}
         </div>
 <FilterDetails active={Boolean(appliedDateRange.type)} label="Date range"><div className="mb-4 pb-4 border-b border-canvas-alt">
@@ -444,7 +460,7 @@ const CustomerDirectory = () => {
                           </div>
                         </div>
                         <div className="ml-3">
-                          <div className="text-xs sm:text-sm font-bold text-charcoal">{customer.name}</div>
+                          <div className="text-xs sm:text-sm font-bold text-charcoal flex flex-wrap items-center gap-1.5">{customer.name}<CustomerSourceBadge customer={customer} short /></div>
                           {customer.email && (
                             <div className="text-xs text-charcoal-muted flex items-center gap-1">
                               {customer.email}
@@ -539,6 +555,7 @@ const CustomerDirectory = () => {
                         <span className="bg-gray-100 text-charcoal text-[11px] font-bold px-1.5 py-0.5 rounded-md border border-gray-200">#{index + 1}</span>
                         <h3 className="text-sm font-bold text-charcoal">{customer.name}</h3>
                       </div>
+                      <CustomerSourceBadge customer={customer} className="mb-1" />
                       <div className="flex items-center gap-1 text-xs text-charcoal-muted">
                         <span className="font-semibold text-charcoal">{customer.phone}</span>
                       </div>

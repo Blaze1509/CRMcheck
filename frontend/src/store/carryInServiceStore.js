@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createCoalescedTask, createViewerGate } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate, fetchAllPages } from '../utils/sharedRequests';
 
 // A01: the Carry-in page loads bounded pages; filters, sort, counters, users and select-all ids come from the server.
 export const SERVICE_PAGE_SIZE = 50;
@@ -12,7 +12,7 @@ const servicesRequest = createLatestRequest();
 let lastQuery = null;
 // Live events refresh the loaded window once per burst (rows may enter/leave the filter; counters change).
 const viewers = createViewerGate();
-const scheduleRefresh = createCoalescedTask(() => (viewers.active ? useCarryInServiceStore.getState().refreshServices() : undefined));
+const scheduleRefresh = createLiveRefresh(() => (viewers.active ? useCarryInServiceStore.getState().refreshServices() : undefined));
 
 const useCarryInServiceStore = create((set, get) => ({
   services: [],
@@ -53,12 +53,14 @@ const useCarryInServiceStore = create((set, get) => ({
     try {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+      // "Load more" needs only rows + total; counts, users and select-all ids stay from the first page.
+      if (append) params.append('rowsOnly', '1');
       const response = await apiClient.get(`/carry-in-services?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, counts, users, deliveredIds } = response.data;
+      const { items, total, counts, users, deliveredIds, rowsOnly } = response.data;
       set(state => ({
         services: append ? [...state.services, ...items.filter(s => !state.services.some(existing => existing.id === s.id))] : items,
-        total, counts, users, deliveredIds, loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? {} : { counts, users, deliveredIds }), loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;
@@ -79,16 +81,10 @@ const useCarryInServiceStore = create((set, get) => ({
   // Workshop insights: tickets received / completed in the last `days` days and every ticket
   // waiting for pickup. Pages through the bounded list API (100 per request, capped at 10 pages).
   fetchWorkshopInsights: async (days = 7) => {
-    const pageAll = async (query) => {
-      const rows = [];
-      for (let offset = 0, page = 0; page < 10; page += 1, offset += 100) {
-        const params = new URLSearchParams({ limit: '100', offset: String(offset), ...query });
-        const { data } = await apiClient.get(`/carry-in-services?${params}`);
-        rows.push(...data.items);
-        if (rows.length >= data.total || data.items.length === 0) break;
-      }
-      return rows;
-    };
+    const pageAll = (query) => fetchAllPages(async (offset) => {
+      const params = new URLSearchParams({ limit: '100', offset: String(offset), rowsOnly: '1', ...query });
+      return (await apiClient.get(`/carry-in-services?${params}`)).data;
+    }, { pageSize: 100, maxPages: 10 });
     const to = new Date();
     const from = new Date(to); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
     const range = { from: from.toISOString(), to: to.toISOString() };

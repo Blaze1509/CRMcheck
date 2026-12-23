@@ -1,3 +1,4 @@
+import CustomerSourceBadge from './CustomerSourceBadge';
 const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const numberFormat = new Intl.NumberFormat('en-IN');
 
@@ -23,6 +24,7 @@ export default function CustomerWorkspaceRecords({ customers, getStatus, canEdit
           <span className="cu-workspace-avatar" aria-hidden="true">{initials}</span>
           <div className="cu-workspace-identity">
             <h3><button type="button" onClick={() => onOpen(customer)}>{customer.name}</button></h3>
+            <CustomerSourceBadge customer={customer} />
             {customer.phone && <a href={`tel:${customer.phone}`}>{customer.phone}</a>}
             {customer.email && <a href={`mailto:${customer.email}`}>{customer.email}</a>}
           </div>

@@ -26,11 +26,15 @@ test('A01 customers: paged directory equals the legacy list filtered and sorted 
     const legacyOrder = [...legacy].sort((a, b) => { const x = a.lastActivityDate ? new Date(a.lastActivityDate).getTime() : Infinity; const y = b.lastActivityDate ? new Date(b.lastActivityDate).getTime() : Infinity; return y - x || b.id - a.id; });
     const days = 30; const activeSince = new Date(now - days * 86400_000);
     const status = (c: any) => (!c.lastActivityDate ? 'Inactive' : (now - new Date(c.lastActivityDate).getTime()) / 86400_000 <= days ? 'Active' : 'Inactive');
-    type F = { q?: string; status?: string; dateField?: string; from?: string; to?: string; sort?: string; dir?: 'asc' | 'desc' };
+    type F = { q?: string; status?: string; source?: string; dateField?: string; from?: string; to?: string; sort?: string; dir?: 'asc' | 'desc' };
     const rule = (c: any, f: F) => {
         if (f.q) { const q = f.q.toLowerCase(); if (!(c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || (c.email && c.email.toLowerCase().includes(q)) || (c.address && c.address.toLowerCase().includes(q)))) return false; }
         if (f.status === 'ACTIVE' && status(c) !== 'Active') return false;
         if (f.status === 'INACTIVE' && status(c) !== 'Inactive') return false;
+        const calls = (c.outsideCalls || 0) > 0, carryIn = (c.carryInServices || 0) > 0;
+        if (f.source === 'CALLS' && !(calls && !carryIn)) return false;
+        if (f.source === 'CARRY_IN' && !(carryIn && !calls)) return false;
+        if (f.source === 'BOTH' && !(calls && carryIn)) return false;
         if (f.dateField && f.from && f.to) { const v = c[f.dateField]; if (!v) return false; const d = new Date(v); if (d < new Date(f.from) || d > new Date(f.to)) return false; }
         return true;
     };
@@ -44,6 +48,7 @@ test('A01 customers: paged directory equals the legacy list filtered and sorted 
         return [...rows].sort((a, b) => { const x = get(a), y = get(b); const c = x < y ? -1 : x > y ? 1 : 0; const d = f.dir === 'desc' ? -c : c; return d || (f.sort === 'status' ? 0 : (f.dir === 'desc' ? b.id - a.id : a.id - b.id)); });
     };
     const filters: F[] = [{}, { q: 'BELA' }, { q: '6600000' }, { q: 'street 3' }, { status: 'ACTIVE' }, { status: 'INACTIVE', q: 'person' },
+        { source: 'CALLS' }, { source: 'CARRY_IN' }, { source: 'BOTH' }, { source: 'ALL_SOURCES' }, { source: 'CARRY_IN', status: 'ACTIVE', sort: 'name', dir: 'asc' },
         { dateField: 'lastActivityDate', from: new Date(now - 10 * 86400_000).toISOString(), to: new Date(now).toISOString() }, { dateField: 'createdAt', from: new Date(now - 50 * 86400_000).toISOString(), to: new Date(now - 20 * 86400_000).toISOString() },
         ...Object.keys(keys).flatMap(sort => (['asc', 'desc'] as const).map(dir => ({ sort, dir }))), { sort: 'status', dir: 'desc', q: 'amit' }];
     for (const f of filters) {
@@ -56,7 +61,18 @@ test('A01 customers: paged directory equals the legacy list filtered and sorted 
             assert.deepEqual(first.summary, { customers: legacy.length, outsideCalls: legacy.reduce((s, c) => s + (c.outsideCalls || 0), 0), carryInServices: legacy.reduce((s, c) => s + (c.carryInServices || 0), 0), totalInteractions: legacy.reduce((s, c) => s + (c.totalInteractions || 0), 0) });
         });
     }
+    await t.test('rowsOnly returns the same rows and total, without the summary', async () => {
+        for (const f of [{}, { sort: 'name', dir: 'asc' }, { sort: 'status', dir: 'desc', q: 'amit' }, { source: 'BOTH' }] as F[]) {
+            const args = { ...f, activeSince: activeSince.toISOString(), limit: '9', offset: '9' };
+            const full = await listCustomers(prisma, parseCustomerListQuery(args));
+            const rows: any = await listCustomers(prisma, parseCustomerListQuery({ ...args, rowsOnly: '1' }));
+            assert.deepEqual(rows.items.map((r: any) => r.id), full.items.map((r: any) => r.id), JSON.stringify(f));
+            assert.equal(rows.total, full.total);
+            assert.equal(rows.rowsOnly, true);
+            assert.equal(rows.summary, undefined);
+        }
+    });
     await t.test('invalid input is rejected', () => {
-        for (const bad of [{ limit: '0' }, { limit: '101' }, { status: 'X' }, { sort: 'password' }, { dateField: 'lastCallDate' }, { activeSince: 'x' }, { activeSince: '' }]) assert.throws(() => parseCustomerListQuery({ limit: '5', activeSince: new Date().toISOString(), ...bad }), /Invalid/, JSON.stringify(bad));
+        for (const bad of [{ limit: '0' }, { limit: '101' }, { status: 'X' }, { source: 'MAIN' }, { sort: 'password' }, { dateField: 'lastCallDate' }, { activeSince: 'x' }, { activeSince: '' }]) assert.throws(() => parseCustomerListQuery({ limit: '5', activeSince: new Date().toISOString(), ...bad }), /Invalid/, JSON.stringify(bad));
     });
 });

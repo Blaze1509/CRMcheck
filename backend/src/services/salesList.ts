@@ -16,6 +16,7 @@ export const MAX_SALES_PAGE = 100;
 const NULLABLE_FIELDS = new Set(['contactPerson2Name', 'contactPerson2Number', 'accountContactName', 'accountContactNumber', 'area', 'whatsappNumber']);
 
 export type SalesListQuery = {
+    rowsOnly?: boolean;
     limit: number; offset: number; field: typeof FIELDS[number]; q?: string; city?: string; area?: string;
     entryFilter: typeof ENTRY_FILTERS[number]; exec?: string; from?: Date; to?: Date; withOptions?: boolean;
 };
@@ -57,6 +58,7 @@ export function parseSalesListQuery(query: Record<string, unknown>): SalesListQu
     const to = instant(query.to, 'to'); if (to) result.to = to;
     // Autocomplete values are only needed when the search field changes; the client keeps them between pages.
     if (single(query.withOptions, 'withOptions') === '1') result.withOptions = true;
+    if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
     return result;
 }
 
@@ -102,18 +104,24 @@ export function salesWhere(query: SalesListQuery): Prisma.SalesEntryWhereInput {
 export async function listSalesEntries(prisma: PrismaClient, query: SalesListQuery) {
     const where = salesWhere(query);
     const optionField = !query.withOptions || query.field === 'anyName' || query.field === 'anyNumber' ? null : query.field;
+    // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
+    // do not depend on the offset, and the client keeps those from the first page.
+    const rowsOnly = Boolean(query.rowsOnly);
+    const skip = <T,>(value: T) => Promise.resolve(value);
     const [total, page, totalVisits, totalCalls, filteredLogs, cities, areas, creators, options, scopeTotal] = await Promise.all([
         prisma.salesEntry.count({ where }),
         prisma.salesEntry.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: query.offset, take: query.limit }),
-        prisma.salesLog.count({ where: { logType: 'VISIT', salesEntry: where } }),
-        prisma.salesLog.count({ where: { logType: 'CALL', salesEntry: where } }),
-        prisma.salesLog.groupBy({ by: ['logType'], where: { AND: [countedLogs(query), { salesEntry: where }] }, _count: { _all: true } }),
-        prisma.salesEntry.findMany({ distinct: ['city'], select: { city: true }, orderBy: { city: 'asc' } }),
-        prisma.salesEntry.findMany({ where: { area: { not: null }, ...(query.city ? { city: query.city } : {}) }, distinct: ['area'], select: { area: true } }),
-        prisma.salesEntry.findMany({ distinct: ['createdBy'], select: { createdBy: true } }),
+        rowsOnly ? skip(0) : prisma.salesLog.count({ where: { logType: 'VISIT', salesEntry: where } }),
+        rowsOnly ? skip(0) : prisma.salesLog.count({ where: { logType: 'CALL', salesEntry: where } }),
+        rowsOnly ? skip([]) : prisma.salesLog.groupBy({ by: ['logType'], where: { AND: [countedLogs(query), { salesEntry: where }] }, _count: { _all: true } }),
+        // Distinct values come from SQL GROUP BY. (Prisma's `distinct` reads every row and de-duplicates in memory.)
+        // Each list is sorted below, so the database order does not matter.
+        rowsOnly ? skip([]) : prisma.salesEntry.groupBy({ by: ['city'] }),
+        rowsOnly ? skip([]) : prisma.salesEntry.groupBy({ by: ['area'], where: { area: { not: null }, ...(query.city ? { city: query.city } : {}) } }),
+        rowsOnly ? skip([]) : prisma.salesEntry.groupBy({ by: ['createdBy'] }),
         // Autocomplete: every distinct value of the chosen field (the page filters them as the user types).
-        optionField ? prisma.salesEntry.findMany({ ...(NULLABLE_FIELDS.has(optionField) ? { where: { [optionField]: { not: null } } } : {}), distinct: [optionField as Prisma.SalesEntryScalarFieldEnum], select: { [optionField]: true } }) : Promise.resolve([]),
-        prisma.salesEntry.count(),
+        !rowsOnly && optionField ? prisma.salesEntry.groupBy({ by: [optionField as Prisma.SalesEntryScalarFieldEnum], ...(NULLABLE_FIELDS.has(optionField) ? { where: { [optionField]: { not: null } } } : {}) }) : Promise.resolve([]),
+        rowsOnly ? skip(0) : prisma.salesEntry.count(),
     ]);
     const ids = page.map(entry => entry.id);
     const [allCounts, activityCounts, latest] = ids.length ? await Promise.all([
@@ -135,6 +143,7 @@ export async function listSalesEntries(prisma: PrismaClient, query: SalesListQue
             activity: { visitCount: pick(activityCounts, entry.id, 'VISIT')?._count._all ?? 0, callCount: pick(activityCounts, entry.id, 'CALL')?._count._all ?? 0 },
         };
     });
+    if (rowsOnly) return { items, total, offset: query.offset, limit: query.limit, rowsOnly: true as const };
     const filteredCount = (type: string) => filteredLogs.find(g => g.logType === type)?._count._all ?? 0;
     return {
         items, total, scopeTotal, offset: query.offset, limit: query.limit,

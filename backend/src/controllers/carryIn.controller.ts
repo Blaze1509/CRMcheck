@@ -5,6 +5,7 @@ import { createServiceWithCustomer, isRetryableTransactionError } from '../servi
 import { listServices, parseServiceListQuery } from '../services/serviceList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
+import { actorWorkspace } from '../services/notifications.service.js';
 import { InputError } from '../validators/queryFilters.js';
 
 
@@ -327,49 +328,46 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
                 // Delete services and create history record in transaction
                 // A12: with EMAIL_OUTBOX=1 the notification email is queued in the same transaction as the deletion.
                 const outbox = outboxEnabled();
-                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', id: { not: user!.id } }, select: { username: true, email: true } }) : null;
+                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', ...actorWorkspace(user) }, select: { username: true, email: true } }) : null;
                 const outboxRows = queuedHosts && queuedHosts.length > 0
                     ? [enqueueEmail(prisma, 'SERVICES_BULK_DELETED', { to: queuedHosts.map(h => h.email), deletedBy: user!.username, deletedAt: new Date().toISOString(), count: servicesToDelete.length })]
                     : [];
                 await workflows.deleteDeliveredServices(servicesToDelete, user!, outboxRows);
 
-                // Auto-cleanup: Keep only latest 30 entries
-                const otherHosts = queuedHosts ?? await prisma.user.findMany({
+                // All HOSTs of the workspace, the one who deleted included, get the bell notification and the email.
+                const hosts = queuedHosts ?? await prisma.user.findMany({
                     where: {
                         role: 'HOST',
-                        id: { not: user!.id }
+                        ...actorWorkspace(user)
                     },
                     select: { username: true, email: true }
                 });
 
-                // Create notifications and send emails to other HOSTs
-                if (otherHosts.length > 0) {
+                if (hosts.length > 0) {
                     await prisma.notification.createMany({
-                        data: otherHosts.map(host => ({
+                        data: hosts.map(host => ({
                             userId: host.username,
                             message: `${user!.username} deleted ${servicesToDelete.length} delivered services`,
                             type: 'SERVICE_BULK_DELETION',
                             isRead: false
                         }))
                     });
-
-                    // Send Socket.io notification
-                    emitToAll('services_bulk_deleted', {
-                        deletedBy: user!.username,
-                        deletedAt: new Date(),
-                        count: servicesToDelete.length,
-                        serviceIds: servicesToDelete.map(s => s.id)
-                    });
-
-                    // Send emails
-                    const hostEmails = otherHosts.map(h => h.email);
-                    if (!outbox) await sendServiceDeletionNotificationEmail(
-                        hostEmails,
-                        user!.username,
-                        new Date(),
-                        servicesToDelete.length
-                    );
                 }
+
+                // Always sent (after the notifications exist): removes the rows on every open screen and refreshes the bell.
+                emitToAll('services_bulk_deleted', {
+                    deletedBy: user!.username,
+                    deletedAt: new Date(),
+                    count: servicesToDelete.length,
+                    serviceIds: servicesToDelete.map(s => s.id)
+                });
+
+                if (hosts.length > 0 && !outbox) await sendServiceDeletionNotificationEmail(
+                    hosts.map(h => h.email),
+                    user!.username,
+                    new Date(),
+                    servicesToDelete.length
+                );
 
                 res.json({
                     success: true,

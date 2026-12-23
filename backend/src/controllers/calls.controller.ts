@@ -7,6 +7,7 @@ import { jsonWithRows } from '../services/jsonRows.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
 import { InputError } from '../validators/queryFilters.js';
+import { actorWorkspace, notifyCallAssigned } from '../services/notifications.service.js';
 
 
 
@@ -83,6 +84,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 });
 
                 emitToAll('call_created', call);
+                await notifyCallAssigned(prisma, emitToAll, call, req.user);
                 res.status(201).json(call);
             } catch (err: any) {
                 if (isRetryableTransactionError(err)) return res.set('Retry-After', '1').status(503).json({ error: 'This customer is being updated by another request. Please try again.', retryable: true });
@@ -137,6 +139,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 });
 
                 emitToAll('call_updated', call);
+                await notifyCallAssigned(prisma, emitToAll, call, req.user, existingCall.assignedTo);
                 res.json(call);
             } catch (error: any) {
                 res.status(500).json({ error: 'Failed to update call' });
@@ -178,6 +181,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 });
 
                 emitToAll('call_assigned', call);
+                await notifyCallAssigned(prisma, emitToAll, call, req.user, existingCall.assignedTo);
                 res.json(call);
             } catch (err: any) {
                 res.status(500).json({ error: 'Failed to assign call' });
@@ -416,7 +420,7 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
 
                     // Notify all HOSTs and ADMINs
                     const admins = await prisma.user.findMany({
-                        where: { role: { in: ['HOST', 'ADMIN'] } },
+                        where: { role: { in: ['HOST', 'ADMIN'] }, ...actorWorkspace(user) },
                         select: { username: true }
                     });
 
@@ -509,49 +513,47 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 // Delete calls and create history record in transaction
                 // A12: with EMAIL_OUTBOX=1 the notification email is queued in the same transaction as the deletion.
                 const outbox = outboxEnabled();
-                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', id: { not: user!.id } }, select: { username: true, email: true } }) : null;
+                const queuedHosts = outbox ? await prisma.user.findMany({ where: { role: 'HOST', ...actorWorkspace(user) }, select: { username: true, email: true } }) : null;
                 const outboxRows = queuedHosts && queuedHosts.length > 0
                     ? [enqueueEmail(prisma, 'CALLS_BULK_DELETED', { to: queuedHosts.map(h => h.email), deletedBy: user!.username, deletedAt: new Date().toISOString(), count: callsToDelete.length })]
                     : [];
                 await workflows.deleteCompletedCalls(callsToDelete, user!, outboxRows);
 
                 // Get all other HOSTs
-                const otherHosts = queuedHosts ?? await prisma.user.findMany({
+                // All HOSTs of the workspace, the one who deleted included, get the bell notification and the email.
+                const hosts = queuedHosts ?? await prisma.user.findMany({
                     where: {
                         role: 'HOST',
-                        id: { not: user!.id }
+                        ...actorWorkspace(user)
                     },
                     select: { username: true, email: true }
                 });
 
-                // Create notifications and send emails to other HOSTs
-                if (otherHosts.length > 0) {
+                if (hosts.length > 0) {
                     await prisma.notification.createMany({
-                        data: otherHosts.map(host => ({
+                        data: hosts.map(host => ({
                             userId: host.username,
                             message: `${user!.username} deleted ${callsToDelete.length} completed calls`,
                             type: 'BULK_DELETION',
                             isRead: false
                         }))
                     });
-
-                    // Send Socket.io notification
-                    emitToAll('calls_bulk_deleted', {
-                        deletedBy: user!.username,
-                        deletedAt: new Date(),
-                        count: callsToDelete.length,
-                        deletedIds: callsToDelete.map(c => c.id)
-                    });
-
-                    // Send emails
-                    const hostEmails = otherHosts.map(h => h.email);
-                    if (!outbox) await sendDeletionNotificationEmail(
-                        hostEmails,
-                        user!.username,
-                        new Date(),
-                        callsToDelete.length
-                    );
                 }
+
+                // Always sent (after the notifications exist): removes the rows on every open screen and refreshes the bell.
+                emitToAll('calls_bulk_deleted', {
+                    deletedBy: user!.username,
+                    deletedAt: new Date(),
+                    count: callsToDelete.length,
+                    deletedIds: callsToDelete.map(c => c.id)
+                });
+
+                if (hosts.length > 0 && !outbox) await sendDeletionNotificationEmail(
+                    hosts.map(h => h.email),
+                    user!.username,
+                    new Date(),
+                    callsToDelete.length
+                );
 
                 res.json({
                     success: true,

@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 from agent import Agent, BridgeError, post
 from groq_client import GroqClient, Provider
 from inbox import Inbox
+from knowledge import load_help
 from webhook import messages, verify_signature
 
 ROOT = Path(__file__).resolve().parent
@@ -78,12 +79,16 @@ def handler(config, inbox, enabled):
                 return self.respond(200)
             try:
                 batch = messages(raw, config['META_PHONE_NUMBER_ID'], config['META_BUSINESS_ACCOUNT_ID'],
-                                 config['META_PILOT_PHONE'])
+                                 config.get('META_PILOT_PHONE') or None)
             except (ValueError, AttributeError, TypeError):
                 return self.respond(400)
             if not batch:
                 return self.respond(200)
             try:
+                for item in batch:
+                    # Never store what an unlinked number wrote, except a LINK command; they only get a link notice.
+                    if not item['text'].strip().upper().startswith('LINK ') and not inbox.is_linked(item['sender']):
+                        item.update(text='', reply_to=None, unlinked=True)
                 inbox.add_batch(batch)
             except Exception:
                 logging.error('Could not persist incoming WhatsApp batch')
@@ -103,11 +108,12 @@ def run_worker(inbox, agent, send, stop, allowed_sender, enabled):
             item = inbox.claim('agent_outbox', 'id')
             if item:
                 state = 'EXPIRED'
-                if item['sender'] != allowed_sender or not enabled():
+                if (allowed_sender and item['sender'] != allowed_sender) or not enabled():
                     state = 'DISCARDED'
                 elif item['expires'] > time.time():
                     try:
-                        state = 'ACCEPTED' if send(item).get('messages', [{}])[0].get('id') else 'UNKNOWN'
+                        accepted = (send(item).get('messages') or [{}])[0]
+                        state = 'ACCEPTED' if isinstance(accepted, dict) and accepted.get('id') else 'UNKNOWN'
                     except BridgeError as exc:
                         state = 'UNKNOWN' if exc.status == 0 or exc.status >= 500 else 'FAILED'
                         logging.warning('WhatsApp send %s (HTTP %s)', state, exc.status)
@@ -119,7 +125,8 @@ def run_worker(inbox, agent, send, stop, allowed_sender, enabled):
                 now = time.time()
                 expiry = min(timestamp, now) + 23 * 3600 + 55 * 60
                 reply = None
-                if incoming['sender'] == allowed_sender and enabled() and timestamp <= now + 300 and expiry > now:
+                if ((not allowed_sender or incoming['sender'] == allowed_sender) and enabled()
+                        and timestamp <= now + 300 and expiry > now):
                     try:
                         reply = agent.answer(payload)
                     except Exception:
@@ -138,16 +145,17 @@ def main():
     if config.get('META_AGENT_ENABLED', '').lower() != 'true':
         raise SystemExit('Set META_AGENT_ENABLED=true in META/.env to start.')
     required = ('META_WEBHOOK_VERIFY_TOKEN', 'META_APP_SECRET', 'META_PHONE_NUMBER_ID',
-                'META_BUSINESS_ACCOUNT_ID', 'META_ACCESS_TOKEN', 'META_BRIDGE_SECRET', 'META_PILOT_PHONE')
+                'META_BUSINESS_ACCOUNT_ID', 'META_ACCESS_TOKEN', 'META_BRIDGE_SECRET')
     missing = [name for name in required if not config.get(name)]
     if missing:
         raise SystemExit('Missing settings: ' + ', '.join(missing))
     version = config.get('META_API_VERSION', 'v27.0')
     phone = config['META_PHONE_NUMBER_ID']
-    allowed_sender = config['META_PILOT_PHONE'].removeprefix('+')
-    if not re.fullmatch(r'[1-9][0-9]{7,14}', allowed_sender):
-        raise SystemExit('META_PILOT_PHONE must contain one international number with country code.')
-    config['META_PILOT_PHONE'] = allowed_sender
+    # Optional single-number pilot. Empty: every staff member who links from their profile number can use it.
+    allowed_sender = config.get('META_PILOT_PHONE', '').strip().removeprefix('+') or None
+    if allowed_sender and not re.fullmatch(r'[1-9][0-9]{7,14}', allowed_sender):
+        raise SystemExit('META_PILOT_PHONE must be empty or one international number with country code.')
+    config['META_PILOT_PHONE'] = allowed_sender or ''
     if (not re.fullmatch(r'v\d+\.\d+', version) or not re.fullmatch(r'[0-9]+', phone)
             or not re.fullmatch(r'[0-9]+', config['META_BUSINESS_ACCOUNT_ID'])
             or len(config['META_BRIDGE_SECRET']) < 32
@@ -171,7 +179,8 @@ def main():
     if not enabled():
         raise SystemExit('META is paused by META/.meta-stop.')
     try:
-        if bridge(operation='pilotCheck', sender=allowed_sender) != {'ready': True}:
+        check = {'operation': 'pilotCheck', **({'sender': allowed_sender} if allowed_sender else {})}
+        if bridge(**check) != {'ready': True}:
             raise SystemExit('The CRM did not confirm its local development pilot configuration.')
     except BridgeError as exc:
         raise SystemExit(f'CRM pilot check failed (HTTP {exc.status}). Check the local database, allowlist and shared secret.') from None
@@ -179,12 +188,14 @@ def main():
         Provider(config.get(f'GROQ_API_KEY_{i}', ''), config.get('GROQ_MODEL', 'openai/gpt-oss-20b'),
                  config.get(f'GROQ_QUOTA_GROUP_{i}') or 'groq_org_1') for i in range(1, 6)
     ]
+    if not any(provider.api_key for provider in providers):
+        logging.warning('No GROQ_API_KEY_n set: only the fixed commands will work, not free-form questions.')
     inbox = Inbox(str(ROOT / config.get('META_INBOX_PATH', 'meta-pilot.sqlite3')))
     inbox.initialize()
-    agent = Agent(inbox, bridge, GroqClient(providers))
+    agent = Agent(inbox, bridge, GroqClient(providers), load_help(ROOT / 'help_articles.json'))
 
     def send(item):
-        if not enabled() or item['sender'] != allowed_sender:
+        if not enabled() or (allowed_sender and item['sender'] != allowed_sender):
             raise BridgeError(403)
         return post(f'https://graph.facebook.com/{version}/{phone}/messages', config['META_ACCESS_TOKEN'], {
             'messaging_product': 'whatsapp', 'to': item['sender'], 'type': 'text',

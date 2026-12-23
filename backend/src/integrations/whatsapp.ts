@@ -36,10 +36,15 @@ export function whatsappText(value: unknown, max = 200): string {
 export function createWhatsAppService(prisma: PrismaClient, config: WhatsAppConfig, send: typeof fetch = fetch) {
     let timer: NodeJS.Timeout | undefined;
     let running = false;
-    async function enqueue(template: string, values: string[], assignee?: string) {
+    /** Recipients: the HOSTs and, for an assignment, the assignee (any role, custom roles included), all limited to
+     *  the acting user's workspace when one is given. */
+    async function enqueue(template: string, values: string[], assignee?: string, workspaceId?: number) {
         if (!config.enabled) return;
         const users = await prisma.user.findMany({
-            where: { OR: [{ role: 'HOST' }, ...(assignee ? [{ username: assignee, role: 'ENGINEER' }] : [])] },
+            where: {
+                ...(workspaceId === undefined ? {} : { workspaceId }),
+                OR: [{ role: 'HOST' }, ...(assignee ? [{ username: assignee }] : [])],
+            },
             select: { phone: true },
         });
         const phones = new Set<string>();

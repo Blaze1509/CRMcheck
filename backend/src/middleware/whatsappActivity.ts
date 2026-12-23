@@ -83,7 +83,7 @@ export function whatsappActivity(prisma: PrismaClient, service: Service, route: 
                     whatsappText(body.address, 300), whatsappText(body.category, 80), whatsappText(body.problem, 400),
                     whatsappText(body.engineerRemark, 300), actor, whatsappText(body.assignedTo, 80), time,
                     service.config.website.replace(/\/$/, '') + '/',
-                ], body.assignedTo);
+                ], body.assignedTo, request.user!.workspaceId);
                 return;
             }
             let label = deletionModels[route.path]?.label || route.path.split('/')[1] || 'Record';
@@ -109,7 +109,7 @@ export function whatsappActivity(prisma: PrismaClient, service: Service, route: 
                     whatsappText(label, 120), actor, time, String(count),
                     summaries.slice(i, i + 2).join(' | ') + (summaries.length > 2 ? ` (part ${Math.floor(i / 2) + 1}/${Math.ceil(summaries.length / 2)})` : ''),
                     service.config.website.replace(/\/$/, '') + '/',
-                ]);
+                ], undefined, request.user!.workspaceId);
             }
         }
     };

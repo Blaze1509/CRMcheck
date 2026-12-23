@@ -1,0 +1,156 @@
+[
+  {
+    "id": "calls-overview",
+    "title": "Service calls dashboard",
+    "pages": ["Dashboard"],
+    "keywords": "dashboard service calls queue tabs filter search status pending assigned visited completed export excel",
+    "body": "Service calls opens the call queue. Tabs: HOST and ADMIN see All, My calls, Assigned to me, Assigned and pending, Pending and Completed; engineers see My tasks, My created, Pending and Completed (engineers only ever see calls they created or that are assigned to them). Use the search box (customer, phone, category or notes) and the All Status, All Categories, All Users and Date range filters. Call statuses: Pending (not assigned), Assigned, Visited (an engineer recorded a visit) and Completed. A badge such as 3x means the customer called about the same issue several times. HOSTs can export the list with Export Calls to Excel."
+  },
+  {
+    "id": "calls-add",
+    "title": "Add a new service call",
+    "pages": ["Dashboard"],
+    "keywords": "add new call create register customer complaint booking form similar call found duplicate repeat",
+    "body": "On Service calls, press Add new call. Fill Customer details (name, phone, optional email, address), the Service request (category and problem description) and, optionally, the Assignment (pick an engineer and add instructions for them). If a call for the same phone and category is still open, CallFlow shows Similar Call Found: you can record it as a repeat call instead of creating a duplicate. Repeat calls increase the call count and notify the call's creator, its engineer and the HOSTs and ADMINs."
+  },
+  {
+    "id": "calls-assign",
+    "title": "Assign or reassign a call",
+    "pages": ["Dashboard"],
+    "keywords": "assign reassign engineer worker allocate transfer call instructions",
+    "body": "Only HOST and ADMIN can assign. On the call, press Assign (or Reassign if it already has an engineer), choose the worker in Select Worker, optionally add Engineer Instructions, and save. The engineer receives a bell notification in CallFlow and, when WhatsApp alerts are on, a WhatsApp message. Completed calls cannot be reassigned."
+  },
+  {
+    "id": "calls-visited",
+    "title": "Mark a call as visited",
+    "pages": ["Dashboard"],
+    "keywords": "visited visit remark site visit went customer place mark as visited",
+    "body": "Open the call and press Complete, then choose Visited instead of Complete. A Visit Remark is required; press Mark as Visited. Only the assigned engineer, a HOST or an ADMIN can do this. A call can be visited several times; each visit remark is kept."
+  },
+  {
+    "id": "calls-complete",
+    "title": "Complete a call (and the delivery challan question)",
+    "pages": ["Dashboard"],
+    "keywords": "complete close finish resolve call done completion remark delivery challan dc required",
+    "body": "Open the call and press Complete. Keep Complete selected, optionally add a Completion Remark and press Next. CallFlow then asks Delivery Challan Required?: choose Yes (with an optional challan remark listing the parts or items) or No. Only the assigned engineer, a HOST or an ADMIN can complete a call. Completed calls cannot be edited."
+  },
+  {
+    "id": "calls-edit-delete",
+    "title": "Edit or delete calls",
+    "pages": ["Dashboard"],
+    "keywords": "edit change update call details delete remove bulk delete secret password",
+    "body": "HOST and ADMIN can Edit an open call's customer and service details; completed calls cannot be edited. Deleting is HOST-only: select completed calls (with no delivery challan pending) and delete them in bulk. CallFlow asks for your secret password, exports the selected calls to Excel first, and notifies all HOSTs by bell and email."
+  },
+  {
+    "id": "dc",
+    "title": "Delivery challans (DC)",
+    "pages": ["Challans"],
+    "keywords": "dc delivery challan paperwork challan register complete challan pending",
+    "body": "Calls completed with Delivery Challan Required = Yes appear in the Challan register (DC page), available to HOST and ADMIN. Filter by challan status or search by customer, phone or email, open a challan to see its details, and press Complete challan when the paperwork is done. Calls with a pending challan cannot be deleted."
+  },
+  {
+    "id": "workshop",
+    "title": "Workshop (carry-in services)",
+    "pages": ["Carry-in service"],
+    "keywords": "workshop carry in carry-in service repair device ticket add new service check warranty repairing ready for pickup deliver delivered collected",
+    "body": "Workshop tracks devices customers bring in. Press Add New Service with the customer's details, category and service description. While a service is Pending, use Service Action to Mark as Checked, Mark as Warranty or Mark as Repairing (warranty and repairing exclude each other). When the repair is done, Complete it: it becomes Ready for Pickup. When the customer collects it, use Deliver Service with an optional Deliver Remark: it becomes Delivered. HOSTs can bulk-delete delivered services with their secret password (exported to Excel first)."
+  },
+  {
+    "id": "orders-overview",
+    "title": "Orders: pipeline and statuses",
+    "pages": ["Orders"],
+    "keywords": "orders order pipeline status pending on hold billed completed cancelled dispatch queue search register",
+    "body": "Orders moves through Pending, On hold, Billed and Completed; an order can also be Cancelled. Search by firm, item, GST or remark, filter by stage and date, and open View details for the full order. Sales executives and company payroll users see only the orders they created; company-based access users see only their brand's orders."
+  },
+  {
+    "id": "orders-add",
+    "title": "Add an order",
+    "pages": ["Orders"],
+    "keywords": "add order create new order firm items quantity price brand product code configuration caller dispatch hub",
+    "body": "On Orders press Add order. Search and select the firm (Search Customer / Firm, at least 2 characters), choose the brand, add items (product code, configuration, quantity, price) or a plain order remark, and set the caller and dispatch hub if needed. Company-based access users cannot create orders."
+  },
+  {
+    "id": "orders-actions",
+    "title": "Hold, bill, complete, cancel or revert an order",
+    "pages": ["Orders"],
+    "keywords": "hold order bill billing invoice complete transport dispatch courier cancel order revert cancelled",
+    "body": "HOST, ACCOUNTANT and SALES_ADMIN can Hold Order (with the reason), Bill (invoice number or billing details) and Complete (transport details such as courier, LR or vehicle number). Use Cancel order to cancel. A cancelled order can be reverted only by a HOST with the secret password (Revert Cancelled Order)."
+  },
+  {
+    "id": "sales-firms",
+    "title": "Sales firm directory",
+    "pages": ["Sales dashboard"],
+    "keywords": "sales firm directory add firm gst contact person city area profile search sales entry",
+    "body": "The Sales dashboard's Firm directory lists firms with their contacts and activity. Press Add firm to register one (firm name, unique GST number, contact persons, address, pincode, city and area). Search or filter by city, created by, called by or visited by, and pick a firm to see its profile, contacts, next reminder and activity history. HOST and SALES_ADMIN can edit firms."
+  },
+  {
+    "id": "sales-logs",
+    "title": "Log a visit or a call for a firm",
+    "pages": ["Sales dashboard"],
+    "keywords": "log visit field visit log call call activity received outgoing location gps remark sales activity",
+    "body": "Open the firm and use Log visit (Log Field Visit: describe the client visit, stock check or order pitch; your location is recorded with the visit) or Log call (Log Call Activity: choose received or outgoing and add notes about the discussion). The firm's activity history shows every visit and call."
+  },
+  {
+    "id": "share-links",
+    "title": "Share a public form link with a customer",
+    "pages": ["Dashboard", "Carry-in service", "Sales dashboard", "Orders"],
+    "keywords": "share link public form customer link generate share call form carry-in service form sales form intake",
+    "body": "Use Share (Share Call Form, Share Carry-In Service Form or Share Sales Form / Share intake) and press Generate Share Link. Anyone with the link can open a simple form without signing in. The link works once and expires after 24 hours; the submitted call, service or firm appears in CallFlow."
+  },
+  {
+    "id": "notifications",
+    "title": "Notifications (the bell)",
+    "pages": ["Profile"],
+    "keywords": "notification bell alert unread mark read delete notifications",
+    "body": "The bell at the top shows your notifications: calls assigned to you, repeat calls, bulk deletions (for HOSTs) and WhatsApp issue escalations. Open a notification to mark it read; select notifications to delete them. Notifications are removed automatically after 24 hours."
+  },
+  {
+    "id": "whatsapp",
+    "title": "Using the CallFlow WhatsApp assistant",
+    "pages": ["Profile"],
+    "keywords": "whatsapp assistant link unlink stop generate link command profile number bot",
+    "body": "Go to Profile, WhatsApp assistant, Generate link command, and send that command to the CallFlow WhatsApp number from the phone number on your profile within 5 minutes. The link lasts 24 hours; send UNLINK or STOP to disconnect. You can then ask about calls, workshop services, orders or firms you can see on the website, ask how to use CallFlow, or report an urgent issue on a call (you confirm with a code before the owners are notified)."
+  },
+  {
+    "id": "profile",
+    "title": "Your profile",
+    "pages": ["Profile"],
+    "keywords": "profile account username email phone role my details calls created completed",
+    "body": "Profile shows your username, role, email, contact phone and account creation date, plus your service activity (calls created, total assigned, pending or open, and completed)."
+  },
+  {
+    "id": "users",
+    "title": "Team and user management",
+    "pages": ["Team & access"],
+    "keywords": "users team staff add user new staff member edit role password secret password delete user",
+    "body": "HOSTs manage staff on the Users page: Add New Staff Member with username, password, email, phone, role and (for HOSTs) a secret password. Editing or deleting staff asks for your secret password. A user with open calls assigned has them returned to pending when deleted; users with deletion history cannot be deleted."
+  },
+  {
+    "id": "configuration",
+    "title": "Workspace configuration and custom roles",
+    "pages": ["Configuration"],
+    "keywords": "configuration custom role permissions page permissions organisation logo name roles",
+    "body": "HOSTs use Configuration to set organisation details and logo and to create custom roles: name the role, tick the pages and actions it may use (turning off View clears that page's other permissions), Apply role, then save the configuration to publish it."
+  },
+  {
+    "id": "customers",
+    "title": "Customer directory",
+    "pages": ["Customers"],
+    "keywords": "customers customer directory history calls services active inactive last activity export",
+    "body": "Customers lists every customer with their call and service counts and last activity. Search by name, phone, email or address, filter by source, activity status and period, and export the directory to Excel."
+  },
+  {
+    "id": "settings",
+    "title": "Categories, brands and locations",
+    "pages": ["Categories", "Brands", "Locations"],
+    "keywords": "settings categories service categories brands products locations cities areas",
+    "body": "HOSTs maintain the lists CallFlow uses: categories and service categories, brands and their product lists, and locations (cities and their areas). Removing an entry hides it from new records; existing records keep their text."
+  },
+  {
+    "id": "performance",
+    "title": "Engineer performance and deletion history",
+    "pages": ["Engineer performance"],
+    "keywords": "engineer performance analytics deletion history deleted calls deleted services time period",
+    "body": "Engineer performance shows each engineer's call activity for the chosen time period, and the history of bulk deletions of calls and services (who deleted how many, and when)."
+  }
+]

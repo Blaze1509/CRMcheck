@@ -107,3 +107,77 @@ test('META bridge checks phone binding, current custom permissions and owner sco
         }
     }
 });
+
+test('without a pilot number any linked staff member can use the bridge, and assistant queries keep their scope', async () => {
+    const secret = 'test-bridge-secret-long-enough-for-validation';
+    const loginSecret = 'test-crm-sign-in-secret';
+    const settings: Record<string, string | undefined> = {
+        META_BRIDGE_ENABLED: 'true', META_BRIDGE_SECRET: secret, META_PILOT_PHONE: undefined, META_PILOT_DB_NAME: 'meta_pilot_test',
+        DATABASE_URL: 'postgresql://localhost/meta_pilot_test', NODE_ENV: 'test',
+    };
+    const previous = new Map(Object.keys(settings).map(key => [key, process.env[key]]));
+    for (const [key, value] of Object.entries(settings)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    const staff = [
+        { id: 5, workspaceId: 1, username: 'eng', phone: '98765 43210', role: 'ENGINEER', password: 'hash-a', brandName: null },
+        { id: 6, workspaceId: 1, username: 'rep', phone: '+91 98765 43211', role: 'SALES_EXECUTIVE', password: 'hash-b', brandName: null },
+    ];
+    const queries: any[] = [];
+    const prisma: any = {
+        user: {
+            findUnique: async ({ where }: any) => staff.find(user => user.id === where.id) ?? null,
+            findFirst: async ({ where }: any) => staff.find(user => user.id === where.id && user.workspaceId === where.workspaceId) ?? null,
+        },
+        call: {
+            findMany: async (args: any) => { queries.push(args.where); return [{ id: 1, problem: 'p' }]; },
+            count: async () => 1,
+        },
+        $queryRaw: async (query: TemplateStringsArray) => query[0]?.includes('current_database')
+            ? [{ database: 'meta_pilot_test', branch: null }] : [{ permissions: {} }],
+    };
+    const app = express();
+    app.use(express.json());
+    registerMetaRoutes(app, { prisma, authMiddleware: createAuthMiddleware(prisma, loginSecret), emitToAll: () => {} } as unknown as RouteDependencies);
+    const server = app.listen(0, '127.0.0.1');
+    try {
+        await once(server, 'listening');
+        const address = server.address();
+        if (!address || typeof address === 'string') throw new Error('Test server unavailable');
+        const base = `http://127.0.0.1:${address.port}`;
+        const bridge = (body: object) => fetch(base + '/internal/meta', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        assert.deepEqual(await (await bridge({ operation: 'pilotCheck' })).json(), { ready: true });
+        const sessions: Record<string, string> = {};
+        for (const user of staff) {
+            const login = jwt.sign({ id: user.id, username: user.username, role: user.role,
+                credentialStamp: credentialStamp(user.password, loginSecret) }, loginSecret, { expiresIn: 60 });
+            const link = await fetch(base + '/meta/link', { method: 'POST', headers: { Authorization: 'Bearer ' + login } });
+            assert.equal(link.status, 200, user.username);
+            const ticket = (await link.json()).command.slice(5);
+            const sender = user.username === 'eng' ? '919876543210' : '919876543211';
+            // A link command only works from the profile's own number.
+            assert.equal((await bridge({ operation: 'link', token: ticket, sender: '919999999999' })).status, 403);
+            const linked = await bridge({ operation: 'link', token: ticket, sender });
+            assert.equal(linked.status, 200);
+            sessions[user.username] = (await linked.json()).token;
+        }
+        const identity = await (await bridge({ operation: 'identity', sender: '919876543210', token: sessions.eng })).json();
+        assert.deepEqual(identity.pages, ['Dashboard', 'Carry-in service', 'Profile']);
+        assert.equal(identity.username, 'eng');
+        const query = (sender: string, token: string, name: string, args: object) => bridge({ operation: 'query', sender, token, name, args });
+        const result = await query('919876543210', sessions.eng!, 'searchCalls', { status: 'OPEN' });
+        assert.equal(result.status, 200);
+        assert.deepEqual(queries[0].AND[0], { OR: [{ createdBy: 'eng' }, { assignedTo: 'eng' }] });
+        assert.equal((await query('919876543211', sessions.rep!, 'searchCalls', {})).status, 403);
+        assert.equal((await query('919876543210', sessions.eng!, 'dropTables', {})).status, 400);
+        assert.equal((await query('919876543210', sessions.eng!, 'searchCalls', { limit: 500 })).status, 400);
+        // A session token is bound to its own number.
+        assert.equal((await query('919876543211', sessions.eng!, 'searchCalls', {})).status, 403);
+    } finally {
+        server.close();
+        for (const [name, value] of previous) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
+});

@@ -11,7 +11,8 @@ def verify_signature(raw: bytes, signature: str, secret: str) -> bool:
     return hmac.compare_digest(expected, signature)
 
 
-def messages(raw: bytes, phone_id: str, business_id: str, allowed_sender: str):
+def messages(raw: bytes, phone_id: str, business_id: str, allowed_sender: str | None = None):
+    """Text messages for our number. With allowed_sender set (single-number pilot) every other sender is dropped."""
     payload = json.loads(raw)
     if not phone_id or not business_id or payload.get("object") != "whatsapp_business_account":
         return []
@@ -25,7 +26,7 @@ def messages(raw: bytes, phone_id: str, business_id: str, allowed_sender: str):
                 continue
             for msg in value.get("messages", []):
                 sender, message_id = msg.get("from"), msg.get("id")
-                if not allowed_sender or sender != allowed_sender:
+                if allowed_sender and sender != allowed_sender:
                     continue
                 body = msg.get("text", {}).get("body")
                 if (msg.get("type") == "text" and isinstance(sender, str) and sender.isdigit()

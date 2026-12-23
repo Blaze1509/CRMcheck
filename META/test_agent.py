@@ -45,7 +45,8 @@ class AgentTests(unittest.TestCase):
         return self.agent.answer({'sender': self.sender, 'text': text, 'reply_to': reply_to})
 
     def test_issue_only_forwards_once_after_confirmation(self):
-        self.assertIsNone(self.answer('Status of call 125'))
+        self.assertIn('not linked', self.answer('Status of call 125'))
+        self.assertIsNone(self.answer('Status of call 125'))  # the notice is sent once a day
         self.assertIn('linked', self.answer('LINK test-ticket'))
         self.assertIn('already used', self.answer('LINK test-ticket'))
         self.assertIsNone(self.answer('What is the weather?'))

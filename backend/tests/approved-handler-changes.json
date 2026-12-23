@@ -139,17 +139,17 @@
   },
   {
     "id": "API-039",
-    "fingerprint": "eaf0595ac7d0e47d92a04d08642cddf87842860088c9e30ef8774446a9b9069a",
-    "recommendation": "A12",
+    "fingerprint": "146cb1900371bdcfd384e2fdf1a9068035db3bbd137edb90668eefd92d8042ee",
+    "recommendation": "A12+NOTIFY-01",
     "serviceCall": "workflows.deleteCompletedCalls(callsToDelete, user!, outboxRows)",
-    "change": "POST /calls/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts."
+    "change": "POST /calls/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts. NOTIFY-01: the recipients of the bell notification, the immediate email and the EmailOutbox payload are all HOSTs of the actor's workspace, the deleting HOST included (previously the other HOSTs only, of every workspace), via actorWorkspace(user) (services/notifications.service.ts); sessions without a workspace (the env-based SPECIAL_ADMIN) keep the unfiltered lookup. The calls_bulk_deleted event is now always emitted after the notifications are written (previously only when another HOST existed, so with a single HOST no open screen removed the deleted calls). Response unchanged; the empty-store fixtures return before these queries."
   },
   {
     "id": "API-073",
-    "fingerprint": "a369d530481f3a56d2cc4b2d1d22c4f103f49d9846c9c2d2de078d4994997e02",
-    "recommendation": "A12",
+    "fingerprint": "a4c15d7499ee027e4aa649fee5af097dc6e666f1a635f9406a8451dd0e7c4ef5",
+    "recommendation": "A12+NOTIFY-01",
     "serviceCall": "workflows.deleteDeliveredServices(servicesToDelete, user!, outboxRows)",
-    "change": "POST /carry-in-services/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts."
+    "change": "POST /carry-in-services/bulk-delete: with EMAIL_OUTBOX=1 the HOST recipients are read before the deletion and an EmailOutbox row joins the same array transaction (no immediate SMTP wait; response adds notificationEmail queued|none); with the flag off (default) queries, effects and the immediate send are unchanged. Verified by tests/emailOutbox.database.test.ts. Also records the custom-role check from commit db2c80b (\"config page\"), which was not in this ledger: the HOST-only 403 is skipped when guardCustomRole granted the route (req.customPermissionGranted). NOTIFY-01: the recipients of the bell notification, the immediate email and the EmailOutbox payload are all HOSTs of the actor's workspace, the deleting HOST included (previously the other HOSTs only, of every workspace), via actorWorkspace(user) (services/notifications.service.ts); sessions without a workspace (the env-based SPECIAL_ADMIN) keep the unfiltered lookup. The services_bulk_deleted event is now always emitted after the notifications are written (previously only when another HOST existed, so with a single HOST no open screen removed the deleted services). Response unchanged; the empty-store fixtures return before these queries."
   },
   {
     "workflow": "deleteCompletedCalls",
@@ -165,9 +165,9 @@
   },
   {
     "id": "API-020",
-    "fingerprint": "7335afe4a16542ede705621ad443239bffc73db31ee5264ae5132555f1041fd0",
-    "recommendation": "Phase1-concurrency",
-    "change": "POST /calls: customer upsert + call + counters run in one Read Committed transaction (atomic INSERT ON CONFLICT on Customer.phone, atomic increments) with up to 5 attempts and jittered backoff for write conflicts/deadlocks/lost phone-key race; exhausted retryable failures return 503 {error, retryable:true} with Retry-After: 1 instead of 500. Success response, call_created event and validation unchanged. Verified by tests/customerConcurrency.database.test.ts."
+    "fingerprint": "c8be61c7182065b331ae963ee49e76ea3bb0be95c4f3d718259910bc9ffeed54",
+    "recommendation": "Phase1-concurrency+NOTIFY-01",
+    "change": "POST /calls: customer upsert + call + counters run in one Read Committed transaction (atomic INSERT ON CONFLICT on Customer.phone, atomic increments) with up to 5 attempts and jittered backoff for write conflicts/deadlocks/lost phone-key race; exhausted retryable failures return 503 {error, retryable:true} with Retry-After: 1 instead of 500. Success response, call_created event and validation unchanged. Verified by tests/customerConcurrency.database.test.ts. NOTIFY-01: after call_created, awaits notifyCallAssigned (services/notifications.service.ts): when the assignee changed and is not the actor, one CALL_ASSIGNED Notification is created for the assignee (looked up in the actor's workspace) and emitted as notification_created; failures are logged and never change the response. Validation, response, error precedence and the existing event are unchanged; the new queries run only after a successful write (not reached by the empty-store fixtures). Verified by tests/notifications.test.ts."
   },
   {
     "id": "API-066",
@@ -240,5 +240,23 @@
     "fingerprint": "bcc1f6d08d34c8569d39695a2cd123ee811a5c5ba35edb7408476e3b781a7768",
     "recommendation": "SHARE-URL",
     "change": "POST /share/create-sales-link: shareUrl is built from FRONTEND_ORIGIN without its trailing slash, so a setting like \"https://host/\" no longer yields \"https://host//share/...\" (not routable by the app). Token, expiry, response shape and URLs for settings without a trailing slash are unchanged."
+  },
+  {
+    "id": "API-021",
+    "fingerprint": "b73c8f19696d1316942e256c4394933714a53a3fa9aca7a68972805310cba284",
+    "recommendation": "NOTIFY-01",
+    "change": "PUT /calls/:id: after call_updated, awaits notifyCallAssigned (services/notifications.service.ts): when the assignee changed and is not the actor, one CALL_ASSIGNED Notification is created for the assignee (looked up in the actor's workspace) and emitted as notification_created; failures are logged and never change the response. Validation, response, error precedence and the existing event are unchanged; the new queries run only after a successful write (not reached by the empty-store fixtures). Verified by tests/notifications.test.ts. The previous assignee is the existing call's assignedTo."
+  },
+  {
+    "id": "API-022",
+    "fingerprint": "b5c436bd12cdd868d47e06d3b2db19da4a2d4fa6c9a513b870e692bd80eb286c",
+    "recommendation": "NOTIFY-01",
+    "change": "POST /calls/:id/assign: after call_assigned, awaits notifyCallAssigned (services/notifications.service.ts): when the assignee changed and is not the actor, one CALL_ASSIGNED Notification is created for the assignee (looked up in the actor's workspace) and emitted as notification_created; failures are logged and never change the response. Validation, response, error precedence and the existing event are unchanged; the new queries run only after a successful write (not reached by the empty-store fixtures). Verified by tests/notifications.test.ts. The previous assignee is the existing call's assignedTo."
+  },
+  {
+    "id": "API-028",
+    "fingerprint": "aca27991f636111e02ec16cf01b9989e3cc2fca303df1b56ff59efdf4db8b650",
+    "recommendation": "NOTIFY-01",
+    "change": "PUT /calls/:id/increment: the HOST/ADMIN recipients of the repeat-call notification are limited to the actor's workspace via actorWorkspace(user) (services/notifications.service.ts); sessions without a workspace (the env-based SPECIAL_ADMIN) keep the unfiltered lookup, so the empty-store fixture is unchanged. Creator/assignee recipients, messages, response and events unchanged."
   }
 ]

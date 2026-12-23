@@ -5,6 +5,7 @@ import { whatsappPhone } from '../integrations/whatsapp.js';
 import { getPermissions } from '../middleware/customPermissions.js';
 import { credentialStamp } from '../services/auth/sessions.js';
 import { callScope } from '../services/callList.js';
+import { AgentQueryError, isAgentOperation, runAgentQuery, visiblePages } from '../services/metaAgent.js';
 import type { RouteDependencies } from '../types/dependencies.js';
 
 const issuer = 'callflow-meta';
@@ -23,9 +24,11 @@ function equal(left: string, right: string) {
 export function registerMetaRoutes(app: Express, deps: RouteDependencies) {
     const secret = process.env.META_BRIDGE_SECRET;
     if (!secret || secret.length < 32 || process.env.META_BRIDGE_ENABLED !== 'true') return;
-    const pilotPhone = process.env.META_PILOT_PHONE?.replace(/^\+/, '');
+    // Optional: when set, only this one WhatsApp number may link (single-number pilot). When empty, every staff
+    // member whose CallFlow profile phone matches their WhatsApp number can link.
+    const pilotPhone = process.env.META_PILOT_PHONE?.trim().replace(/^\+/, '') || undefined;
     const database = process.env.META_PILOT_DB_NAME;
-    if (!pilotPhone || !/^[1-9][0-9]{7,14}$/.test(pilotPhone) || !database ||
+    if ((pilotPhone && !/^[1-9][0-9]{7,14}$/.test(pilotPhone)) || !database ||
         !/^[a-zA-Z0-9_]{1,63}$/.test(database) || process.env.NODE_ENV === 'production') return;
     let neonBranch: string | undefined;
     try {
@@ -59,19 +62,26 @@ export function registerMetaRoutes(app: Express, deps: RouteDependencies) {
     };
     const actor = async (id: number) => prisma.user.findFirst({
         where: { id, workspaceId: 1 },
-        select: { id: true, workspaceId: true, username: true, phone: true, role: true, password: true },
+        select: { id: true, workspaceId: true, username: true, phone: true, role: true, password: true, brandName: true },
     });
     const isStaff = (role: string) => staff.has(role) || role.startsWith('custom:');
+    /** The profile phone as a WhatsApp number, if this number may use the assistant. */
+    const allowedPhone = (value: string) => {
+        const number = phone(value);
+        return number && (!pilotPhone || number === pilotPhone) ? number : null;
+    };
+    const validSender = (value: unknown): value is string => typeof value === 'string' && /^[1-9][0-9]{7,14}$/.test(value) &&
+        (!pilotPhone || value === pilotPhone);
 
     app.get('/meta/link', authMiddleware, (req, res) => res.json({
         enabled: req.user?.workspaceId === 1 && isStaff(req.user.role) && !!req.accountProfile &&
-            phone(req.accountProfile.phone) === pilotPhone,
+            !!allowedPhone(req.accountProfile.phone),
     }));
     app.post('/meta/link', authMiddleware, async (req, res) => {
         try {
             const user = await actor(req.user!.id);
-            const number = user && phone(user.phone);
-            if (!user || number !== pilotPhone || !isStaff(user.role)) return res.sendStatus(403);
+            const number = user && allowedPhone(user.phone);
+            if (!user || !number || !isStaff(user.role)) return res.sendStatus(403);
             if (!(await isPilotDatabase())) return res.sendStatus(503);
             return res.json({ command: 'LINK ' + sign({
                 id: user.id, phone: number, stamp: credentialStamp(user.password, secret),
@@ -81,13 +91,14 @@ export function registerMetaRoutes(app: Express, deps: RouteDependencies) {
 
     app.post('/internal/meta', async (req: Request, res: Response) => {
         if (!equal(req.get('Authorization') || '', 'Bearer ' + secret)) return res.sendStatus(401);
-        const { operation, sender, token, replyTo, callId, field, summary } = req.body ?? {};
-        if (sender !== pilotPhone) return res.sendStatus(403);
+        const { operation, sender, token, replyTo, callId, field, summary, name, args } = req.body ?? {};
         if (operation === 'pilotCheck') {
+            if (sender !== undefined && !validSender(sender)) return res.sendStatus(403);
             try {
                 return await isPilotDatabase() ? res.json({ ready: true }) : res.sendStatus(503);
             } catch { return res.sendStatus(503); }
         }
+        if (!validSender(sender)) return res.sendStatus(403);
         const claims = verify(token, operation === 'link' ? 'link' : 'session');
         if (!claims || claims.phone !== sender || !Number.isSafeInteger(claims.id) || typeof claims.stamp !== 'string') return res.sendStatus(403);
         try {
@@ -104,11 +115,24 @@ export function registerMetaRoutes(app: Express, deps: RouteDependencies) {
             const canViewCalls = custom
                 ? Array.isArray(permissions.Dashboard) && permissions.Dashboard.includes('View')
                 : ['HOST', 'ADMIN', 'ENGINEER'].includes(user.role);
+            const session = { id: user.id, username: user.username, role: user.role, workspaceId: user.workspaceId,
+                ...(user.brandName ? { brandName: user.brandName } : {}) };
             if (operation === 'identity') return res.json({
-                id: user.id, role: user.role, workspaceId: user.workspaceId, canViewCalls,
+                id: user.id, username: user.username, role: user.role, workspaceId: user.workspaceId, canViewCalls,
+                pages: visiblePages(user.role, permissions),
             });
+            if (operation === 'query') {
+                // Read-only assistant queries; each re-applies the website's page access and record scope.
+                if (!isAgentOperation(name)) return res.sendStatus(400);
+                try {
+                    return res.json(await runAgentQuery(prisma, session, permissions, name, args));
+                } catch (error) {
+                    if (error instanceof AgentQueryError) return res.status(error.status).json({ error: error.message });
+                    throw error;
+                }
+            }
             if (!canViewCalls) return res.sendStatus(404);
-            const scope = callScope(user);
+            const scope = callScope(session);
             if (operation === 'list') {
                 return res.json(await prisma.call.findMany({
                     where: { AND: [scope, { assignedTo: user.username, status: { not: 'COMPLETED' } }] },

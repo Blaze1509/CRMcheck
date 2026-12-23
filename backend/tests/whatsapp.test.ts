@@ -15,7 +15,7 @@ test('phone formatting accepts profile numbers and rejects invalid recipients', 
     assert.throws(() => whatsappConfig({ WHATSAPP_ENABLED: 'true' }));
 });
 
-test('assignment selects HOSTs and the assigned ENGINEER, deduplicating numbers; deletion selects only HOSTs', async () => {
+test('assignment selects HOSTs and the assignee of any role in the workspace, deduplicating numbers; deletion selects only HOSTs', async () => {
     const queries: any[] = [];
     const queued: any[] = [];
     const prisma: any = {
@@ -23,13 +23,16 @@ test('assignment selects HOSTs and the assigned ENGINEER, deduplicating numbers;
         whatsAppMessage: { createMany: async (args: any) => { queued.push(args); } },
     };
     const service = createWhatsAppService(prisma, config());
-    await service.enqueue('assignment', ['job'], 'engineer');
-    assert.deepEqual(queries[0].where.OR, [{ role: 'HOST' }, { username: 'engineer', role: 'ENGINEER' }]);
+    await service.enqueue('assignment', ['job'], 'engineer', 2);
+    assert.deepEqual(queries[0].where, { workspaceId: 2, OR: [{ role: 'HOST' }, { username: 'engineer' }] });
     assert.equal(queued[0].data.length, 1);
+    await service.enqueue('deletion', ['record'], undefined, 2);
+    assert.deepEqual(queries[1].where, { workspaceId: 2, OR: [{ role: 'HOST' }] });
+    // The env-based SPECIAL_ADMIN has no workspace: unfiltered.
     await service.enqueue('deletion', ['record']);
-    assert.deepEqual(queries[1].where.OR, [{ role: 'HOST' }]);
+    assert.deepEqual(queries[2].where, { OR: [{ role: 'HOST' }] });
     await createWhatsAppService(prisma, whatsappConfig({})).enqueue('disabled', []);
-    assert.equal(queries.length, 2);
+    assert.equal(queries.length, 3);
 });
 
 test('queue records acceptance, retries explicit transient failures and retains uncertain sends without resending', async () => {
@@ -65,7 +68,7 @@ async function activity(path: string, method: string, body: any, previous: any =
     const finished = new Promise<void>(r => { resolve = r; });
     const service: any = { config: config(), enqueue: async (...args: any[]) => { messages.push(args); } };
     const prisma: any = { call: { findUnique: async () => previous }, user: { findMany: async () => snapshot } };
-    const req: any = { user: { username: 'actor' }, params: { id: '1' }, body: {} };
+    const req: any = { user: { username: 'actor', workspaceId: 3 }, params: { id: '1' }, body: {} };
     const res: any = { statusCode: status, json: () => { resolve(); return res; } };
     await whatsappActivity(prisma, service, { path, method, id: 'test', order: 1, handlers: [] } as any)(req, res, () => res.json(body));
     await finished;
@@ -78,14 +81,16 @@ test('activity sends on create/change, suppresses repeated assignments and faile
     assert.equal((await activity('/calls/:id/assign', 'post', call, { assignedTo: 'engineer' })).length, 0);
     const messages = await activity('/calls/:id', 'put', call, { assignedTo: 'old-engineer' });
     assert.equal(messages[0][2], 'engineer');
+    assert.equal(messages[0][3], 3);
     assert.equal(messages[0][1][7], 'actor');
     assert.equal((await activity('/calls/:id/assign', 'post', { error: 'Denied' }, null, 403)).length, 0);
 });
 
 test('deletion uses selected record identities, sends only HOSTs and includes all bulk IDs', async () => {
     const messages = await activity('/users/:id', 'delete', { success: true }, null, 200, [{ id: 1, username: 'deleted-user' }]);
-    assert.equal(messages[0].length, 2);
+    assert.equal(messages[0].length, 4);
     assert.match(messages[0][1][4], /deleted-user/);
+    assert.deepEqual(messages[0].slice(2), [undefined, 3]);
     const bulk = await activity('/calls/bulk-delete', 'post', { success: true, deletedCount: 3, callsData: [1, 2, 3].map(id => ({ id, customerName: 'Customer' })) });
     assert.equal(bulk.length, 2);
     assert.match(bulk[1][1][4], /#3:/);

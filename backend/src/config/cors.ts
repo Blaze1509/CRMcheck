@@ -1,7 +1,18 @@
 import cors from 'cors';
 import type { ServerOptions } from 'socket.io';
 
+/** Organisation addresses: https://<slug>.<ORG_DOMAIN>, one level deep, on the same scheme and port as the main app. */
+export function orgOriginPattern(env: NodeJS.ProcessEnv = process.env): RegExp | undefined {
+    const domain = env.ORG_DOMAIN?.trim().toLowerCase();
+    if (!domain) return undefined;
+    let main: URL;
+    try { main = new URL(env.FRONTEND_ORIGIN || 'http://localhost:5173'); } catch { return undefined; }
+    return new RegExp(`^${main.protocol}//[a-z0-9-]+\\.${domain.replace(/\./g, '\\.')}${main.port ? `:${main.port}` : ''}$`);
+}
+const LOCAL_ORIGIN = /^https?:\/\/(([a-z0-9-]+\.)?localhost|127\.0\.0\.1)(:\d+)?$/;
+
 export function createHttpCors() {
+    const orgOrigins = orgOriginPattern();
     const allowedOrigins = [
         process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
         'http://localhost:5173',
@@ -43,12 +54,11 @@ export function createHttpCors() {
             if (!origin) return callback(null, true);
 
             // Check if origin is in allowed list
-            if (allowedOrigins.includes(origin)) return callback(null, true);
+            if (allowedOrigins.includes(origin) || orgOrigins?.test(origin)) return callback(null, true);
 
             // Allow localhost and 127.0.0.1 with any port in development
             if (process.env.NODE_ENV !== 'production') {
-                const localhostPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-                if (localhostPattern.test(origin)) {
+                if (LOCAL_ORIGIN.test(origin)) {
                     return callback(null, true);
                 }
             }
@@ -64,6 +74,7 @@ export function createHttpCors() {
 }
 
 export function socketOptions(): Partial<ServerOptions> {
+    const orgOrigins = orgOriginPattern();
     return {
         cors: {
             origin: [
@@ -97,7 +108,9 @@ export function socketOptions(): Partial<ServerOptions> {
                 'http://127.0.0.1:4000',
                 'http://127.0.0.1:4001',
                 'http://127.0.0.1:8000',
-                'http://127.0.0.1:8080'
+                'http://127.0.0.1:8080',
+                ...(orgOrigins ? [orgOrigins] : []),
+                ...(process.env.NODE_ENV !== 'production' ? [LOCAL_ORIGIN] : []),
             ],
             methods: ["GET", "POST"],
             credentials: true,

@@ -9,7 +9,11 @@ const MAX_SEND_ATTEMPTS = 8;
 /** Caps what a bot can store and mail in a day, whatever address it claims to come from. */
 export const MAX_REQUESTS_PER_DAY = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const RESERVED_SLUGS = new Set(['admin', 'api', 'app', 'auth', 'login', 'mail', 'platform', 'share', 'support', 'www']);
+const RESERVED_SLUGS = new Set([
+    // Also subdomains, so names a company or mail server commonly uses on its own domain are kept free.
+    'admin', 'api', 'app', 'auth', 'autodiscover', 'blog', 'cdn', 'dev', 'docs', 'email', 'ftp', 'help', 'imap', 'login', 'mail',
+    'ns1', 'ns2', 'platform', 'pop', 'share', 'smtp', 'staging', 'static', 'status', 'support', 'webmail', 'www',
+]);
 
 function text(value: unknown, label: string, max: number, min = 1): string {
     const clean = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
@@ -159,7 +163,7 @@ export function createDemoRequestService(database: ControlDatabase, transport: M
         if (body.decision !== 'accept') throw new HttpError(400, 'Choose accept or reject.');
         const name = text(body.name, 'organisation name', 120, 2);
         const slug = typeof body.slug === 'string' ? body.slug.trim() : '';
-        if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) throw new HttpError(400, 'The address needs 3 to 40 lowercase letters, numbers or hyphens.');
+        if (!/^(?!xn--)[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) throw new HttpError(400, 'The address needs 3 to 40 lowercase letters, numbers or hyphens.');
         if (RESERVED_SLUGS.has(slug)) throw new HttpError(409, 'That address is reserved. Choose another.');
         try {
             const id = await database.$transaction(async tx => {

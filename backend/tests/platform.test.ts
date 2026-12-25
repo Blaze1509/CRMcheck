@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { orgOriginPattern } from '../src/config/cors.js';
 import { HttpError } from '../src/errors/HttpError.js';
 import { demoRequestMail } from '../src/integrations/email.js';
-import { decryptUrl, encryptUrl, orgJwtSecret, platformConfigFromEnv } from '../src/services/platform/config.js';
+import { decryptUrl, encryptUrl, orgFrontend, orgJwtSecret, platformConfigFromEnv } from '../src/services/platform/config.js';
 import { parseDemoRequest, suggestSlug } from '../src/services/platform/demoRequests.js';
 
 const now = new Date('2026-12-25T10:00:00Z');
@@ -46,4 +47,20 @@ test('connection strings are encrypted, and only the right secret opens them', (
     assert.ok(!Buffer.from(stored, 'base64').toString('latin1').includes('host'));
     assert.equal(decryptUrl('a'.repeat(32), stored), url);
     assert.throws(() => decryptUrl('b'.repeat(32), stored));
+});
+
+test('organisation addresses: own subdomain with a domain, automatic on localhost, /o/<slug> otherwise', () => {
+    const base = { CONTROL_DATABASE_URL: 'postgresql://c', PLATFORM_SECRET: 'x'.repeat(32), FOUNDER_EMAILS: 'a@x.com', NEON_API_KEY: 'k' };
+    const address = (env: object) => orgFrontend(platformConfigFromEnv({ ...base, ...env })!, 'abc');
+    assert.equal(address({ FRONTEND_ORIGIN: 'https://app.shru.com', ORG_DOMAIN: 'shru.com' }), 'https://abc.shru.com');
+    assert.equal(address({ FRONTEND_ORIGIN: 'http://127.0.0.1:5173' }), 'http://abc.localhost:5173');
+    assert.equal(address({ FRONTEND_ORIGIN: 'https://crm.netlify.app/' }), 'https://crm.netlify.app/o/abc');
+    assert.throws(() => address({ ORG_DOMAIN: 'https://shru.com' }));
+});
+
+test('only real organisation subdomains pass the origin check', () => {
+    const pattern = orgOriginPattern({ FRONTEND_ORIGIN: 'https://app.shru.com', ORG_DOMAIN: 'shru.com' })!;
+    assert.ok(pattern.test('https://abc.shru.com'));
+    for (const origin of ['http://abc.shru.com', 'https://abc.shru.com.evil.com', 'https://evilshru.com', 'https://abcxshru.com', 'https://a.b.shru.com', 'https://abc.shruxcom', 'https://abc.shru.com:8443']) assert.equal(pattern.test(origin), false, origin);
+    assert.equal(orgOriginPattern({}), undefined);
 });

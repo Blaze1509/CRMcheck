@@ -6,6 +6,8 @@ export interface NeonConfig { apiKey: string; orgId?: string; region: string; ba
 export interface PlatformConfig {
     founderEmails: string[];
     frontendUrl: string;
+    /** Organisations open at <slug>.<orgDomain>; without it, at <frontendUrl>/o/<slug>. */
+    orgDomain?: string;
     /** PLATFORM_SECRET: every key below is derived from it. */
     secret: string;
     signingKey: string;
@@ -17,6 +19,16 @@ const derive = (secret: string, purpose: string) => createHmac('sha256', secret)
 export function platformConfig(values: Omit<PlatformConfig, 'signingKey'>): PlatformConfig {
     // Review and invitation links use their own key, so they can never act as a CRM login token.
     return { ...values, signingKey: derive(values.secret, 'callflow-links').toString('hex') };
+}
+
+/** ORG_DOMAIN, e.g. "shru.com". On a developer's computer <slug>.localhost needs no setup, so it is the default there. */
+export function orgDomainFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
+    const domain = env.ORG_DOMAIN?.trim().toLowerCase();
+    if (domain) {
+        if (!/^([a-z0-9-]+\.)*[a-z0-9-]+$/.test(domain)) throw new Error('ORG_DOMAIN must be a plain domain such as shru.com, without https:// or a path');
+        return domain;
+    }
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(env.FRONTEND_ORIGIN || 'http://localhost') ? 'localhost' : undefined;
 }
 
 export function neonConfigFromEnv(env: NodeJS.ProcessEnv = process.env): NeonConfig | undefined {
@@ -35,13 +47,18 @@ export function platformConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Pla
     if (!founderEmails.length) console.warn('FOUNDER_EMAILS is not set: demo requests are saved but nobody is notified');
     const neon = neonConfigFromEnv(env);
     if (!neon) console.warn('NEON_API_KEY is not set: accepted organisations cannot be created');
+    const orgDomain = orgDomainFromEnv(env);
     return platformConfig({
-        founderEmails, secret: env.PLATFORM_SECRET, ...(neon ? { neon } : {}),
+        founderEmails, ...(orgDomain ? { orgDomain } : {}), secret: env.PLATFORM_SECRET, ...(neon ? { neon } : {}),
         frontendUrl: (env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/+$/, ''),
     });
 }
 
-export const orgFrontend = (config: PlatformConfig, slug: string) => `${config.frontendUrl}/o/${slug}`;
+export function orgFrontend(config: PlatformConfig, slug: string): string {
+    if (!config.orgDomain) return `${config.frontendUrl}/o/${slug}`;
+    const { protocol, port } = new URL(config.frontendUrl);
+    return `${protocol}//${slug}.${config.orgDomain}${port ? `:${port}` : ''}`;
+}
 /** Each organisation signs its own logins and share links; one organisation's tokens fail in every other. */
 export const orgJwtSecret = (config: PlatformConfig, orgId: number) => derive(config.secret, `callflow-org-jwt:${orgId}`).toString('hex');
 

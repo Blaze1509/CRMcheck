@@ -22,7 +22,7 @@ const useCallStore = create((set, get) => ({
   scopeTotal: 0,
   counters: { total: 0, today: 0, pending: 0, completed: 0 },
   users: [],
-  completedIds: [],
+  completedCount: 0,
   loaded: false,
   loading: false,
   loadingMore: false,
@@ -68,18 +68,27 @@ const useCallStore = create((set, get) => ({
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
       // "Load more" needs only rows + total; counters, users and select-all ids stay from the first page.
       if (append) params.append('rowsOnly', '1');
+      // Only the number of completed calls; "select all" asks for their ids when it is used.
+      else params.append('compact', '1');
       const response = await apiClient.get(`/calls?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, scopeTotal, counters, users, completedIds, rowsOnly } = response.data;
+      const { items, total, scopeTotal, counters, users, completedIds, completedCount = completedIds?.length ?? 0, rowsOnly } = response.data;
       set(state => ({
         calls: append ? [...state.calls, ...items.filter(c => !state.calls.some(existing => existing.id === c.id))] : items,
-        total, ...(rowsOnly ? {} : { scopeTotal, counters, users, completedIds }), loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? {} : { scopeTotal, counters, users, completedCount }), loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;
       toast.error('Failed to fetch calls');
       set({ loading: false, loadingMore: false, failed: true });
     }
+  },
+
+  // Every COMPLETED call in the filtered set, including rows not loaded yet ("select all").
+  fetchCompletedIds: async (query) => {
+    const params = new URLSearchParams({ limit: '1', idsOnly: '1' });
+    for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+    return (await apiClient.get(`/calls?${params}`)).data.completedIds;
   },
 
   // Pages call this on mount (returns the detach function for unmount).
@@ -97,8 +106,12 @@ const useCallStore = create((set, get) => ({
     return Array.isArray(response.data) ? response.data : [];
   },
 
-  // Dashboard overview: every call in the user's scope with only the fields the charts read (see insightRows).
-  fetchCallInsights: async () => insightRows((await apiClient.get('/calls', { params: { view: 'insights' } })).data),
+  // Dashboard overview: the user's calls with only the fields the charts read (see insightRows), and totals for
+  // finished calls that are too old to appear on a day chart.
+  fetchCallInsights: async () => {
+    const { data } = await apiClient.get('/calls', { params: { view: 'insights', compact: '1' } });
+    return { calls: insightRows(data), settled: data.settled ?? [] };
+  },
 
   // Profile counters for the signed-in user (server-computed; no full list needed).
   fetchMyCallCounts: async () => (await apiClient.get('/calls?limit=1')).data.mine,

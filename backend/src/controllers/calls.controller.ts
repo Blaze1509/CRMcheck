@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCallsService } from '../services/calls.service.js';
 import { createCallWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
-import { listCallInsights, listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
+import { callScope, listCallInsights, listCalls, listCompletedCallIds, listDcCalls, parseCallListQuery, parseDcListQuery } from '../services/callList.js';
 import { jsonWithRows } from '../services/jsonRows.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
@@ -20,24 +20,16 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
         getCalls: async (req: Request, res: Response) => {
             try {
                 // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
-                if (req.query.limit !== undefined && req.user) return res.json(await listCalls(prisma, req.user, parseCallListQuery(req.query)));
+                if (req.query.limit !== undefined && req.user) {
+                    const query = parseCallListQuery(req.query);
+                    return res.json(query.idsOnly ? { completedIds: await listCompletedCallIds(prisma, req.user, query) } : await listCalls(prisma, req.user, query));
+                }
                 // Dashboard overview: the legacy scope with only the fields the charts read (see listCallInsights).
                 if (req.query.view === 'insights' && req.user) {
-                    const { fields, rowsJson } = await listCallInsights(prisma, req.user);
-                    return res.type('application/json').send(jsonWithRows(fields, rowsJson));
+                    const { fields, rowsJson, settled } = await listCallInsights(prisma, req.user, req.query.compact === '1');
+                    return res.type('application/json').send(jsonWithRows(fields, rowsJson, settled ? { settled } : {}));
                 }
-                const userRole = req.user?.role;
-                const username = req.user?.username;
-
-                let whereClause = {};
-                if (userRole === 'ENGINEER') {
-                    whereClause = {
-                        OR: [
-                            { createdBy: username },
-                            { assignedTo: username }
-                        ]
-                    };
-                }
+                const whereClause = req.user ? callScope(req.user) : {};
 
                 const findArgs: any = {};
                 if (Object.keys(whereClause).length > 0) findArgs.where = whereClause;

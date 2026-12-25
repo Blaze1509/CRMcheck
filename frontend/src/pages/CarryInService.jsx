@@ -74,7 +74,7 @@ const CarryInService = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loaded, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
+  const { services, total, counts: serverCounts, users: serverUsers, deliveredCount, fetchDeliveredIds, loaded, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
   const { user } = useAuthStore();
 
@@ -354,14 +354,17 @@ const CarryInService = () => {
   const uniqueUsers = serverUsers;
 
   // "Select all" covers every delivered service in the filtered set, including rows not loaded yet (as before).
-  const deliveredServices = deliveredIds.map(id => ({ id }));
-  const isAllSelected = deliveredServices.length > 0 && selectedServices.length === deliveredServices.length;
+  const isAllSelected = deliveredCount > 0 && selectedServices.length === deliveredCount;
 
-  const handleSelectAll = () => {
+  const handleSelectAll = async () => {
     if (isAllSelected) {
       setSelectedServices([]);
     } else {
-      setSelectedServices(deliveredServices.map(s => s.id));
+      try {
+        setSelectedServices(await fetchDeliveredIds(pageQuery));
+      } catch {
+        toast.error('Could not select all tickets. Please try again.');
+      }
     }
   };
 
@@ -660,7 +663,7 @@ const CarryInService = () => {
           <>
             {/* Mobile/Tablet Card View */}
             <ResponsiveView breakpoint={1280}><div className="xl:hidden">
-              {user?.role === 'HOST' && deliveredServices.length > 0 && (
+              {user?.role === 'HOST' && deliveredCount > 0 && (
                 <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -669,7 +672,7 @@ const CarryInService = () => {
                       onChange={handleSelectAll}
                       className="w-5 h-5 text-red-600 rounded focus:ring-red-500"
                     />
-                    <span className="font-medium text-gray-700">Select All Delivered ({deliveredServices.length})</span>
+                    <span className="font-medium text-gray-700">Select All Delivered ({deliveredCount})</span>
                   </label>
                   {selectedServices.length > 0 && (
                     <span className="text-sm text-gray-600">
@@ -786,7 +789,7 @@ const CarryInService = () => {
 
             {/* Desktop Table View */}
             <ResponsiveView desktop breakpoint={1280}><div className="hidden xl:block overflow-x-auto">
-              {user?.role === 'HOST' && deliveredServices.length > 0 && (
+              {user?.role === 'HOST' && deliveredCount > 0 && (
                 <div className="crm-panel mb-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex items-center gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -795,7 +798,7 @@ const CarryInService = () => {
                       onChange={handleSelectAll}
                       className="w-5 h-5 text-red-600 rounded focus:ring-red-500"
                     />
-                    <span className="font-medium text-gray-700">Select All Delivered ({deliveredServices.length})</span>
+                    <span className="font-medium text-gray-700">Select All Delivered ({deliveredCount})</span>
                   </label>
                   {selectedServices.length > 0 && (
                     <span className="text-sm text-gray-600">

@@ -13,12 +13,13 @@ const PREFIX_FIELDS = ['gstNo', 'contactPerson1Number', 'contactPerson2Number', 
 const FIELDS = [...CONTAINS_FIELDS, ...PREFIX_FIELDS, 'anyName', 'anyNumber'] as const;
 const ENTRY_FILTERS = ['ALL', 'CREATED_BY', 'VISITED_BY', 'CALLED_BY'] as const;
 export const MAX_SALES_PAGE = 100;
+export const MAX_SUGGESTIONS = 50;
 const NULLABLE_FIELDS = new Set(['contactPerson2Name', 'contactPerson2Number', 'accountContactName', 'accountContactNumber', 'area', 'whatsappNumber']);
 
 export type SalesListQuery = {
     rowsOnly?: boolean;
     limit: number; offset: number; field: typeof FIELDS[number]; q?: string; city?: string; area?: string;
-    entryFilter: typeof ENTRY_FILTERS[number]; exec?: string; from?: Date; to?: Date; withOptions?: boolean;
+    entryFilter: typeof ENTRY_FILTERS[number]; exec?: string; from?: Date; to?: Date; withOptions?: boolean; suggest?: boolean;
 };
 
 const single = (value: unknown, name: string) => {
@@ -58,6 +59,8 @@ export function parseSalesListQuery(query: Record<string, unknown>): SalesListQu
     const to = instant(query.to, 'to'); if (to) result.to = to;
     // Autocomplete values are only needed when the search field changes; the client keeps them between pages.
     if (single(query.withOptions, 'withOptions') === '1') result.withOptions = true;
+    // suggest: only the first values matching the search text, not every value in the directory.
+    if (single(query.suggest, 'suggest') === '1') result.suggest = true;
     if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
     return result;
 }
@@ -120,7 +123,11 @@ export async function listSalesEntries(prisma: PrismaClient, query: SalesListQue
         rowsOnly ? skip([]) : prisma.salesEntry.groupBy({ by: ['area'], where: { area: { not: null }, ...(query.city ? { city: query.city } : {}) } }),
         rowsOnly ? skip([]) : prisma.salesEntry.groupBy({ by: ['createdBy'] }),
         // Autocomplete: every distinct value of the chosen field (the page filters them as the user types).
-        !rowsOnly && optionField ? prisma.salesEntry.groupBy({ by: [optionField as Prisma.SalesEntryScalarFieldEnum], ...(NULLABLE_FIELDS.has(optionField) ? { where: { [optionField]: { not: null } } } : {}) }) : Promise.resolve([]),
+        !rowsOnly && optionField ? prisma.salesEntry.groupBy({
+            by: [optionField as Prisma.SalesEntryScalarFieldEnum],
+            where: { AND: [NULLABLE_FIELDS.has(optionField) ? { [optionField]: { not: null } } : {}, query.suggest && query.q ? textMatch(optionField, query.q) : {}] },
+            ...(query.suggest ? { orderBy: { [optionField]: 'asc' as const }, take: MAX_SUGGESTIONS } : {}),
+        } as any) : Promise.resolve([]),
         rowsOnly ? skip(0) : prisma.salesEntry.count(),
     ]);
     const ids = page.map(entry => entry.id);
@@ -152,6 +159,8 @@ export async function listSalesEntries(prisma: PrismaClient, query: SalesListQue
         areas: areas.map(a => a.area).filter((a): a is string => !!a).sort(),
         creators: creators.map(c => c.createdBy).filter(Boolean).sort(),
         ...(query.withOptions ? { options: optionField ? (options as Array<Record<string, string | null>>).map(o => o[optionField]).filter((v): v is string => !!v).sort() : [] } : {}),
+        // More values exist than were sent: the page asks again as the search text changes.
+        ...(query.withOptions && query.suggest ? { optionsPartial: Boolean(query.q) || (options as unknown[]).length === MAX_SUGGESTIONS } : {}),
     };
 }
 

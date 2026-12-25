@@ -21,7 +21,7 @@ const NULLABLE_SORT = new Set(['engineerRemark', 'remark']);
 export const MAX_CALL_PAGE = 100;
 
 export type CallListQuery = {
-    rowsOnly?: boolean;
+    rowsOnly?: boolean; compact?: boolean; idsOnly?: boolean;
     limit: number; offset: number; tab: typeof TABS[number]; q?: string; status?: string; category?: string;
     userField?: typeof USER_FIELDS[keyof typeof USER_FIELDS]; user?: string;
     dateField?: typeof DATE_FIELDS[number]; from?: Date; to?: Date;
@@ -76,12 +76,22 @@ export function parseCallListQuery(query: Record<string, unknown>): CallListQuer
     if (sort) result.sort = sort as keyof typeof SORT_FIELDS;
     if (todayFrom && todayTo) { result.todayFrom = todayFrom; result.todayTo = todayTo; }
     if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
+    // compact: the number of completed calls instead of all their ids; idsOnly: just those ids ("select all").
+    if (single(query.compact, 'compact') === '1') result.compact = true;
+    if (single(query.idsOnly, 'idsOnly') === '1') result.idsOnly = true;
     return result;
 }
 
-/** Same scope as the legacy GET /calls handler. */
+/**
+ * HOST and ADMIN work with every call; custom roles are limited by their own permissions. Everyone else gets the calls
+ * they created or were given: engineers for their work, the other roles only for the counters on their profile.
+ */
+const seesAllCalls = (user: SessionUser) => user.role === 'HOST' || user.role === 'ADMIN' || user.role.startsWith('custom:');
+const ownCallsSql = (user: SessionUser) => seesAllCalls(user) ? Prisma.sql`TRUE` : Prisma.sql`("createdBy" = ${user.username} OR "assignedTo" = ${user.username})`;
+
+/** Which calls a user may read. */
 export function callScope(user: SessionUser): Prisma.CallWhereInput {
-    return user.role === 'ENGINEER' ? { OR: [{ createdBy: user.username }, { assignedTo: user.username }] } : {};
+    return !seesAllCalls(user) ? { OR: [{ createdBy: user.username }, { assignedTo: user.username }] } : {};
 }
 
 /**
@@ -92,14 +102,33 @@ export function callScope(user: SessionUser): Prisma.CallWhereInput {
  * to exactly what the full list serializes: timestamp(3) columns hold UTC, formatted like Date#toJSON.
  */
 export const CALL_INSIGHT_FIELDS = ['status', 'assignedTo', 'createdAt', 'completedAt', 'dcRequired', 'dcStatus', 'callCount', 'category', 'completedBy', 'customerName'] as const;
-export async function listCallInsights(prisma: PrismaClient, user: SessionUser) {
-    const scope = user.role === 'ENGINEER' ? Prisma.sql`WHERE "createdBy" = ${user.username} OR "assignedTo" = ${user.username}` : Prisma.empty;
-    const [result] = await boundedDatabaseRead(prisma, () => prisma.$queryRaw<Array<{ rows: string }>>(Prisma.sql`
+/** Calls created and completed longer ago than this no longer appear one by one on any chart (the longest shows 30 days). */
+const SETTLED_AFTER_DAYS = 40;
+export type SettledCalls = { assignedTo: string | null; category: string | null; count: number; resolved: number; resolutionDays: number };
+
+/**
+ * With `compact`, finished calls that are too old for the day charts come as totals per engineer and category
+ * (`settled`), so the answer grows with recent work and not with the whole history.
+ */
+export async function listCallInsights(prisma: PrismaClient, user: SessionUser, compact = false) {
+    const own = ownCallsSql(user);
+    const before = new Date(Date.now() - SETTLED_AFTER_DAYS * 86_400_000);
+    const isSettled = Prisma.sql`(status = 'COMPLETED' AND "createdAt" < (${before}::timestamptz AT TIME ZONE 'UTC')
+        AND ("completedAt" IS NULL OR "completedAt" < (${before}::timestamptz AT TIME ZONE 'UTC'))
+        AND NOT ("dcRequired" AND "dcStatus" IS DISTINCT FROM 'COMPLETED'))`;
+    const scope = compact ? Prisma.sql`WHERE ${own} AND NOT ${isSettled}` : Prisma.sql`WHERE ${own}`;
+    const readSettled = async () => compact ? boundedDatabaseRead(prisma, () => prisma.$queryRaw<SettledCalls[]>(Prisma.sql`
+        SELECT "assignedTo", category, COUNT(*)::int AS count,
+            COUNT(*) FILTER (WHERE "completedAt" >= "createdAt")::int AS resolved,
+            coalesce(SUM(EXTRACT(EPOCH FROM "completedAt" - "createdAt")) FILTER (WHERE "completedAt" >= "createdAt"), 0)::float8 / 86400 AS "resolutionDays"
+        FROM "Call" WHERE ${own} AND ${isSettled} GROUP BY "assignedTo", category
+    `)) : undefined;
+    const [[result], settled] = await Promise.all([boundedDatabaseRead(prisma, () => prisma.$queryRaw<Array<{ rows: string }>>(Prisma.sql`
         SELECT coalesce(json_agg(json_build_array(status, "assignedTo", ${isoTimestamp('createdAt')}, ${isoTimestamp('completedAt')},
             "dcRequired", "dcStatus", "callCount", category, "completedBy", "customerName")), '[]')::text AS rows
         FROM "Call" ${scope}
-    `));
-    return { fields: CALL_INSIGHT_FIELDS, rowsJson: result!.rows };
+    `)), readSettled()]);
+    return { fields: CALL_INSIGHT_FIELDS, rowsJson: result!.rows, settled };
 }
 
 function tabWhere(tab: CallListQuery['tab'], user: SessionUser): Prisma.CallWhereInput {
@@ -138,6 +167,12 @@ function orderBy(sort: CallListQuery['sort'], dir: 'asc' | 'desc'): Prisma.CallO
     return [{ [field]: dir } as Prisma.CallOrderByWithRelationInput, { id: dir }];
 }
 
+/** "Select all": the ids of every COMPLETED call in the filtered set. */
+export async function listCompletedCallIds(prisma: PrismaClient, user: SessionUser, query: CallListQuery): Promise<number[]> {
+    const where = { AND: [callWhere(user, query), { status: 'COMPLETED' }] };
+    return (await boundedDatabaseRead(prisma, () => prisma.call.findMany({ where, select: { id: true }, orderBy: { id: 'asc' } }))).map(row => row.id);
+}
+
 export async function listCalls(prisma: PrismaClient, user: SessionUser, query: CallListQuery) {
     const scope = callScope(user);
     const where = callWhere(user, query);
@@ -145,9 +180,10 @@ export async function listCalls(prisma: PrismaClient, user: SessionUser, query: 
     const distinctUsers = (field: 'createdBy' | 'assignedBy' | 'completedBy') =>
         run(() => prisma.call.groupBy({ where: field === 'createdBy' ? scope : { AND: [scope, { [field]: { not: null } }] }, by: [field] }));
     const engineer = user.role === 'ENGINEER';
-    const sqlScope = engineer ? Prisma.sql`("createdBy" = ${user.username} OR "assignedTo" = ${user.username})` : Prisma.sql`TRUE`;
+    const sqlScope = ownCallsSql(user);
     const cardScope = engineer ? Prisma.sql`"assignedTo" = ${user.username}` : Prisma.sql`TRUE`;
     const today = query.todayFrom && query.todayTo ? Prisma.sql`"createdAt" >= ${query.todayFrom} AND "createdAt" < ${query.todayTo}` : Prisma.sql`FALSE`;
+    const completedWhere = { AND: [where, { status: 'COMPLETED' }] };
     // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
     // do not depend on the offset, and the client keeps those from the first page.
     if (query.rowsOnly) {
@@ -161,7 +197,7 @@ export async function listCalls(prisma: PrismaClient, user: SessionUser, query: 
     const [total, items, completed, aggregate, created, assignedBy, completedBy] = await Promise.all([
         run(() => prisma.call.count({ where })),
         run(() => prisma.call.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit })),
-        run(() => prisma.call.findMany({ where: { AND: [where, { status: 'COMPLETED' }] }, select: { id: true }, orderBy: { id: 'asc' } })),
+        query.compact ? run(() => prisma.call.count({ where: completedWhere })) : listCompletedCallIds(prisma, user, query),
         run(() => prisma.$queryRaw<Counts[]>(Prisma.sql`
             SELECT COUNT(*)::int AS "scopeTotal",
                 COUNT(*) FILTER (WHERE ${cardScope})::int AS total,
@@ -186,7 +222,8 @@ export async function listCalls(prisma: PrismaClient, user: SessionUser, query: 
         // Dashboard cards: engineers count only calls assigned to them; others count every call in scope.
         counters: { total: counters.total, today: counters.today, pending: counters.pending, completed: counters.completed },
         users: [...users].sort(),
-        completedIds: completed.map(row => row.id),
+        completedIds: typeof completed === 'number' ? undefined : completed,
+        completedCount: typeof completed === 'number' ? completed : undefined,
         scopeTotal: counters.scopeTotal,
         // Profile page cards (previously computed from whatever list Dashboard had loaded).
         mine: { created: counters.mineCreated, assigned: counters.mineAssigned, completed: counters.mineCompleted, pending: counters.minePending },

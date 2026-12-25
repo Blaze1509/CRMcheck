@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { isTransientDatabaseConnectionError } from '../config/databaseConnection.js';
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "../services/auth/rateLimit.js";
 import { checkOtpCode, configuredSecret, issueOtp, normalizeEmail, readOtp, safeEqual } from '../services/auth/otp.js';
+import { PUBLIC_DEFAULT_SECRET } from '../middleware/accessPolicy.js';
 import { credentialStamp } from '../services/auth/sessions.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 
@@ -149,8 +150,8 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                     return res.status(404).json({ error: 'User not found' });
                 }
 
-                const isValidSecret = await bcrypt.compare(secretPassword, dbUser.secretPassword);
-                if (!isValidSecret && dbUser.secretPassword !== secretPassword) {
+                const isValidSecret = secretPassword !== PUBLIC_DEFAULT_SECRET && await bcrypt.compare(secretPassword, dbUser.secretPassword);
+                if (!isValidSecret) {
                     const failResult = await recordFailedAttempt(prisma, 'verify-secret', identifier, req);
                     const status = failResult.isLocked ? 429 : 401;
                     return res.status(status).json({
@@ -196,7 +197,7 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 return res.status(503).json({ error: 'Special administrator access is not configured' });
             }
 
-            if (username === adminUsername && password === adminPassword) {
+            if (safeEqual(adminUsername, username) && safeEqual(adminPassword, password)) {
                 await resetRateLimit(prisma, 'special-admin-login', username, req);
 
                 const token = signToken({
@@ -529,8 +530,8 @@ export function createAuthController(dependencies: Pick<ControllerDependencies, 
                 return res.status(400).json({ error: 'All fields are required' });
             }
 
-            if (newPassword.length < 6) {
-                return res.status(400).json({ error: 'Secret password must be at least 6 characters long' });
+            if (typeof newPassword !== 'string' || newPassword.length < 8) {
+                return res.status(400).json({ error: 'Secret password must be at least 8 characters long' });
             }
 
             if (!user) {

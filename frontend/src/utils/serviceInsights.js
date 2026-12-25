@@ -10,7 +10,8 @@ const hasAssignee = call => Boolean(call.assignedTo);
 export const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 export const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 
-export function computeInsights(calls, now = new Date()) {
+// `settled`: totals of old finished calls, { assignedTo, category, count, resolved, resolutionDays } per group.
+export function computeInsights(calls, now = new Date(), settled = []) {
   const today = startOfDay(now);
   const yesterday = new Date(today.getTime() - DAY);
   const agingCutoff = new Date(today.getTime() - (AGING_DAYS - 1) * DAY); // created on or before today-3
@@ -35,14 +36,18 @@ export function computeInsights(calls, now = new Date()) {
   const tally = (list, key) => Object.entries(list.reduce((acc, c) => { const k = c[key]; if (k) acc[k] = (acc[k] || 0) + 1; return acc; }, {})).sort((a, b) => b[1] - a[1]);
   const workload = tally(assignedOpen, 'assignedTo');
   const categoriesWeek = tally(receivedWeek, 'category');
-  const categoriesAll = tally(calls, 'category');
+  const categoryTotals = Object.fromEntries(tally(calls, 'category'));
+  for (const { category, count } of settled) if (category) categoryTotals[category] = (categoryTotals[category] || 0) + count;
+  const categoriesAll = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
   const closers = tally(completedWeek, 'completedBy');
 
   const resolutionDays = completed.filter(c => c.completedAt).map(c => (new Date(c.completedAt) - new Date(c.createdAt)) / DAY).filter(d => d >= 0);
-  const avgResolution = resolutionDays.length ? resolutionDays.reduce((a, b) => a + b, 0) / resolutionDays.length : null;
+  const resolvedCount = settled.reduce((sum, group) => sum + group.resolved, resolutionDays.length);
+  const resolvedDays = settled.reduce((sum, group) => sum + group.resolutionDays, resolutionDays.reduce((a, b) => a + b, 0));
+  const avgResolution = resolvedCount ? resolvedDays / resolvedCount : null;
 
   return {
-    total: calls.length, open, unassigned, assignedOpen, visited, completed, aging, agingAssigned, agingUnassigned,
+    total: settled.reduce((sum, group) => sum + group.count, calls.length), open, unassigned, assignedOpen, visited, completed, aging, agingAssigned, agingUnassigned,
     todayCalls, yesterdayCalls, completedToday, completedWeek, receivedWeek, dcPending, repeat, oldestOpen,
     workload, categoriesWeek, categoriesAll, closers, avgResolution, agingCutoff,
     oldestDays: oldestOpen ? Math.floor((today - startOfDay(oldestOpen.createdAt)) / DAY) : 0,

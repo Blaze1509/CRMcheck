@@ -19,15 +19,15 @@
   },
   {
     "id": "API-065",
-    "fingerprint": "671493fe9b9d2ad2a0069a44457e1e19fe0ac3b11359b6fc05810193c11fd804",
-    "recommendation": "A01",
-    "change": "GET /carry-in-services: with limit returns {items,total,offset,limit,counts,users,deliveredIds} from services/serviceList.ts (page filters, sort, all-service status counters, user dropdown, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/serviceList.database.test.ts. With view=insights&from&to (and no limit) returns {fields,rows} for the workshop charts (status, createdAt, completedAt of tickets received or repaired in the range or waiting for pickup); a missing or invalid range -> 400. Verified by tests/insightViews.database.test.ts."
+    "fingerprint": "e6a6e92f9f70ac07922729b01e5ca7750c7328331197d34dbb81cdc6ce30bc2f",
+    "recommendation": "A01, SECURITY-2026-12-25",
+    "change": "GET /carry-in-services: with limit returns {items,total,offset,limit,counts,users,deliveredIds} from services/serviceList.ts (page filters, sort, all-service status counters, user dropdown, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/serviceList.database.test.ts. With view=insights&from&to (and no limit) returns {fields,rows} for the workshop charts (status, createdAt, completedAt of tickets received or repaired in the range or waiting for pickup); a missing or invalid range -> 400. Verified by tests/insightViews.database.test.ts. compact=1 answers deliveredCount instead of deliveredIds and idsOnly=1 answers only those ids; without them the response is unchanged."
   },
   {
     "id": "API-019",
-    "fingerprint": "3d3f9e263d0051aabc6ebe013e7ce13960c3a67c7f97c6373f1057e681668638",
-    "recommendation": "A01, NOTIFY-01, A03",
-    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts. With view=insights (and no limit) returns {fields,rows} built by one json_agg query in services/callList.ts#listCallInsights: the legacy scope (ENGINEER created/assigned) with only the fields the Dashboard charts read, ISO timestamps as Date#toJSON; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts. POST /calls: a created call with an assignee notifies that assignee (notifyCallAssigned, after call_created), and a retryable transaction conflict answers 503 with Retry-After instead of 500. Other responses are unchanged."
+    "fingerprint": "0be6a9dc76381e5b616d1b1bb210bd1f4e3a6c8941090a2737d3dc5540788f1f",
+    "recommendation": "A01, NOTIFY-01, A03, SECURITY-2026-12-25",
+    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts. With view=insights (and no limit) returns {fields,rows} built by one json_agg query in services/callList.ts#listCallInsights: the legacy scope (ENGINEER created/assigned) with only the fields the Dashboard charts read, ISO timestamps as Date#toJSON; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts. POST /calls: a created call with an assignee notifies that assignee (notifyCallAssigned, after call_created), and a retryable transaction conflict answers 503 with Retry-After instead of 500. Other responses are unchanged. GET /calls returns every call only to HOST, ADMIN and custom roles; other roles get their own calls (was: only ENGINEER was limited). GET /calls?view=insights&compact=1 returns old finished calls as totals (settled); without compact the response is unchanged. With limit, compact=1 answers completedCount instead of completedIds and idsOnly=1 answers only those ids."
   },
   {
     "id": "API-025",
@@ -219,9 +219,9 @@
   },
   {
     "id": "API-014",
-    "fingerprint": "d4a8e21218c377eb79b4162e36f676b09a66e56e4485b669e965d0103cf5c5b2",
-    "recommendation": "EMAIL-SEC",
-    "change": "Email/OTP security: purpose-checked lookup and constant-time comparison; the code is consumed before the password write (single use under concurrency); errors are logged."
+    "fingerprint": "90b2d6f793352490ba48c828f482f657e012889895f879293d76c4a7c8980257",
+    "recommendation": "EMAIL-SEC, SECURITY-2026-12-25",
+    "change": "Email/OTP security: purpose-checked lookup and constant-time comparison; the code is consumed before the password write (single use under concurrency); errors are logged. Secret password resets need 8 characters (was 6)."
   },
   {
     "id": "API-077",
@@ -298,9 +298,9 @@
   },
   {
     "id": "API-016",
-    "fingerprint": "7fd603fb8fbbcc5e3cdf9ba5325b3f2045bed41da343c0697ef1a4d94320e0c7",
-    "recommendation": "WORKSPACE-01",
-    "change": "POST /users: the role may also be a custom role of the actor's workspace (WorkspaceRole lookup, only for roles that are not built in); the user is created in that workspace and user_created carries workspaceId. Response unchanged."
+    "fingerprint": "d063530fbcf1995a4ba26f62718941bc3f649cee97e88f05e9fd5e7eaccb09e8",
+    "recommendation": "WORKSPACE-01, SECURITY-2026-12-25",
+    "change": "POST /users: the role may also be a custom role of the actor's workspace (WorkspaceRole lookup, only for roles that are not built in); the user is created in that workspace and user_created carries workspaceId. Response unchanged. POST /users: passwords need 8 characters, a HOST needs a secret password, and accounts created without one get an unusable random value instead of a shared default."
   },
   {
     "workflow": "deleteUser",
@@ -310,9 +310,9 @@
   },
   {
     "id": "API-017",
-    "fingerprint": "7caf5b8c8c4d6274de541d50b8f521eb798e87f9cd176d3dca93713d3c51ebb1",
-    "recommendation": "WORKSPACE-01",
-    "change": "PUT /users/:id: the user is looked up and updated inside the actor's workspace; the role may also be a custom role of that workspace and an unknown role answers 400 instead of being ignored; user_updated carries workspaceId.",
+    "fingerprint": "478bd77ce9b17dca0a43eda642328396b1085731a13fe07f0baed2aa4bcebbe1",
+    "recommendation": "WORKSPACE-01, SECURITY-2026-12-25",
+    "change": "PUT /users/:id: the user is looked up and updated inside the actor's workspace; the role may also be a custom role of that workspace and an unknown role answers 400 instead of being ignored; user_updated carries workspaceId. PUT /users/:id: new passwords need 8 characters, promotion to HOST needs a secret password, a removed HOST gets an unusable random value, and a HOST may set the secret password of a custom-role account.",
     "changedArguments": [
       [
         "user",
@@ -409,5 +409,17 @@
     "fingerprint": "59aa5ba74ae8bf7e0be9083589095abc8a36eb7b4ccdf997b1e4e9b792532fc5",
     "recommendation": "AUDIT-2026-12-25",
     "change": "PUT /brands/:id: the rename runs in brands.service.ts#renameBrand, which moves catalog products, users and orders stored under the old name in the same transaction; users of that brand are signed out; unknown id -> 404, write conflict -> 409. Verified by tests/auditFixes.database.test.ts."
+  },
+  {
+    "id": "API-006",
+    "fingerprint": "bd70ac7fe283902071072c5f8c90e36ab6656f2467c2719f0c7c4dd7d7d2fd85",
+    "recommendation": "SECURITY-2026-12-25",
+    "change": "POST /auth/verify-secret: the stored value itself is no longer accepted as the secret (a leaked hash opened it), nor is the old shared default."
+  },
+  {
+    "id": "API-007",
+    "fingerprint": "981aaaaf11a5bfea97d1433d691f99aac9e9d85f71a55f0756f215f6b968d55f",
+    "recommendation": "SECURITY-2026-12-25",
+    "change": "POST /auth/special-admin-login: user name and password are compared in constant time; responses unchanged."
   }
 ]

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
 import { createCallsController } from '../src/controllers/calls.controller.js';
-import { listCalls, listDcCalls, parseCallListQuery, parseDcListQuery } from '../src/services/callList.js';
+import { listCalls, listCompletedCallIds, listDcCalls, parseCallListQuery, parseDcListQuery } from '../src/services/callList.js';
 
 // A01 oracle for calls: per role, union of pages = legacy GET /calls filtered by Dashboard.jsx rules; counters,
 // user dropdown, select-all ids and Profile counters equal the page computations. Owned disposable cluster only.
@@ -74,6 +74,10 @@ test('A01 calls: paged API equals the legacy list filtered by the dashboard rule
                 assert.deepEqual(ids, expected.map(c => c.id).sort((a, b) => a - b), 'same rows; default order = id ascending');
                 assert.equal(first.total, expected.length);
                 assert.deepEqual(first.completedIds, expected.filter(c => c.status === 'COMPLETED').map(c => c.id).sort((a, b) => a - b), 'select-all ids');
+                const compact: any = await listCalls(prisma, user, parseCallListQuery({ ...f, ...today, limit: '11', compact: '1' } as any));
+                assert.equal(compact.completedCount, first.completedIds.length);
+                assert.equal(compact.completedIds, undefined);
+                assert.deepEqual(await listCompletedCallIds(prisma, user, parseCallListQuery({ ...f, limit: '1', idsOnly: '1' } as any)), first.completedIds);
                 const todayRows = mineRows.filter(c => new Date(c.createdAt) >= new Date(today.todayFrom) && new Date(c.createdAt) < new Date(today.todayTo));
                 assert.deepEqual(first.counters, { total: mineRows.length, today: todayRows.length, pending: mineRows.filter(c => ['PENDING', 'ASSIGNED', 'VISITED'].includes(c.status)).length, completed: mineRows.filter(c => c.status === 'COMPLETED').length });
                 assert.deepEqual(first.users, [...new Set(all.flatMap(c => [c.createdBy, c.assignedBy, c.completedBy]).filter(u => u && u !== 'Share Link'))].sort());

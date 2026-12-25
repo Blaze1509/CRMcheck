@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { createCallsController } from '../src/controllers/calls.controller.js';
 import { createCarryInController } from '../src/controllers/carryIn.controller.js';
 import { createCustomersController } from '../src/controllers/customers.controller.js';
-import { CALL_INSIGHT_FIELDS } from '../src/services/callList.js';
+import { CALL_INSIGHT_FIELDS, listCallInsights } from '../src/services/callList.js';
 import { CUSTOMER_INSIGHT_FIELDS, TOP_CUSTOMERS } from '../src/services/customerList.js';
 
 // Oracle for the insight views (GET /calls?view=insights, GET /customers/directory?view=insights): the slim rows are
@@ -129,4 +129,40 @@ test('workshop insights view gives the same received, repaired and waiting group
     const missing: any = { ...respond(), status(code: number) { this.code = code; return this; } };
     await controller.getCarryInServices({ query: { view: 'insights' } } as any, missing);
     assert.equal(missing.code, 400);
+});
+
+test('compact call insights: recent rows plus settled totals add up to the full view', { skip: process.env.RUN_MVC_DB_TESTS !== '1' }, async t => {
+    const prisma = new PrismaClient({ datasources: { db: { url: process.env.MVC_TEST_DATABASE_URL! } }, log: [] });
+    t.after(() => prisma.$disconnect());
+    const day = 86_400_000, now = Date.now();
+    for (let i = 0; i < 60; i++) {
+        const createdAt = new Date(now - i * 2 * day);
+        const completed = i % 5 !== 0;
+        await prisma.call.create({ data: {
+            customerName: `settled ${i}`, phone: `6600${i}`, problem: 'x', category: ['laptop', 'printer', 'cctv'][i % 3]!, createdBy: ['st-host', 'st-eng'][i % 2]!,
+            assignedTo: [null, 'st-eng', 'st-other'][i % 3]!, status: completed ? 'COMPLETED' : 'PENDING', createdAt,
+            completedAt: completed && i % 7 ? new Date(createdAt.getTime() + (i % 4 - 1) * day / 2) : null, dcRequired: i % 4 === 0, dcStatus: i % 4 ? null : i % 8 ? 'PENDING' : 'COMPLETED',
+        } });
+    }
+    for (const user of [{ id: 1, username: 'st-host', role: 'HOST' }, { id: 2, username: 'st-eng', role: 'ENGINEER' }]) {
+        const full = JSON.parse((await listCallInsights(prisma, user)).rowsJson) as any[][];
+        const view = await listCallInsights(prisma, user, true);
+        const recent = JSON.parse(view.rowsJson) as any[][];
+        const left = new Map<string, number>();
+        for (const row of full) { const key = JSON.stringify(row); left.set(key, (left.get(key) ?? 0) + 1); }
+        for (const row of recent) { const key = JSON.stringify(row); left.set(key, left.get(key)! - 1); }
+        const old = [...left].flatMap(([key, count]) => Array.from({ length: count }, () => JSON.parse(key) as any[]));
+        assert.ok(old.length > 0, 'the fixture has settled calls');
+        const groups = new Map<string, any>();
+        for (const [status, assignedTo, createdAt, completedAt, dcRequired, dcStatus, , category] of old) {
+            assert.equal(status, 'COMPLETED');
+            assert.ok(Date.parse(createdAt) < now - 39 * day && (!completedAt || Date.parse(completedAt) < now - 39 * day) && !(dcRequired && dcStatus !== 'COMPLETED'));
+            const group = groups.get(`${assignedTo}|${category}`) ?? { assignedTo, category, count: 0, resolved: 0, resolutionDays: 0 };
+            const days = completedAt ? (Date.parse(completedAt) - Date.parse(createdAt)) / day : -1;
+            group.count++; if (days >= 0) { group.resolved++; group.resolutionDays += days; }
+            groups.set(`${assignedTo}|${category}`, group);
+        }
+        const sorted = (rows: any[]) => rows.map(g => ({ ...g, resolutionDays: +g.resolutionDays.toFixed(6) })).sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1);
+        assert.deepEqual(sorted(view.settled!), sorted([...groups.values()]));
+    }
 });

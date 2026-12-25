@@ -1,4 +1,5 @@
 import { getPermissions, guardCustomRole } from '../middleware/customPermissions.js';
+import { accessHandlers } from '../middleware/accessPolicy.js';
 import { randomUUID } from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import type { RouteDependencies } from '../types/dependencies.js';
@@ -119,7 +120,9 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
     for (const route of routes) {
         const handlers = [...route.handlers];
         const authIndex = handlers.indexOf(authMiddleware);
-        if (authIndex >= 0) handlers.splice(authIndex + 1, 0, guardCustomRole(route, dependencies));
+        if (authIndex >= 0) handlers.splice(authIndex + 1, 0, guardCustomRole(route, dependencies), ...accessHandlers(route, prisma));
+        // Nothing calls this any more (share links hand out their own token), and open to all it let anyone fill the table.
+        if (route.id === 'API-076') handlers.unshift(authMiddleware);
         if (whatsapp && observesWhatsAppActivity(route)) handlers.splice(handlers.length - 1, 0, whatsappActivity(dependencies.prisma, whatsapp, route));
         app[route.method](route.path, ...handlers.map(forwardRejection));
     }

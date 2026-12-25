@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
-import { listServices, parseServiceListQuery } from '../src/services/serviceList.js';
+import { listDeliveredServiceIds, listServices, parseServiceListQuery } from '../src/services/serviceList.js';
 
 // A01 oracle for carry-in: union of all pages equals the full list filtered with CarryInService.jsx's own rules,
 // plus counters, user dropdown and "select all" ids. Runs only on the owned disposable cluster.
@@ -63,6 +63,10 @@ test('A01 carry-in: paged API equals the legacy list filtered by the page rules'
             assert.deepEqual(first.counts, { ALL: all.length, PENDING: all.filter(s => s.status === 'PENDING').length, COMPLETED_NOT_COLLECTED: all.filter(s => s.status === 'COMPLETED_NOT_COLLECTED').length, COMPLETED_AND_COLLECTED: all.filter(s => s.status === 'COMPLETED_AND_COLLECTED').length });
             assert.deepEqual(first.users, expectedUsers);
             assert.deepEqual([...first.deliveredIds].sort((a: number, b: number) => a - b), expected.filter(s => s.status === 'COMPLETED_AND_COLLECTED').map(s => s.id).sort((a, b) => a - b), 'select-all ids = delivered rows of the whole filtered set');
+            const compact = await listServices(prisma, parseServiceListQuery({ ...f, limit: '9', compact: '1' } as any)) as any;
+            assert.equal(compact.deliveredCount, first.deliveredIds.length);
+            assert.equal(compact.deliveredIds, undefined);
+            assert.deepEqual(await listDeliveredServiceIds(prisma, parseServiceListQuery({ ...f, limit: '1', idsOnly: '1' } as any)), first.deliveredIds);
         });
     }
     await t.test('default order equals the legacy order (createdAt desc, id tiebreak) and sorts page deterministically', async () => {

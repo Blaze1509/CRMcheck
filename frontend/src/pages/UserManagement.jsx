@@ -681,6 +681,7 @@ const UserManagement = () => {
                 <label htmlFor="field-usermanagement-37353" className="block text-xs font-medium text-charcoal mb-1">Password <span className="text-brand">*</span></label>
                 <input id="field-usermanagement-37353"
                   type="password"
+                  minLength={8}
                   value={formData.password}
                   onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
                   className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
@@ -724,15 +725,16 @@ const UserManagement = () => {
                 </div>
               )}
 
-              {formData.role === 'HOST' && (
+              {(formData.role === 'HOST' || formData.role.startsWith('custom:')) && (
                 <div>
-                  <label htmlFor="field-usermanagement-40385" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>
+                  <label htmlFor="field-usermanagement-40385" className="block text-xs font-medium text-charcoal mb-1">Secret Password {formData.role === 'HOST' && <span className="text-brand">*</span>}</label>
                   <input  id="field-usermanagement-40385"
                     type="password"
+                    minLength={8}
                     value={formData.secretPassword}
                     onChange={(e) => setFormData(prev => ({ ...prev, secretPassword: e.target.value }))}
                     className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
-                    placeholder="Enter secret password for HOST"
+                    placeholder={formData.role === 'HOST' ? 'Enter secret password for HOST' : 'Only needed if this role may delete'}
                     required={formData.role === 'HOST'}
                   />
                 </div>
@@ -824,6 +826,7 @@ const UserManagement = () => {
                 <label htmlFor="field-usermanagement-45231" className="block text-xs font-medium text-charcoal mb-1">New Password (leave blank to keep current)</label>
                 <input  id="field-usermanagement-45231"
                   type="password"
+                  minLength={8}
                   value={editFormData.password}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, password: e.target.value }))}
                   className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
@@ -867,16 +870,17 @@ const UserManagement = () => {
                 </div>
               )}
 
-              {editFormData.role === 'HOST' && editingUser.role !== 'HOST' && (
+              {((editFormData.role === 'HOST' && editingUser.role !== 'HOST') || editFormData.role.startsWith('custom:')) && (
                 <div>
-                  <label htmlFor="field-usermanagement-48318" className="block text-xs font-medium text-charcoal mb-1">Secret Password <span className="text-brand">*</span></label>
+                  <label htmlFor="field-usermanagement-48318" className="block text-xs font-medium text-charcoal mb-1">Secret Password {editFormData.role === 'HOST' && <span className="text-brand">*</span>}</label>
                   <input  id="field-usermanagement-48318"
                     type="password"
+                    minLength={8}
                     value={editFormData.secretPassword}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, secretPassword: e.target.value }))}
                     className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all"
-                    placeholder="Enter secret password for HOST"
-                    required
+                    placeholder={editFormData.role === 'HOST' ? 'Enter secret password for HOST' : 'Leave empty to keep the current one'}
+                    required={editFormData.role === 'HOST'}
                   />
                 </div>
               )}

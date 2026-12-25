@@ -1,7 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import crypto from "crypto";
 import type { Request } from "express";
 import { serializable } from "../../repositories/transaction.js";
+import { clientAddress } from "./clientAddress.js";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const MAX_ATTEMPTS_BEFORE_LOCKOUT = 5;
@@ -45,6 +46,8 @@ export function getLockoutDurationSeconds(failedAttempts: number): number {
     return 7200 + extraHours * 3600;
 }
 
+const shortHash = (value: string) => crypto.createHash("sha256").update(value).digest("hex").substring(0, 32);
+
 /**
  * Extracts a device hash from the incoming request.
  * Uses x-device-id header if available, otherwise hashes user-agent + IP.
@@ -52,14 +55,15 @@ export function getLockoutDurationSeconds(failedAttempts: number): number {
 export function getDeviceFingerprint(req: Request): string {
     const customDeviceId = req.headers["x-device-id"] as string | undefined;
     if (customDeviceId && customDeviceId.trim().length > 0) {
-        return customDeviceId.trim();
+        const id = customDeviceId.trim();
+        // The value is stored as a database key: anything unusual or very long is shortened to a hash.
+        return /^[\w.-]{1,64}$/.test(id) ? id : shortHash(id);
     }
 
-    const forwardedFor = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim();
-    const ip = forwardedFor || req.ip || req.socket.remoteAddress || "unknown-ip";
+    const ip = clientAddress(req);
     const userAgent = (req.headers["user-agent"] as string) || "unknown-ua";
 
-    return crypto.createHash("sha256").update(`${ip}:${userAgent}`).digest("hex").substring(0, 32);
+    return shortHash(`${ip}:${userAgent}`);
 }
 
 /**
@@ -69,6 +73,22 @@ export function getDeviceFingerprint(req: Request): string {
 export function buildRateLimitKey(action: string, _identifier: string, req: Request): string {
     const device = getDeviceFingerprint(req);
     return `${action}:${device}`;
+}
+
+/** An account lock never lasts longer, so guessing at someone's account cannot keep its owner out for hours. */
+const MAX_ACCOUNT_LOCK_SECONDS = 15 * 60;
+
+/**
+ * The counters one attempt belongs to. The device counter (5 tries) is what people see, but the browser chooses its
+ * device id, so a script can change it on every request. The account and network counters cannot be dodged that way;
+ * they allow more tries because several people may share an account or an office connection.
+ */
+function limitCounters(action: string, identifier: string, req: Request) {
+    return [
+        { key: buildRateLimitKey(action, identifier, req), extraAttempts: 0, maxLockSeconds: Infinity },
+        { key: `${action}:account:${shortHash(String(identifier).trim().toLowerCase())}`, extraAttempts: 15, maxLockSeconds: MAX_ACCOUNT_LOCK_SECONDS },
+        { key: `${action}:network:${shortHash(clientAddress(req))}`, extraAttempts: 45, maxLockSeconds: Infinity },
+    ];
 }
 
 /**
@@ -106,12 +126,22 @@ export async function checkRateLimit(
     identifier: string,
     req: Request
 ): Promise<RateLimitCheckResult> {
-    const key = buildRateLimitKey(action, identifier, req);
+    const counters = limitCounters(action, identifier, req);
 
     try {
-        const record = await prisma.authAttempt.findUnique({
-            where: { key }
-        });
+        const [record, ...shared] = await Promise.all(counters.map(({ key }) => prisma.authAttempt.findUnique({ where: { key } })));
+        const sharedLock = shared.reduce<Date | null>((latest, row) =>
+            row?.lockedUntil && row.lockedUntil.getTime() > Date.now() && (!latest || row.lockedUntil > latest) ? row.lockedUntil : latest, null);
+        if (sharedLock) {
+            const retryAfterSeconds = Math.ceil((sharedLock.getTime() - Date.now()) / 1000);
+            return {
+                isLocked: true,
+                remainingAttempts: 0,
+                retryAfterSeconds,
+                lockedUntil: sharedLock,
+                message: `Too many failed attempts. Access is temporarily locked. Please try again in ${formatTimeRemaining(retryAfterSeconds)}.`
+            };
+        }
 
         if (!record) {
             return {
@@ -158,6 +188,10 @@ export async function checkRateLimit(
         };
     } catch (error) {
         console.error("[RateLimiter] Rate limit check error:", error);
+        // The special administrator is checked without the database, so an outage must not switch its limit off.
+        if (action.startsWith("special-admin")) {
+            return { isLocked: true, remainingAttempts: 0, retryAfterSeconds: 5, message: "Sign-in is temporarily unavailable. Please try again in a few seconds." };
+        }
         return {
             isLocked: false,
             remainingAttempts: MAX_ATTEMPTS_BEFORE_LOCKOUT
@@ -174,9 +208,17 @@ export async function recordFailedAttempt(
     identifier: string,
     req: Request
 ): Promise<RateLimitCheckResult> {
-    const key = buildRateLimitKey(action, identifier, req);
     try {
-        const { newFailedAttempts, lockoutSeconds, lockedUntil } = await serializable(prisma, async tx => {
+        const results = await serializable(prisma, async tx => {
+            const recorded: Array<{ newFailedAttempts: number; lockoutSeconds: number; lockedUntil: Date | null }> = [];
+            for (const counter of limitCounters(action, identifier, req)) recorded.push(await countFailure(tx, counter));
+            return recorded;
+        });
+        // Attempts left come from the device counter; the longest active lock wins.
+        const { newFailedAttempts } = results[0]!;
+        const { lockoutSeconds, lockedUntil } = results.reduce((longest, row) => row.lockoutSeconds > longest.lockoutSeconds ? row : longest);
+
+        async function countFailure(tx: Prisma.TransactionClient, { key, extraAttempts, maxLockSeconds }: ReturnType<typeof limitCounters>[number]) {
             const now = new Date();
             const existing = await tx.authAttempt.findUnique({
                 where: { key }
@@ -207,7 +249,7 @@ export async function recordFailedAttempt(
                 }
             }
 
-            const lockoutSeconds = getLockoutDurationSeconds(newFailedAttempts);
+            const lockoutSeconds = Math.min(maxLockSeconds, getLockoutDurationSeconds(newFailedAttempts - extraAttempts));
             const lockedUntil = lockoutSeconds > 0 ? new Date(now.getTime() + lockoutSeconds * 1000) : null;
 
             await tx.authAttempt.upsert({
@@ -228,7 +270,7 @@ export async function recordFailedAttempt(
             });
 
             return { newFailedAttempts, lockoutSeconds, lockedUntil };
-        });
+        }
 
         if (lockoutSeconds > 0) {
             const timeStr = formatTimeRemaining(lockoutSeconds);
@@ -268,10 +310,11 @@ export async function resetRateLimit(
     identifier: string,
     req: Request
 ): Promise<void> {
-    const key = buildRateLimitKey(action, identifier, req);
+    // The network counter stays: signing in to one account must not buy more guesses at the others.
+    const [device, account] = limitCounters(action, identifier, req);
     try {
         await prisma.authAttempt.deleteMany({
-            where: { key }
+            where: { key: { in: [device!.key, account!.key] } }
         });
     } catch (error) {
         console.error("Reset rate limit error:", error);

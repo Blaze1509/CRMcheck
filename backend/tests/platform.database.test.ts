@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { createApplication } from '../src/app.js';
 import { createControlDatabaseClient, createDatabaseClient } from '../src/config/database.js';
 import { decryptUrl, platformConfig } from '../src/services/platform/config.js';
+import { MAX_REQUESTS_PER_DAY } from '../src/services/platform/demoRequests.js';
 import { startFakeNeon } from './support/fakeNeon.js';
 
 const secret = 'p'.repeat(32);
@@ -14,6 +15,10 @@ const until = async (condition: () => boolean | Promise<boolean>, seconds = 5) =
 test('demo form to accepted organisation, over HTTP', { skip: !url }, async t => {
     assert.ok(['127.0.0.1', 'localhost'].includes(new URL(url!).hostname), 'local databases only');
     t.mock.method(console, 'error', () => {});
+    // As on Render, where Cloudflare sets the visitor's address.
+    const render = process.env.RENDER;
+    process.env.RENDER = 'true';
+    t.after(() => { if (render === undefined) delete process.env.RENDER; else process.env.RENDER = render; });
     const database = createControlDatabaseClient(url!);
     const mails: any[] = [];
     let failures = 1;
@@ -27,7 +32,7 @@ test('demo form to accepted organisation, over HTTP', { skip: !url }, async t =>
     await new Promise<void>(resolve => runtime.httpServer.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(runtime.httpServer.address() as AddressInfo).port}/platform`;
     const call = async (path: string, body?: object, token = '', visitor = '1.1.1.1') => {
-        const response = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Forwarded-For': visitor }, ...(body ? { body: JSON.stringify(body) } : {}) });
+        const response = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'CF-Connecting-IP': visitor }, ...(body ? { body: JSON.stringify(body) } : {}) });
         return { status: response.status, body: await response.json() as any };
     };
     const form = (business: string) => ({ name: 'Asha', business, phone: '9876543210', email: 'asha@example.com', team: '1–5 people', plan: 'Not sure yet', date: new Date().toISOString().slice(0, 10), slot: 'Morning, 10–12' });
@@ -38,8 +43,10 @@ test('demo form to accepted organisation, over HTTP', { skip: !url }, async t =>
         assert.equal(await database.demoRequest.count(), 0);
         assert.equal((await call('/demo-requests', { ...form('Acme'), phone: '1' })).status, 400);
         assert.equal((await call('/demo-requests', form('Acme'))).status, 201);
-        assert.equal((await call('/demo-requests', form('Acme'))).status, 201);
-        assert.equal(await database.demoRequest.count(), 1);
+        // Someone else who knows the email and business name gets the normal answer but changes nothing.
+        const original = await database.demoRequest.findFirstOrThrow();
+        assert.equal((await call('/demo-requests', { ...form('Acme'), name: 'Mallory', phone: '9000000000', note: 'Call me' }, '', '6.6.6.6')).status, 201);
+        assert.deepEqual(await database.demoRequest.findMany(), [original]);
 
         // The first email failed and stays queued; once due it is sent, so both founders hear about it.
         await until(async () => mails.length === 1 && await database.founderNotification.count({ where: { attempts: 1, lastError: 'smtp down' } }) === 1);
@@ -87,6 +94,18 @@ test('demo form to accepted organisation, over HTTP', { skip: !url }, async t =>
         const statuses = [];
         for (let i = 0; i < 6; i++) statuses.push((await call('/demo-requests', form(`Bulk ${i}`), '', '9.9.9.9')).status);
         assert.deepEqual(statuses, [201, 201, 201, 201, 201, 429]);
+
+        // A double click sent at the same moment is still one request.
+        await Promise.all([1, 2, 3].map(i => call('/demo-requests', form('Twice'), '', `7.7.7.${i}`)));
+        assert.equal(await database.demoRequest.count({ where: { businessName: 'Twice' } }), 1);
+
+        // One place left today: of many simultaneous requests exactly one gets it.
+        const { id: _id, ...row } = original;
+        const free = MAX_REQUESTS_PER_DAY - 1 - await database.demoRequest.count();
+        await database.demoRequest.createMany({ data: Array.from({ length: free }, (_, i) => ({ ...row, businessName: `Filler ${i}` })) });
+        const rush = await Promise.all(Array.from({ length: 20 }, (_, i) => call('/demo-requests', form(`Rush ${i}`), '', `8.8.8.${i}`)));
+        assert.deepEqual(rush.map(result => result.status).sort(), [201, ...Array(19).fill(429)]);
+        assert.equal(await database.demoRequest.count(), MAX_REQUESTS_PER_DAY);
     } finally {
         await runtime.platform!.provisioner.settled();
         await runtime.platform!.stop();

@@ -5,6 +5,7 @@ import { HttpError } from '../src/errors/HttpError.js';
 import { demoRequestMail } from '../src/integrations/email.js';
 import { decryptUrl, encryptUrl, orgFrontend, orgJwtSecret, platformConfigFromEnv } from '../src/services/platform/config.js';
 import { parseDemoRequest, suggestSlug } from '../src/services/platform/demoRequests.js';
+import { visitorLimit } from '../src/routes/platform.routes.js';
 
 const now = new Date('2026-12-25T10:00:00Z');
 const form = { name: 'Asha Shah', business: 'Asha <b>Traders</b>', phone: '+91 98765 43210', email: 'ASHA@example.com', city: '', team: '1–5 people', plan: 'Not sure yet', date: '2026-12-28', slot: 'Morning, 10–12', note: ' ' };
@@ -18,6 +19,26 @@ test('demo form values are normalised and bad ones rejected', () => {
     for (const bad of [{ phone: '123' }, { email: 'a@b' }, { email: 'a@b.com,c@d.com' }, { date: '2020-01-01' }, { date: 'tomorrow' }, { name: { $ne: 1 } }, { business: 'x'.repeat(121) }]) {
         assert.throws(() => parseDemoRequest({ ...form, ...bad }, now), (error: unknown) => error instanceof HttpError && error.status === 400, JSON.stringify(bad));
     }
+});
+
+test('the hourly limit ignores addresses the visitor claims, and a full list forgets only the oldest', () => {
+    const visit = (check: ReturnType<typeof visitorLimit>, address: string, claimed = '') =>
+        check({ headers: { 'x-forwarded-for': claimed, 'cf-connecting-ip': claimed }, ip: claimed, socket: { remoteAddress: address } } as any);
+    const limited = (error: unknown) => error instanceof HttpError && error.status === 429;
+    const render = process.env.RENDER;
+    delete process.env.RENDER;
+    try {
+        const faked = visitorLimit();
+        for (let i = 0; i < 5; i++) visit(faked, '1.1.1.1', `9.9.9.${i}`);
+        assert.throws(() => visit(faked, '1.1.1.1', '9.9.9.9'), limited);
+        visit(faked, '2.2.2.2');
+
+        const full = visitorLimit();
+        for (let i = 0; i < 4990; i++) visit(full, `other-${i}`);
+        for (let i = 0; i < 5; i++) visit(full, '1.1.1.1');
+        for (let i = 0; i < 100; i++) visit(full, `later-${i}`);
+        assert.throws(() => visit(full, '1.1.1.1'), limited);
+    } finally { if (render !== undefined) process.env.RENDER = render; }
 });
 
 test('the feature is off without a control database and refuses unsafe settings', () => {

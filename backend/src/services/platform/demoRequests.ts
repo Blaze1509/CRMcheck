@@ -9,6 +9,8 @@ const MAX_SEND_ATTEMPTS = 8;
 /** Caps what a bot can store and mail in a day, whatever address it claims to come from. */
 export const MAX_REQUESTS_PER_DAY = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Any fixed number; it names the database lock that lets one demo request in at a time. */
+const SUBMIT_LOCK = 7_301_001;
 const RESERVED_SLUGS = new Set([
     // Also subdomains, so names a company or mail server commonly uses on its own domain are kept free.
     'admin', 'api', 'app', 'auth', 'autodiscover', 'blog', 'cdn', 'dev', 'docs', 'email', 'ftp', 'help', 'imap', 'login', 'mail',
@@ -106,19 +108,22 @@ export function createDemoRequestService(database: ControlDatabase, transport: M
     async function submit(body: Record<string, unknown>): Promise<void> {
         const data = parseDemoRequest(body);
         const dayAgo = new Date(Date.now() - DAY_MS);
-        // A repeated click or resubmission within a day is one request, not a second email.
-        const duplicate = await database.demoRequest.findFirst({
-            where: { email: data.email, businessName: data.businessName, status: 'PENDING', createdAt: { gte: dayAgo } }, select: { id: true },
-        });
-        if (duplicate) {
-            await database.demoRequest.update({ where: { id: duplicate.id }, data });
-            return;
-        }
-        if (await database.demoRequest.count({ where: { createdAt: { gte: dayAgo } } }) >= MAX_REQUESTS_PER_DAY) {
-            throw new HttpError(429, 'We are receiving too many requests right now. Please try again tomorrow.');
-        }
-        await database.demoRequest.create({ data: { ...data, notifications: { create: config.founderEmails.map(email => ({ email })) } } });
-        void sendDue();
+        const created = await database.$transaction(async tx => {
+            // Held until the transaction ends, so simultaneous requests cannot all pass the checks below.
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SUBMIT_LOCK}::bigint)`;
+            // A repeated click or resubmission within a day is one request, not a second email. The first one is left
+            // as it was: nothing proves that the sender is the same person.
+            const duplicate = await tx.demoRequest.findFirst({
+                where: { email: data.email, businessName: data.businessName, status: 'PENDING', createdAt: { gte: dayAgo } }, select: { id: true },
+            });
+            if (duplicate) return false;
+            if (await tx.demoRequest.count({ where: { createdAt: { gte: dayAgo } } }) >= MAX_REQUESTS_PER_DAY) {
+                throw new HttpError(429, 'We are receiving too many requests right now. Please try again tomorrow.');
+            }
+            await tx.demoRequest.create({ data: { ...data, notifications: { create: config.founderEmails.map(email => ({ email })) } } });
+            return true;
+        }, { maxWait: 10_000, timeout: 15_000 });
+        if (created) void sendDue();
     }
 
     /** The co-founder and request behind a review link. */

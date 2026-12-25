@@ -5,7 +5,10 @@ import { Server } from 'socket.io';
 import { socketOptions } from '../config/cors.js';
 import { authenticateSession } from '../services/auth/sessions.js';
 
-export function createSocketServer(httpServer: HttpServer) { return new Server(httpServer, socketOptions()); }
+/** With organisations, the gateway decides which unknown upgrades to close (an organisation may still be loading). */
+export function createSocketServer(httpServer: HttpServer, keepUnknownUpgrades = false) {
+    return new Server(httpServer, { ...socketOptions(), ...(keepUnknownUpgrades ? { destroyUpgrade: false } : {}) });
+}
 
 export function registerSocketHandlers(io: Server, prisma: PrismaClient, JWT_SECRET: string) {
     io.use(async (socket, next) => {

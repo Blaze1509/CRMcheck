@@ -1,3 +1,4 @@
+import { storageKey } from '../utils/orgScope';
 import { serverReason } from '../utils/serverReason';
 import { shouldClearSession, SESSION_UNAVAILABLE_MESSAGE } from '../utils/authFailure';
 import { createSharedRequest, createReferenceLoader } from '../utils/sharedRequests';
@@ -162,7 +163,7 @@ const useAuthStore = create(
       });
     },
     {
-      name: 'auth-storage',
+      name: storageKey('auth-storage'),
       partialize: (state) => ({ token: state.token, user: state.user })
     }
   )

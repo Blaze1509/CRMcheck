@@ -1,0 +1,45 @@
+/* CallFlow scroll story: icon headline, card fan → scatter → pile → wheel. Driven by story.js. */
+.st { position: relative; height: auto; background: var(--paper); --cw: 200; }
+.st-hero { position: absolute; inset: 0 0 auto; height: 100vh; z-index: 9; pointer-events: none; }
+.st-title { position: absolute; left: 0; right: 0; top: 41%; height: 0; margin: 0; font-family: Manrope, sans-serif; font-size: var(--hfs, 100px); font-weight: 700; letter-spacing: -.05em; line-height: 1; color: var(--ink); }
+.st-title > * { position: absolute; top: 0; left: 0; }
+.st-ch { display: block; white-space: pre; transform: translateY(-50%); clip-path: inset(0 100% 0 0); will-change: transform, clip-path; }
+.st-ic { width: var(--ic, 60px); height: var(--ic, 60px); margin-top: calc(var(--ic, 60px) / -2); opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity, filter; }
+.st-ic svg, .st-plane svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+.st-plane { position: absolute; left: 0; top: 0; width: calc(var(--u, 1px) * 62); height: calc(var(--u, 1px) * 62); margin: calc(var(--u, 1px) * -31) 0 0 calc(var(--u, 1px) * -31); opacity: 0; will-change: transform, opacity; }
+.st-plane svg { shape-rendering: geometricPrecision; filter: drop-shadow(0 6px 8px rgb(16 24 43 / .18)); }
+
+.st-stage { position: relative; height: 100vh; overflow: hidden; background: var(--paper); }
+.st-process { position: absolute; left: 0; right: 0; top: 20%; z-index: 4; padding: 0 16px; text-align: center; opacity: 0; visibility: hidden; }
+.st-ph { margin: 0; font-family: Manrope, sans-serif; font-size: var(--pfs, 48px); font-weight: 650; line-height: 1.12; letter-spacing: -.04em; color: var(--ink); }
+.st-ph .w { display: inline-block; opacity: 0; }
+.st-ph .g { color: var(--muted); }
+.st-chip svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+.st-chip { display: inline-block; width: 1.05em; height: .92em; margin: 0 .14em; vertical-align: -.12em; border-radius: .16em; padding: .12em .16em; background: var(--lime); box-shadow: 0 .06em .18em rgb(16 24 43 / .18), inset 0 0 0 1px rgb(16 24 43 / .08); }
+.st-sub { margin-top: calc(var(--pfs, 48px) * .42); font-size: calc(var(--pfs, 48px) * .3); color: #5b6477; opacity: 0; }
+.st-process .button { margin-top: calc(var(--pfs, 48px) * .38); opacity: 0; pointer-events: auto; }
+
+.st-cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.st-card { position: absolute; left: 0; top: 0; width: calc(var(--cw) * 1px); height: calc(var(--cw) * 1.32px); margin: calc(var(--cw) * -.66px) 0 0 calc(var(--cw) * -.5px);
+  display: flex; flex-direction: column; gap: calc(var(--cw) * .05px); padding: calc(var(--cw) * .07px); border-radius: calc(var(--cw) * .075px); background: var(--bg, #dfe7ff); color: var(--fg, var(--ink));
+  box-shadow: 0 calc(var(--cw) * .03px) calc(var(--cw) * .09px) rgb(16 24 43 / .16), inset 0 0 0 1px rgb(255 255 255 / .35); opacity: 0; will-change: transform, opacity; }
+.st-card b { display: flex; justify-content: space-between; font-family: Manrope, sans-serif; font-size: calc(var(--cw) * .072px); font-weight: 800; letter-spacing: -.02em; }
+.st-card b small { font: 700 calc(var(--cw) * .05px) 'DM Sans', sans-serif; letter-spacing: .1em; opacity: .6; }
+.st-card i { flex: 1; border-radius: calc(var(--cw) * .04px); background: #fff var(--img) center / cover no-repeat; box-shadow: inset 0 0 0 1px rgb(16 24 43 / .1); }
+
+.st.is-live { height: var(--st-len, 460vh); }
+/* without the script: the process text as plain content */
+.st:not(.is-live):not(.is-static) .st-stage { height: auto; padding: 96px 0; }
+.st:not(.is-live):not(.is-static) .st-process { position: static; opacity: 1; visibility: visible; }
+.st:not(.is-live):not(.is-static) :is(.st-ph .w, .st-sub, .st-process .button) { opacity: 1; }
+.st:not(.is-live):not(.is-static) .st-hero { display: none; }
+
+
+@media (max-width: 819px) {
+  .st-process { top: 17%; }
+}
+
+/* reduced motion: no tall scroll, the finished headline over the fan */
+.st.is-static { height: auto; }
+.st.is-static .st-stage { height: 100vh; min-height: 560px; }
+.st.is-static .st-plane, .st.is-static .st-ic { display: none; }

@@ -29,7 +29,7 @@ function forwardRejection(handler: RequestHandler): RequestHandler {
     };
 }
 
-export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>) {
+export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>, specialAdmin = true) {
     const { prisma, authMiddleware, requireRole } = dependencies;
     // The current installation has one organisation. Publish branding only for sign-in screens.
     app.get('/branding', async (_req, res, next) => {
@@ -117,6 +117,8 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
     });
     const routes = [...healthRoutes(dependencies), ...authRoutes(dependencies), ...usersRoutes(dependencies), ...callsRoutes(dependencies), ...customersRoutes(dependencies), ...analyticsRoutes(dependencies), ...notificationsRoutes(dependencies), ...referenceRoutes(dependencies), ...carryInRoutes(dependencies), ...publicAccessRoutes(dependencies), ...shareRoutes(dependencies), ...salesRoutes(dependencies), ...brandsRoutes(dependencies), ...locationsRoutes(dependencies), ...ordersRoutes(dependencies)].sort((a, b) => a.order - b.order);
     for (const route of routes) {
+        // The env-based special admin belongs to the main installation, never to a customer's organisation.
+        if (!specialAdmin && route.path.startsWith('/auth/special-admin')) continue;
         const handlers = [...route.handlers];
         const authIndex = handlers.indexOf(authMiddleware);
         if (authIndex >= 0) handlers.splice(authIndex + 1, 0, guardCustomRole(route, dependencies));

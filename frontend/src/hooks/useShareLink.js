@@ -1,10 +1,11 @@
+import { apiUrl } from '../utils/orgScope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import { copyText } from '../utils/clipboard';
 
 async function requestLink(path, token) {
-  const response = await fetch(`${import.meta.env.VITE_API_URL}${path}`, {
+  const response = await fetch(`${apiUrl}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
   });

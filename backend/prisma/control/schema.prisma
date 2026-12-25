@@ -1,0 +1,78 @@
+// The CallFlow control database: demo requests and the list of customer organisations.
+// It is separate from every organisation's own CRM database (prisma/schema.prisma).
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/control-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CONTROL_DATABASE_URL")
+}
+
+model DemoRequest {
+  id            Int                   @id @default(autoincrement())
+  contactName   String                @db.VarChar(100)
+  businessName  String                @db.VarChar(120)
+  phone         String                @db.VarChar(15)
+  email         String                @db.VarChar(255)
+  city          String?               @db.VarChar(100)
+  teamSize      String                @db.VarChar(40)
+  plan          String                @db.VarChar(60)
+  preferredDate String                @db.VarChar(10)
+  preferredSlot String                @db.VarChar(40)
+  note          String?               @db.VarChar(1000)
+  /// PENDING, APPROVED or REJECTED
+  status        String                @default("PENDING") @db.VarChar(20)
+  decidedBy     String?               @db.VarChar(255)
+  decidedAt     DateTime?             @db.Timestamptz(6)
+  rejectReason  String?               @db.VarChar(500)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(6)
+  notifications FounderNotification[]
+  organization  Organization?
+
+  @@index([email, status])
+  @@index([createdAt])
+}
+
+/// One review email to one co-founder; retried until sent.
+model FounderNotification {
+  id            Int         @id @default(autoincrement())
+  requestId     Int
+  email         String      @db.VarChar(255)
+  /// PENDING, SENT or FAILED
+  status        String      @default("PENDING") @db.VarChar(20)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now()) @db.Timestamptz(6)
+  lastError     String?     @db.VarChar(500)
+  sentAt        DateTime?   @db.Timestamptz(6)
+  request       DemoRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, email])
+  @@index([status, nextAttemptAt])
+}
+
+model Organization {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(120)
+  slug          String       @unique @db.VarChar(40)
+  /// CREATING, READY or FAILED
+  status        String       @default("CREATING") @db.VarChar(30)
+  requestId     Int?         @unique
+  createdAt     DateTime     @default(now()) @db.Timestamptz(6)
+  /// Chosen before calling Neon, so a retry finds the same project instead of creating a second one
+  projectName   String?      @unique @db.VarChar(64)
+  neonProjectId String?      @unique @db.VarChar(64)
+  /// Connection string encrypted with PLATFORM_SECRET
+  databaseUrl   String?
+  lockedUntil   DateTime?    @db.Timestamptz(6)
+  lastError     String?      @db.VarChar(500)
+  readyAt       DateTime?    @db.Timestamptz(6)
+  invitedAt     DateTime?    @db.Timestamptz(6)
+  inviteError   String?      @db.VarChar(500)
+  /// Set when the customer has chosen their login
+  activatedAt   DateTime?    @db.Timestamptz(6)
+  request       DemoRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}

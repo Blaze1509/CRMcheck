@@ -131,7 +131,7 @@ try {
         const status = prisma(url(name), newLayout, 'migrate', 'status');
         say(`${label} status after (exit ${status.status}): ${status.output.split('\n').filter(l => /migration|up to date|not found|history|applied/i.test(l)).slice(0, 5).join(' | ')}`);
         check(`${label} business data unchanged`, preHash.length === 32 && preHash === await dataHash(name));
-        check(`${label} OtpToken row and the non-Prisma table preserved`, await value(name, 'SELECT count(*) FROM "OtpToken"') === '1' && await value(name, 'SELECT note FROM "OutsidePrismaNote"') === 'kept');
+        check(`${label} unused OtpToken removed; non-Prisma table preserved`, await value(name, `SELECT to_regclass('"OtpToken"')::text`) === '' && await value(name, 'SELECT note FROM "OutsidePrismaNote"') === 'kept');
         const history = await value(name, `SELECT string_agg(migration_name, ',' ORDER BY started_at) FROM _prisma_migrations WHERE rolled_back_at IS NULL`);
         check(`${label} applied history preserved; baseline and post-baseline migrations appended`, history.endsWith(['20261213000000_baseline', ...postBaseline].join(',')) && (!withOldHistory || history.split(',').length === 11 + postBaseline.length), `${history.split(',').length} recorded migrations`);
         check(`${label} schema equals schema.prisma after migrating (only the non-Prisma table differs)`, !/Added|Changed|Altered|Removed the column/i.test(drift(name).output.replace(/Removed tables[\s\S]*OutsidePrismaNote/i, '')));

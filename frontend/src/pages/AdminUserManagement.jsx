@@ -1,3 +1,4 @@
+import { storageKey } from '../utils/orgScope';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
@@ -11,7 +12,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 
 const AdminUserManagement = () => {
   const organisation = useBrandingStore(state => state.name);
-  const customRoles = useCustomRoles(localStorage.getItem('adminToken'));
+  const customRoles = useCustomRoles(localStorage.getItem(storageKey('adminToken')));
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,7 +39,7 @@ const AdminUserManagement = () => {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem('adminToken');
+    const token = localStorage.getItem(storageKey('adminToken'));
     if (!token) {
       navigate('/secreturl');
       return;
@@ -48,7 +49,7 @@ const AdminUserManagement = () => {
 
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem('adminToken');
+      const token = localStorage.getItem(storageKey('adminToken'));
       const response = await apiClient.get('/users', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -64,15 +65,15 @@ const AdminUserManagement = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('adminToken');
-    localStorage.removeItem('adminUser');
+    localStorage.removeItem(storageKey('adminToken'));
+    localStorage.removeItem(storageKey('adminUser'));
     navigate('/secreturl');
   };
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('adminToken');
+      const token = localStorage.getItem(storageKey('adminToken'));
       await apiClient.post('/users', formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -101,7 +102,7 @@ const AdminUserManagement = () => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('adminToken');
+      const token = localStorage.getItem(storageKey('adminToken'));
       const updateData = {
         // Unchanged roles are left out: the server would otherwise ask brand-based users for their brand again.
         ...(editFormData.role !== editingUser.role && { role: editFormData.role }),
@@ -129,7 +130,7 @@ const AdminUserManagement = () => {
       message: `Are you sure you want to delete user "${user.username}"? This action cannot be undone.`,
       onConfirm: async () => {
         try {
-          const token = localStorage.getItem('adminToken');
+          const token = localStorage.getItem(storageKey('adminToken'));
           await apiClient.delete(`/users/${user.id}`, {
             headers: { Authorization: `Bearer ${token}` }
           });

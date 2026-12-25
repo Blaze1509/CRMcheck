@@ -17,6 +17,8 @@ const layouts = {
   '/settings/locations': ['Locations', 'settings'],
   '/login': ['Sign in', 'auth'],
   '/forgot-password': ['Account recovery', 'auth'],
+  '/activate': ['Set up your login', 'public-call'],
+  '/review-demo': ['Demo request', 'public-call'],
   '/secreturl': ['Admin sign in', 'auth'],
   '/secreturl/manage': ['Admin portal', 'team'],
 };

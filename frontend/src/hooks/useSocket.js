@@ -1,3 +1,4 @@
+import { orgPath, serverUrl, socketPath } from '../utils/orgScope';
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { io } from 'socket.io-client';
@@ -22,10 +23,8 @@ const useSocket = () => {
 
   useEffect(() => {
     if (userId == null || !token || !isInitialized) return;
-    // Use environment variable for API URL
-    const API_URL = import.meta.env.VITE_API_URL;
-    
-    const socket = io(API_URL, {
+    const socket = io(serverUrl, {
+      path: socketPath,
       autoConnect: false,
       auth: { token },
       transports: ['websocket', 'polling']
@@ -36,7 +35,7 @@ const useSocket = () => {
       dispose();
       toast.error(message);
       logout();
-      window.location.assign('/login');
+      window.location.assign(orgPath('/login'));
     };
 
     socket.on('workspace_configuration_changed', () => {

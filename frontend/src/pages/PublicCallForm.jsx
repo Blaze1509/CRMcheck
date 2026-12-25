@@ -1,3 +1,4 @@
+import { apiUrl } from '../utils/orgScope';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
@@ -35,7 +36,7 @@ const PublicCallForm = () => {
 
   const validateLink = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share/${linkId}`);
+      const response = await fetch(`${apiUrl}/share/${linkId}`);
       const data = await response.json();
 
       if (response.ok && data.success) {
@@ -55,7 +56,7 @@ const PublicCallForm = () => {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/categories`);
+      const response = await fetch(`${apiUrl}/categories`);
       if (response.ok) {
         const data = await response.json();
         setCategories(data);
@@ -75,7 +76,7 @@ const PublicCallForm = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share/${linkId}/submit`, {
+      const response = await fetch(`${apiUrl}/share/${linkId}/submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -154,10 +155,7 @@ const PublicCallForm = () => {
   return (
     <div className="crm-public-page min-h-screen bg-canvas py-8 sm:py-12 px-4">
       <div className="max-w-2xl mx-auto">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-5 px-1">
-          <p className="text-lg font-bold text-charcoal">Deep <span className="text-brand">Infotech</span></p>
-          <p className="text-xs text-charcoal-muted">Since 2003 • 20+ Years of Trust</p>
-        </div>
+        <p className="mb-5 px-1 text-lg font-bold text-charcoal">{organisation}</p>
 
         <main className="crm-panel bg-white rounded-lg border border-stroke overflow-hidden">
           <header className="bg-charcoal-dark px-6 py-6 sm:px-8">

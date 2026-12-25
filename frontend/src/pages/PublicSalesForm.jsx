@@ -1,3 +1,4 @@
+import { apiUrl } from '../utils/orgScope';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
@@ -117,7 +118,7 @@ const PublicSalesForm = () => {
   const loadCities = async (token) => {
     setLoadingData(true);
     try {
-      const citiesResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/public/cities?token=${token}`, {
+      const citiesResponse = await fetch(`${apiUrl}/api/public/cities?token=${token}`, {
         credentials: 'include'
       });
 
@@ -144,7 +145,7 @@ const PublicSalesForm = () => {
     const request = areasRequest.begin();
     setLoadingData(true);
     try {
-      const areasResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/public/areas?cityId=${city.id}&token=${publicToken}`, {
+      const areasResponse = await fetch(`${apiUrl}/api/public/areas?cityId=${city.id}&token=${publicToken}`, {
         credentials: 'include',
         signal: request.signal
       });
@@ -164,7 +165,7 @@ const PublicSalesForm = () => {
 
   const validateLink = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share/sales/${linkId}`, {
+      const response = await fetch(`${apiUrl}/share/sales/${linkId}`, {
         credentials: 'include'
       });
       const data = await response.json();
@@ -224,7 +225,7 @@ const PublicSalesForm = () => {
         whatsappNumber: formData.whatsappNumber?.trim() || null
       };
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share/sales/${linkId}/submit`, {
+      const response = await fetch(`${apiUrl}/share/sales/${linkId}/submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -289,7 +290,7 @@ const PublicSalesForm = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand block mb-1">DEEP INFOTECH CALLFLOW</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-brand block mb-1">{organisation}</span>
           <h1 className="text-xl font-bold text-charcoal mb-2">Dealer Profile Submitted!</h1>
           <p className="text-sm text-gray-600 mb-4 leading-relaxed">
             Your partner record and billing particulars have been registered successfully. Our team will verify and connect with you shortly.
@@ -304,12 +305,8 @@ const PublicSalesForm = () => {
 
   return (
     <IntakeLayout brand={<div className="text-center mb-6">
-          <div className="crm-panel inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-stroke text-brand text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-brand"></span>
-            Since 2003 • 20+ Years of Trust
-          </div>
           <h2 className="text-2xl font-black text-charcoal tracking-tight">
-            DEEP <span className="text-brand">INFOTECH</span>
+            {organisation}
           </h2>
           <p className="text-xs font-medium text-gray-500 uppercase tracking-widest mt-0.5">Dealer / Partner Onboarding Portal</p>
         </div>} intro={<div className="bg-charcoal p-6 text-white border-b-4 border-brand">

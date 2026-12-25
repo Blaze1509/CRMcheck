@@ -9,10 +9,12 @@ import { serializable } from '../repositories/transaction.js';
 
 
 /** Base URL for share links; a trailing slash in the setting would give "//share/...", which the app cannot open. */
-const frontendOrigin = () => (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+const defaultFrontend = () => (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
 
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
-export function createShareController(dependencies: Pick<ControllerDependencies, 'prisma' | 'JWT_SECRET' | 'emitToAll'>) {
+export function createShareController(dependencies: Pick<ControllerDependencies, 'prisma' | 'JWT_SECRET' | 'emitToAll' | 'frontendBase'>) {
+    // A customer organisation's links open under its own address (/o/<slug>).
+    const frontendOrigin = () => dependencies.frontendBase ?? defaultFrontend();
     const { prisma, JWT_SECRET, emitToAll } = dependencies;
     return {
         /** API-077: POST /share/create-link; original index.ts:3071. */

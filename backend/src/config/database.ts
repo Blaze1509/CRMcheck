@@ -1,8 +1,14 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaClient as ControlClient } from '@prisma/control-client';
 import { databaseConnectionUrl, retryDatabaseRead } from './databaseConnection.js';
 
 export function createDatabaseClient(databaseUrl: string) {
     return new PrismaClient({ datasources: { db: { url: databaseConnectionUrl(databaseUrl) } }, log: ['error', 'warn'], errorFormat: 'pretty' });
+}
+
+/** The control database (demo requests, organisations). It connects on first use, so the CRM starts without it. */
+export function createControlDatabaseClient(databaseUrl: string) {
+    return new ControlClient({ datasources: { db: { url: databaseConnectionUrl(databaseUrl) } }, log: ['error', 'warn'] });
 }
 
 /**

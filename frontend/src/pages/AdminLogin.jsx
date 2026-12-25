@@ -1,3 +1,4 @@
+import { storageKey } from '../utils/orgScope';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { AuthLayout } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
@@ -62,8 +63,8 @@ const AdminLogin = () => {
       });
       
       if (response.data.success) {
-        localStorage.setItem('adminToken', response.data.token);
-        localStorage.setItem('adminUser', JSON.stringify(response.data.user));
+        localStorage.setItem(storageKey('adminToken'), response.data.token);
+        localStorage.setItem(storageKey('adminUser'), JSON.stringify(response.data.user));
         toast.success('Login successful!');
         navigate('/secreturl/manage');
       }

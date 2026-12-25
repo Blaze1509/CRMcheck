@@ -35,6 +35,8 @@ export function createHttpCors() {
         'http://127.0.0.1:8000',
         'http://127.0.0.1:8080'
     ];
+    // The marketing site (mainpage/) is deployed separately and posts the demo form here.
+    if (process.env.LANDING_ORIGIN) allowedOrigins.push(...process.env.LANDING_ORIGIN.split(',').map(origin => origin.trim()).filter(Boolean));
     return cors({
         origin: (origin, callback) => {
             // Allow requests with no origin (mobile apps, Postman, etc.)

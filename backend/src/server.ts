@@ -1,6 +1,7 @@
 import { createApplication } from './app.js';
-import { createDatabaseClient, withRetry } from './config/database.js';
+import { createControlDatabaseClient, createDatabaseClient, withRetry } from './config/database.js';
 import { loadEnvironment } from './config/environment.js';
+import { platformConfigFromEnv } from './services/platform/index.js';
 
 /** Post-listen startup work. Never rejects: each step's failure is logged and the next still runs. */
 export async function runStartupMaintenance(
@@ -28,14 +29,21 @@ const POST_START_DELAY_MS = 5_000;
 export async function startServer() {
     const environment = loadEnvironment();
     const prisma = createDatabaseClient(environment.databaseUrl);
-    const runtime = createApplication({ prisma, jwtSecret: environment.jwtSecret });
+    const platformConfig = platformConfigFromEnv();
+    const controlDatabase = platformConfig && createControlDatabaseClient(process.env.CONTROL_DATABASE_URL!);
+    const runtime = createApplication({
+        prisma, jwtSecret: environment.jwtSecret,
+        ...(platformConfig && controlDatabase ? { platform: { database: controlDatabase, config: platformConfig } } : {}),
+    });
     runtime.jobs.start();
 
     const shutdown = async () => {
         try {
             runtime.jobs.stop();
             runtime.whatsapp.stop();
+            await runtime.platform?.stop();
             runtime.email.close();
+            await controlDatabase?.$disconnect();
             await prisma.$disconnect();
             console.log('Database disconnected');
             process.exit(0);
@@ -73,6 +81,7 @@ export async function startServer() {
         setTimeout(() => {
             // Optional diagnostics and retention. Both are awaited and their failures logged here (never an
             // unhandled rejection, which would exit the process).
+            void runtime.platform?.start();
             void runStartupMaintenance(prisma, runtime.jobs.cleanupOldNotifications);
             // Reports a wrong SMTP host/password at deploy time instead of at the first OTP request.
             if (process.env.NODE_ENV !== 'test') void runtime.email.verify();
@@ -81,6 +90,7 @@ export async function startServer() {
     } catch (error) {
         runtime.jobs.stop();
         runtime.whatsapp.stop();
+        void runtime.platform?.stop();
         runtime.email.close();
         process.off('SIGINT', onSigInt);
         process.off('SIGTERM', onSigTerm);

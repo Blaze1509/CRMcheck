@@ -1,3 +1,4 @@
+import { apiUrl } from '../utils/orgScope';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useBrandingStore from '../store/brandingStore';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
@@ -34,7 +35,7 @@ const PublicServiceForm = () => {
 
   const validateLink = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share-service/${linkId}`);
+      const response = await fetch(`${apiUrl}/share-service/${linkId}`);
       const data = await response.json();
 
       if (response.ok && data.success) {
@@ -54,7 +55,7 @@ const PublicServiceForm = () => {
 
   const fetchServiceCategories = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/service-categories`);
+      const response = await fetch(`${apiUrl}/service-categories`);
       if (response.ok) {
         const data = await response.json();
         setServiceCategories(data);
@@ -74,7 +75,7 @@ const PublicServiceForm = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/share-service/${linkId}/submit`, {
+      const response = await fetch(`${apiUrl}/share-service/${linkId}/submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -138,7 +139,7 @@ const PublicServiceForm = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand block mb-1">DEEP INFOTECH CARRY-IN SERVICE</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-brand block mb-1">{organisation}</span>
           <h1 className="text-xl font-bold text-charcoal mb-2">Service Request Registered!</h1>
           <p className="text-sm text-gray-600 mb-4 leading-relaxed">
             Your carry-in service request has been queued in our service center. Bring your device or await technician verification.
@@ -153,12 +154,8 @@ const PublicServiceForm = () => {
 
   return (
     <IntakeLayout brand={<div className="text-center mb-6">
-          <div className="crm-panel inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-stroke text-brand text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-brand"></span>
-            Since 2003 • 20+ Years of Trust
-          </div>
           <h2 className="text-2xl font-black text-charcoal tracking-tight">
-            DEEP <span className="text-brand">INFOTECH</span>
+            {organisation}
           </h2>
           <p className="text-xs font-medium text-gray-500 uppercase tracking-widest mt-0.5">Carry-In Service Registration</p>
         </div>} intro={<div className="bg-charcoal p-6 text-white border-b-4 border-brand">

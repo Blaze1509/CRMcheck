@@ -120,8 +120,6 @@ model City {
   createdAt DateTime @default(now()) @db.Timestamp(6)
   updatedAt DateTime @updatedAt @db.Timestamp(6)
   areas     Area[]
-
-  @@index([name])
 }
 
 model Area {
@@ -135,7 +133,6 @@ model Area {
 
   @@unique([name, cityId])
   @@index([cityId])
-  @@index([name])
 }
 
 model Category {
@@ -187,19 +184,6 @@ model CarryInService {
   @@index([status])
   @@index([createdBy])
   @@index([customerId]) // A18: customer history
-}
-
-model OtpToken {
-  id        Int      @id @default(autoincrement())
-  email     String
-  otp       String
-  token     String   @unique
-  expiresAt DateTime
-  used      Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  @@index([email, token])
-  @@index([expiresAt])
 }
 
 model DeletionHistory {
@@ -257,7 +241,6 @@ model SalesEntry {
 
   @@index([firmName])
   @@index([city])
-  @@index([gstNo])
   @@index([createdBy])
   @@index([createdAt])
   @@index([contactPerson1Number])
@@ -292,7 +275,6 @@ model PublicAccessToken {
   used      Boolean  @default(false)
   createdAt DateTime @default(now()) @db.Timestamp(6)
 
-  @@index([token])
   @@index([expiresAt])
 }
 
@@ -333,8 +315,6 @@ model Brand {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now()) @db.Timestamp(6)
   updatedAt DateTime @updatedAt @db.Timestamp(6)
-
-  @@index([name])
 }
 
 model BrandProduct {
@@ -345,7 +325,6 @@ model BrandProduct {
   createdAt     DateTime @default(now())
 
   @@unique([brandName, code])
-  @@index([brandName])
   @@index([code])
 }
 
@@ -355,8 +334,6 @@ model Location {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now()) @db.Timestamp(6)
   updatedAt DateTime @updatedAt @db.Timestamp(6)
-
-  @@index([name])
 }
 
 model OrderHold {

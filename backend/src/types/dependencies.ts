@@ -21,6 +21,8 @@ export interface ControllerDependencies {
     sendDeletionNotificationEmail: ReturnType<typeof createEmailService>['sendDeletionNotificationEmail'];
     sendServiceDeletionNotificationEmail: ReturnType<typeof createEmailService>['sendServiceDeletionNotificationEmail'];
     capitalize: (value: string) => string;
+    /** Set for a customer organisation: its own frontend address. */
+    frontendBase?: string;
     emitToAll: ReturnType<typeof createEventPublisher>['emitToAll'];
     revokeSockets: ReturnType<typeof createEventPublisher>['revokeSockets'];
 }

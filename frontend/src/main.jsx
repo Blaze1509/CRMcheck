@@ -7,10 +7,11 @@ import './styles/composition.css'
 import './styles/redesign.css'
 import './styles/loading.css'
 import App from './App.jsx'
+import { routerBase } from './utils/orgScope'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={routerBase || undefined}>
       <App />
     </BrowserRouter>
   </StrictMode>,

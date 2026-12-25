@@ -69,6 +69,7 @@ pnpm-debug.log*
 *.dump
 *.backup
 !backend/prisma/migrations/**/migration.sql
+!backend/prisma/control/migrations/**/migration.sql
 !backend/prisma/migrations-archive/**/*.sql
 
 # Editor and OS files

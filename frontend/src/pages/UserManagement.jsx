@@ -1,3 +1,4 @@
+import { orgPath, storageKey } from '../utils/orgScope';
 import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useInitialLoad from '../hooks/useInitialLoad';
@@ -101,7 +102,7 @@ const UserManagement = () => {
       const userExists = users.find(u => u.id === user.id);
       if (!userExists) {
         alert('Your account has been removed. You will be logged out.');
-        window.location.href = '/login';
+        window.location.href = orgPath('/login');
       }
     }
   }, [users, user, hasAccess]);
@@ -312,8 +313,8 @@ const UserManagement = () => {
   // Restore secret lockout state on refresh
   useEffect(() => {
     try {
-      const savedLockedUntil = localStorage.getItem('cf_secret_locked_until');
-      const savedRemaining = localStorage.getItem('cf_secret_remaining');
+      const savedLockedUntil = localStorage.getItem(storageKey('cf_secret_locked_until'));
+      const savedRemaining = localStorage.getItem(storageKey('cf_secret_remaining'));
 
       if (savedLockedUntil) {
         const lockedUntilMs = Number(savedLockedUntil);
@@ -323,7 +324,7 @@ const UserManagement = () => {
           setSecretLockoutSeconds(secs);
           setSecretRemainingAttempts(0);
         } else {
-          localStorage.removeItem('cf_secret_locked_until');
+          localStorage.removeItem(storageKey('cf_secret_locked_until'));
         }
       }
 
@@ -339,11 +340,11 @@ const UserManagement = () => {
               setSecretLockoutSeconds(data.retryAfterSeconds);
               setSecretRemainingAttempts(0);
               if (data.lockedUntil) {
-                localStorage.setItem('cf_secret_locked_until', String(new Date(data.lockedUntil).getTime()));
+                localStorage.setItem(storageKey('cf_secret_locked_until'), String(new Date(data.lockedUntil).getTime()));
               }
             } else if (typeof data.remainingAttempts === 'number') {
               setSecretRemainingAttempts(data.remainingAttempts);
-              localStorage.setItem('cf_secret_remaining', String(data.remainingAttempts));
+              localStorage.setItem(storageKey('cf_secret_remaining'), String(data.remainingAttempts));
             }
           })
           .catch(() => {});
@@ -357,7 +358,7 @@ const UserManagement = () => {
       setSecretLockoutSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          localStorage.removeItem('cf_secret_locked_until');
+          localStorage.removeItem(storageKey('cf_secret_locked_until'));
           return 0;
         }
         return prev - 1;
@@ -397,8 +398,8 @@ const UserManagement = () => {
         setShowSecretModal(false);
         setSecretRemainingAttempts(null);
         setSecretLockoutSeconds(0);
-        localStorage.removeItem('cf_secret_locked_until');
-        localStorage.removeItem('cf_secret_remaining');
+        localStorage.removeItem(storageKey('cf_secret_locked_until'));
+        localStorage.removeItem(storageKey('cf_secret_remaining'));
       } else {
         setShowSecretModal(false);
         setSecretPassword('');
@@ -412,14 +413,14 @@ const UserManagement = () => {
         setSecretLockoutSeconds(data.retryAfterSeconds);
         setSecretRemainingAttempts(0);
         if (data.lockedUntil) {
-          localStorage.setItem('cf_secret_locked_until', String(new Date(data.lockedUntil).getTime()));
+          localStorage.setItem(storageKey('cf_secret_locked_until'), String(new Date(data.lockedUntil).getTime()));
         } else {
-          localStorage.setItem('cf_secret_locked_until', String(Date.now() + data.retryAfterSeconds * 1000));
+          localStorage.setItem(storageKey('cf_secret_locked_until'), String(Date.now() + data.retryAfterSeconds * 1000));
         }
-        localStorage.setItem('cf_secret_remaining', '0');
+        localStorage.setItem(storageKey('cf_secret_remaining'), '0');
       } else if (typeof data.remainingAttempts === 'number') {
         setSecretRemainingAttempts(data.remainingAttempts);
-        localStorage.setItem('cf_secret_remaining', String(data.remainingAttempts));
+        localStorage.setItem(storageKey('cf_secret_remaining'), String(data.remainingAttempts));
       }
       setShowSecretModal(false);
       setSecretPassword('');

@@ -1,3 +1,4 @@
+import { apiUrl } from '../utils/orgScope';
 import { create } from 'zustand';
 import axios from 'axios';
 import { logoShape } from '../utils/organisationImage.js';
@@ -12,7 +13,7 @@ const useBrandingStore = create((set) => ({
   /** Resolves to false when the server gave no answer, so the caller can try again. */
   async loadBranding(token, signal) {
     try {
-      const { data } = await axios.get(`${import.meta.env.VITE_API_URL}/branding${token ? "/me" : ""}`, { timeout: 15000, signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const { data } = await axios.get(`${apiUrl}/branding${token ? "/me" : ""}`, { timeout: 15000, signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
       // The shape is known before the logo is shown, so the header does not change layout after painting.
       const shape = await logoShape(data.logo);
       if (signal?.aborted) return true;

@@ -23,7 +23,7 @@ try {
         entryPoints: [path.join(dist, 'server.js')], outfile: bundle,
         bundle: true, platform: 'node', format: 'esm', target: 'node20', keepNames: true, logLevel: 'warning',
         // Prisma loads its query engine from its own folder; the other two are optional native parts of `ws`.
-        external: ['@prisma/client', 'bufferutil', 'utf-8-validate'],
+        external: ['@prisma/client', '@prisma/control-client', 'bufferutil', 'utf-8-validate'],
         // CommonJS packages inside an ES module bundle still need require().
         banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
     });

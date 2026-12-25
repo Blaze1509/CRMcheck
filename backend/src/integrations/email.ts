@@ -167,6 +167,8 @@ interface Template {
     details?: Array<[string, string | number]>;
     code?: string;
     notes?: string[];
+    /** One button; the text part shows the link. */
+    action?: { label: string; url: string };
 }
 
 const automatedHeaders = { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' };
@@ -185,6 +187,7 @@ function render(template: Template) {
 <tr><td style="padding:8px 28px;font-size:14px;line-height:1.6;"><p style="margin:0 0 12px;">${escapeHtml(template.intro)}</p></td></tr>
 ${template.code ? `<tr><td style="padding:8px 28px;"><div style="background:#f3f4f6;border-radius:8px;padding:20px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#111827;">${escapeHtml(template.code)}</div></td></tr>` : ''}
 ${details.length ? `<tr><td style="padding:8px 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;border-radius:8px;font-size:14px;">${details.map(([label, value]) => `<tr><td style="padding:8px 16px;color:#6b7280;width:45%;">${escapeHtml(label)}</td><td style="padding:8px 16px;font-weight:bold;">${escapeHtml(value)}</td></tr>`).join('')}</table></td></tr>` : ''}
+${template.action ? `<tr><td align="center" style="padding:16px 28px;"><a href="${escapeHtml(template.action.url)}" style="display:inline-block;background:${template.accent};color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 26px;border-radius:8px;">${escapeHtml(template.action.label)}</a></td></tr>` : ''}
 ${notes.length ? `<tr><td style="padding:8px 28px;font-size:13px;line-height:1.6;color:#4b5563;">${notes.map(note => `<p style="margin:0 0 8px;">${escapeHtml(note)}</p>`).join('')}</td></tr>` : ''}
 <tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">${APP_NAME} Call Management System &middot; This is an automated message.</td></tr>
 </table></td></tr></table></body></html>`;
@@ -194,6 +197,7 @@ ${notes.length ? `<tr><td style="padding:8px 28px;font-size:13px;line-height:1.6
         template.intro,
         ...(template.code ? ['', `Code: ${template.code}`] : []),
         ...(details.length ? ['', ...details.map(([label, value]) => `${label}: ${value}`)] : []),
+        ...(template.action ? ['', `${template.action.label}: ${template.action.url}`] : []),
         ...(notes.length ? ['', ...notes] : []),
         '',
         `-- ${APP_NAME} Call Management System (automated message)`,
@@ -221,6 +225,56 @@ export function otpMail(email: string, otp: string, purpose: OtpPurpose = 'host_
                 `Never share this code. ${APP_NAME} staff will never ask for it.`,
                 "If you didn't request this, ignore this email and consider changing your password.",
             ],
+        }),
+    };
+}
+
+export interface DemoRequestDetails {
+    contactName: string; businessName: string; phone: string; email: string; city: string | null;
+    teamSize: string; plan: string; preferredDate: string; preferredSlot: string; note: string | null;
+}
+
+/** Asks one co-founder to accept or reject a demo request. The button opens a page; opening it changes nothing. */
+export function demoRequestMail(to: string, request: DemoRequestDetails, reviewUrl: string, validDays: number): SendMailOptions {
+    return {
+        to,
+        ...render({
+            subject: `New demo request: ${request.businessName}`,
+            heading: 'New demo request',
+            accent: '#2563eb',
+            intro: `${request.contactName} from ${request.businessName} booked a demo on the ${APP_NAME} website.`,
+            details: [
+                ['Business', request.businessName],
+                ['Contact', request.contactName],
+                ['Phone', request.phone],
+                ['Email', request.email],
+                ...(request.city ? [['City', request.city] as [string, string]] : []),
+                ['Team size', request.teamSize],
+                ['Plan', request.plan],
+                ['Preferred time', `${request.preferredDate}, ${request.preferredSlot}`],
+                ...(request.note ? [['Note', request.note] as [string, string]] : []),
+            ],
+            action: { label: 'Accept and create organisation', url: reviewUrl },
+            notes: [
+                'The button opens a page where you confirm the organisation name, or reject the request.',
+                `This link is personal to you and works for ${validDays} days. Do not forward it.`,
+            ],
+        }),
+    };
+}
+
+/** Sent once the organisation's database is ready: the customer chooses their own username and passwords. */
+export function organisationReadyMail(to: string, contactName: string, organisation: string, loginUrl: string, activateUrl: string, validDays: number): SendMailOptions {
+    return {
+        to,
+        ...render({
+            subject: `Your ${APP_NAME} workspace is ready`,
+            heading: `Welcome to ${APP_NAME}`,
+            accent: '#2563eb',
+            intro: `Hello ${contactName}, the ${APP_NAME} workspace for ${organisation} is ready. Choose your username and password to start.`,
+            action: { label: 'Set up my login', url: activateUrl },
+            details: [['Your login address', loginUrl]],
+            notes: [`The button works once, for ${validDays} days. Keep the login address: your whole team signs in there.`],
         }),
     };
 }

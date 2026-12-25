@@ -12,6 +12,7 @@ import useAuthStore from './store/authStore';
 import useSocket from './hooks/useSocket';
 import { installEffects } from './utils/effects';
 import { hasIndependentAuthentication, homePath } from './utils/routeAccess';
+import { currentPath } from './utils/orgScope';
 import { pageLoaders, preloadStartPage } from './utils/pageLoaders';
 
 // The small entry screen stays eager to avoid a suspense delay on first sign-in.
@@ -36,9 +37,11 @@ const AdminUserManagement = lazy(() => import('./pages/AdminUserManagement'));
 const PublicCallForm = lazy(() => import('./pages/PublicCallForm'));
 const PublicServiceForm = lazy(() => import('./pages/PublicServiceForm'));
 const PublicSalesForm = lazy(() => import('./pages/PublicSalesForm'));
+const ReviewDemo = lazy(() => import('./pages/ReviewDemo'));
+const Activate = lazy(() => import('./pages/Activate'));
 
 // A returning user's page downloads while /auth/me is still waiting, which on a cold start is the whole wake-up time.
-preloadStartPage(window.location.pathname, useAuthStore.getState());
+preloadStartPage(currentPath(), useAuthStore.getState());
 
 function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -87,7 +90,7 @@ function App() {
       window.removeEventListener('callflow:reconnected', refresh);
     };
   }, [isInitialized, token, user?.role]);
-  const showNavbar = isInitialized && user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share');
+  const showNavbar = isInitialized && user && pathname !== '/login' && !pathname.startsWith('/secreturl') && !pathname.startsWith('/share') && !['/review-demo', '/activate'].includes(pathname);
   
   // Initialize auth on app startup
   useEffect(() => {
@@ -129,6 +132,8 @@ function App() {
           <Route path="/share/:linkId" element={<PublicCallForm />} />
           <Route path="/share/sales/:linkId" element={<PublicSalesForm />} />
           <Route path="/share-service/:linkId" element={<PublicServiceForm />} />
+          <Route path="/activate" element={<Activate />} />
+          <Route path="/review-demo" element={<ReviewDemo />} />
           <Route path="/secreturl" element={<AdminLogin />} />
           <Route path="/secreturl/manage" element={<AdminUserManagement />} />
           <Route path="/" element={

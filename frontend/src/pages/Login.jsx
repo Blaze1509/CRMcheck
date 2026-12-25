@@ -1,3 +1,4 @@
+import { storageKey } from '../utils/orgScope';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import useBrandingStore from '../store/brandingStore';
 import { AuthLayout, BrandMark } from '../components/WorkspaceUI';
@@ -9,7 +10,7 @@ import apiClient from '../api/apiClient';
 const Login = () => {
   const { name, logo, logoShape } = useBrandingStore();
   const fullLogo = logoShape === 'full';
-  const [username, setUsername] = useState(() => localStorage.getItem('cf_login_username') || '');
+  const [username, setUsername] = useState(() => localStorage.getItem(storageKey('cf_login_username')) || '');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [remainingAttempts, setRemainingAttempts] = useState(null);
@@ -20,8 +21,8 @@ const Login = () => {
   // Restore active lockout or attempt state from localStorage and database on page load / refresh
   useEffect(() => {
     try {
-      const savedLockedUntil = localStorage.getItem('cf_login_locked_until');
-      const savedRemaining = localStorage.getItem('cf_login_remaining');
+      const savedLockedUntil = localStorage.getItem(storageKey('cf_login_locked_until'));
+      const savedRemaining = localStorage.getItem(storageKey('cf_login_remaining'));
 
       if (savedLockedUntil) {
         const lockedUntilMs = Number(savedLockedUntil);
@@ -31,7 +32,7 @@ const Login = () => {
           setLockoutSeconds(secs);
           setRemainingAttempts(0);
         } else {
-          localStorage.removeItem('cf_login_locked_until');
+          localStorage.removeItem(storageKey('cf_login_locked_until'));
         }
       }
 
@@ -52,16 +53,16 @@ const Login = () => {
         setLockoutSeconds(data.retryAfterSeconds);
         setRemainingAttempts(0);
         if (data.lockedUntil) {
-          localStorage.setItem('cf_login_locked_until', String(new Date(data.lockedUntil).getTime()));
+          localStorage.setItem(storageKey('cf_login_locked_until'), String(new Date(data.lockedUntil).getTime()));
         }
       } else {
         if (typeof data.remainingAttempts === 'number') {
           setRemainingAttempts(data.remainingAttempts);
-          localStorage.setItem('cf_login_remaining', String(data.remainingAttempts));
+          localStorage.setItem(storageKey('cf_login_remaining'), String(data.remainingAttempts));
         }
         if (!data.isLocked) {
           setLockoutSeconds(0);
-          localStorage.removeItem('cf_login_locked_until');
+          localStorage.removeItem(storageKey('cf_login_locked_until'));
         }
       }
     } catch { /* storage unavailable */ }
@@ -71,7 +72,7 @@ const Login = () => {
   // lockout ends, not while typing. /auth/login enforces the limit on every attempt regardless.
   const handleUsernameChange = (val) => {
     setUsername(val);
-    localStorage.setItem('cf_login_username', val);
+    localStorage.setItem(storageKey('cf_login_username'), val);
   };
 
   // Live timer countdown ticker
@@ -82,7 +83,7 @@ const Login = () => {
       setLockoutSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          localStorage.removeItem('cf_login_locked_until');
+          localStorage.removeItem(storageKey('cf_login_locked_until'));
           // re-check server status to get fresh 5 chances
           checkServerStatus(username);
           return 0;
@@ -108,7 +109,7 @@ const Login = () => {
     e.preventDefault();
     if (lockoutSeconds > 0) return;
 
-    localStorage.setItem('cf_login_username', username);
+    localStorage.setItem(storageKey('cf_login_username'), username);
     setIsLoading(true);
     const result = await login(username, password);
     setIsLoading(false);
@@ -116,22 +117,22 @@ const Login = () => {
     if (result.success) {
       setRemainingAttempts(null);
       setLockoutSeconds(0);
-      localStorage.removeItem('cf_login_locked_until');
-      localStorage.removeItem('cf_login_remaining');
+      localStorage.removeItem(storageKey('cf_login_locked_until'));
+      localStorage.removeItem(storageKey('cf_login_remaining'));
       navigate('/');
     } else {
       if (result.isLocked && result.retryAfterSeconds) {
         setLockoutSeconds(result.retryAfterSeconds);
         setRemainingAttempts(0);
         if (result.lockedUntil) {
-          localStorage.setItem('cf_login_locked_until', String(new Date(result.lockedUntil).getTime()));
+          localStorage.setItem(storageKey('cf_login_locked_until'), String(new Date(result.lockedUntil).getTime()));
         } else {
-          localStorage.setItem('cf_login_locked_until', String(Date.now() + result.retryAfterSeconds * 1000));
+          localStorage.setItem(storageKey('cf_login_locked_until'), String(Date.now() + result.retryAfterSeconds * 1000));
         }
-        localStorage.setItem('cf_login_remaining', '0');
+        localStorage.setItem(storageKey('cf_login_remaining'), '0');
       } else if (typeof result.remainingAttempts === 'number') {
         setRemainingAttempts(result.remainingAttempts);
-        localStorage.setItem('cf_login_remaining', String(result.remainingAttempts));
+        localStorage.setItem(storageKey('cf_login_remaining'), String(result.remainingAttempts));
       }
     }
   };

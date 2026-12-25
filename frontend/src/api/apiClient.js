@@ -1,9 +1,10 @@
+import { apiUrl, orgPath } from '../utils/orgScope';
 import { getSessionEpoch } from '../utils/sessionScope';
 import axios from 'axios';
 import useAuthStore from '../store/authStore';
 
 // Use environment variable for API URL, fallback based on environment
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = apiUrl;
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -59,7 +60,7 @@ apiClient.interceptors.response.use(
       if (!normalToken || error.config?.headers?.Authorization !== `Bearer ${normalToken}`) return Promise.reject(error);
       const { logout } = useAuthStore.getState();
       logout();
-      window.location.href = '/login';
+      window.location.href = orgPath('/login');
     }
     return Promise.reject(error);
   }

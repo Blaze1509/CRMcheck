@@ -11,8 +11,11 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- media="print" keeps a slow font server from blocking the first paint; onload then applies the fonts. -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <!-- media="print" keeps a slow font server from blocking the first paint; the script below then applies the fonts. -->
+    <link id="app-fonts" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print">
+    <script>
+      (function (fonts) { function apply() { fonts.media = 'all'; } if (fonts.sheet) apply(); else fonts.addEventListener('load', apply); })(document.getElementById('app-fonts'));
+    </script>
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
   </head>
   <body>

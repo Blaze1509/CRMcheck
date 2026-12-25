@@ -52,7 +52,7 @@ const Dashboard = () => {
   const headerRef = useRef(null);
   const pageRef = useRef(null);
 
-  const { calls, total, scopeTotal, counters, users: callUsers, completedIds, loaded, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, fetchCallInsights, bulkDeleteCalls } = useCallStore();
+  const { calls, total, scopeTotal, counters, users: callUsers, completedCount, fetchCompletedIds, loaded, loading: callsLoading, loadingMore, failed: listFailed, fetchCallPage, refreshCalls, fetchAllCalls, fetchCallInsights, bulkDeleteCalls } = useCallStore();
   const { users, fetchUsers } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
   const [queueView, setQueueView] = useState('list');
@@ -60,7 +60,7 @@ const Dashboard = () => {
 
   // Overview charts read the user's whole call scope once, then again whenever the server counters move
   // (counters change on every create/assign/visit/complete/delete event this page receives).
-  const [insightCalls, setInsightCalls] = useState([]);
+  const [{ calls: insightCalls, settled: settledCalls }, setInsightData] = useState({ calls: [], settled: [] });
   const [insightsLoading, setInsightsLoading] = useState(true);
   const [insightsUpdatedAt, setInsightsUpdatedAt] = useState(null);
   const [waitForOverview] = useState(readCurrentInsightsOpen);
@@ -71,17 +71,17 @@ const Dashboard = () => {
     let alive = true;
     const timer = setTimeout(() => {
       fetchCallInsights()
-        .then(rows => { if (alive) { setInsightCalls(rows); setInsightsUpdatedAt(new Date()); } })
+        .then(data => { if (alive) { setInsightData(data); setInsightsUpdatedAt(new Date()); } })
         .catch(() => {})
         .finally(() => { if (alive) setInsightsLoading(false); });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
   }, [loaded, counterKey, fetchCallInsights]);
-  const insights = useMemo(() => computeInsights(insightCalls), [insightCalls]);
+  const insights = useMemo(() => computeInsights(insightCalls, new Date(), settledCalls), [insightCalls, settledCalls]);
   // Tiles that open the queue count what the queue will show: an engineer's tabs list only calls assigned to them.
   const isEngineer = user?.role === 'ENGINEER';
   const canManageQueue = ['HOST', 'ADMIN'].includes(user?.role);
-  const queueInsights = useMemo(() => isEngineer ? computeInsights(insightCalls.filter(call => call.assignedTo === user.username)) : insights, [isEngineer, insightCalls, insights, user?.username]);
+  const queueInsights = useMemo(() => isEngineer ? computeInsights(insightCalls.filter(call => call.assignedTo === user.username), new Date(), settledCalls.filter(group => group.assignedTo === user.username)) : insights, [isEngineer, insightCalls, settledCalls, insights, user?.username]);
 
   // A05: live events refresh this list only while the page is mounted.
   useEffect(() => useCallStore.getState().attachView(), []);
@@ -167,14 +167,17 @@ const Dashboard = () => {
   );
 
   // "Select all" covers every COMPLETED call in the filtered set, including rows not loaded yet (as before).
-  const completedCalls = completedIds.map(id => ({ id }));
-  const isAllSelected = completedCalls.length > 0 && selectedCalls.length === completedCalls.length;
+  const isAllSelected = completedCount > 0 && selectedCalls.length === completedCount;
 
-  const handleSelectAll = () => {
+  const handleSelectAll = async () => {
     if (isAllSelected) {
       setSelectedCalls([]);
     } else {
-      setSelectedCalls(completedCalls.map(c => c.id));
+      try {
+        setSelectedCalls(await fetchCompletedIds(pageQuery));
+      } catch {
+        toast.error('Could not select all calls. Please try again.');
+      }
     }
   };
 
@@ -478,7 +481,7 @@ const Dashboard = () => {
         {loadMoreButton}
       </> : <>
       <ResponsiveView desktop breakpoint={1360}><div className="hidden min-[1360px]:block">
-        {user?.role === 'HOST' && completedCalls.length > 0 && (
+        {user?.role === 'HOST' && completedCount > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -488,7 +491,7 @@ const Dashboard = () => {
                 className="w-4 h-4 text-brand rounded focus:ring-brand accent-brand"
               />
               <span className="font-medium text-xs sm:text-sm text-gray-800">
-                Select All Completed Calls ({completedCalls.length})
+                Select All Completed Calls ({completedCount})
               </span>
             </label>
             {selectedCalls.length > 0 && (
@@ -525,7 +528,7 @@ const Dashboard = () => {
 
       {/* Mobile Card View */}
       <ResponsiveView breakpoint={1360}><div className="min-[1360px]:hidden">
-        {user?.role === 'HOST' && completedCalls.length > 0 && (
+        {user?.role === 'HOST' && completedCount > 0 && (
           <div className="crm-panel mb-4 bg-white p-3.5 rounded-lg shadow-xs border border-gray-200 flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -535,7 +538,7 @@ const Dashboard = () => {
                 className="w-4 h-4 text-brand rounded focus:ring-brand accent-brand"
               />
               <span className="font-medium text-xs sm:text-sm text-gray-800">
-                Select All Completed ({completedCalls.length})
+                Select All Completed ({completedCount})
               </span>
             </label>
             {selectedCalls.length > 0 && (

@@ -15,7 +15,7 @@ const DATE_FIELDS = ['createdAt', 'completedAt', 'deliveredAt'] as const;
 export const MAX_SERVICE_PAGE = 100;
 
 export type ServiceListQuery = {
-    rowsOnly?: boolean;
+    rowsOnly?: boolean; compact?: boolean; idsOnly?: boolean;
     limit: number; offset: number; q?: string; status?: string; category?: string;
     userField?: typeof USER_FIELDS[keyof typeof USER_FIELDS]; user?: string;
     dateField?: typeof DATE_FIELDS[number]; from?: Date; to?: Date;
@@ -67,6 +67,9 @@ export function parseServiceListQuery(query: Record<string, unknown>): ServiceLi
     if (dateField && from && to) { result.dateField = dateField as ServiceListQuery['dateField'] & string; result.from = from; result.to = to; }
     if (sort) result.sort = sort as keyof typeof SORT_FIELDS;
     if (single(query.rowsOnly, 'rowsOnly') === '1') result.rowsOnly = true;
+    // compact: the number of delivered tickets instead of all their ids; idsOnly: just those ids ("select all").
+    if (single(query.compact, 'compact') === '1') result.compact = true;
+    if (single(query.idsOnly, 'idsOnly') === '1') result.idsOnly = true;
     return result;
 }
 
@@ -113,6 +116,12 @@ export async function listServiceInsights(prisma: PrismaClient, query: Record<st
     return { fields: SERVICE_INSIGHT_FIELDS, rowsJson: result!.rows };
 }
 
+/** "Select all": the ids of every delivered ticket in the filtered set. */
+export async function listDeliveredServiceIds(prisma: PrismaClient, query: ServiceListQuery): Promise<number[]> {
+    const where = { AND: [serviceWhere(query), { status: 'COMPLETED_AND_COLLECTED' }] };
+    return (await prisma.carryInService.findMany({ where, select: { id: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] })).map(row => row.id);
+}
+
 export async function listServices(prisma: PrismaClient, query: ServiceListQuery) {
     const where = serviceWhere(query);
     // rowsOnly ("Load more"): only the next rows and the filtered total. Counters, filter lists and select-all ids
@@ -131,7 +140,7 @@ export async function listServices(prisma: PrismaClient, query: ServiceListQuery
         prisma.carryInService.count({ where }),
         prisma.carryInService.findMany({ where, orderBy: orderBy(query.sort, query.dir), skip: query.offset, take: query.limit }),
         prisma.carryInService.groupBy({ by: ['status'], _count: { _all: true } }),
-        prisma.carryInService.findMany({ where: { AND: [where, { status: 'COMPLETED_AND_COLLECTED' }] }, select: { id: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
+        query.compact ? prisma.carryInService.count({ where: { AND: [where, { status: 'COMPLETED_AND_COLLECTED' }] } }) : listDeliveredServiceIds(prisma, query),
         distinctUsers('createdBy'), distinctUsers('completedBy'), distinctUsers('deliveredBy'),
     ]);
     const count = (status: string) => grouped.find(g => g.status === status)?._count._all ?? 0;
@@ -144,6 +153,7 @@ export async function listServices(prisma: PrismaClient, query: ServiceListQuery
         counts: { ALL: grouped.reduce((sum, g) => sum + g._count._all, 0), PENDING: count('PENDING'), COMPLETED_NOT_COLLECTED: count('COMPLETED_NOT_COLLECTED'), COMPLETED_AND_COLLECTED: count('COMPLETED_AND_COLLECTED') },
         users: [...users].sort(),
         // "Select all" ids: delivered services in the whole filtered set (the bulk-delete request is unchanged).
-        deliveredIds: delivered.map(row => row.id),
+        deliveredIds: typeof delivered === 'number' ? undefined : delivered,
+        deliveredCount: typeof delivered === 'number' ? delivered : undefined,
     };
 }

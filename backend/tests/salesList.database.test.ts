@@ -83,6 +83,11 @@ test('A01/A04 sales: paged API equals SalesDashboard computed from all entries a
             const field = f.field || 'firmName';
             assert.equal((await listSalesEntries(prisma, parseSalesListQuery({ ...query, limit: '1' })) as { options?: unknown }).options, undefined, 'options only on request');
             assert.deepEqual(first.options, ['anyName', 'anyNumber'].includes(field) ? [] : [...new Set(legacyEntries.map(e => e[field]).filter(Boolean))].sort());
+            const suggested: any = await listSalesEntries(prisma, parseSalesListQuery({ ...query, limit: '1', withOptions: '1', suggest: '1' }));
+            const contains = ['firmName'].includes(field);
+            const matching = first.options.filter((v: string) => !f.q || (contains ? v.toLowerCase().includes(f.q.toLowerCase()) : v.toLowerCase().startsWith(f.q.toLowerCase())));
+            assert.ok(suggested.options.length === Math.min(50, matching.length) && suggested.options.every((v: string) => matching.includes(v)), 'suggestions');
+            assert.equal(suggested.optionsPartial, Boolean(f.q) || matching.length >= 50);
         });
     }
     await t.test('A09: cursor pages of an entry history equal the legacy full history', async () => {

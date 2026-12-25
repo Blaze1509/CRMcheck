@@ -272,7 +272,7 @@ const AdminUserManagement = () => {
               </div>
               <div>
                 <label htmlFor="field-adminusermanagement-13000" className="block text-xs font-medium text-charcoal mb-1">Password *</label>
-                <input id="field-adminusermanagement-13000" type="password" value={formData.password} onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
+                <input id="field-adminusermanagement-13000" type="password" minLength={8} value={formData.password} onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
               </div>
               <div>
                 <label htmlFor="field-adminusermanagement-13439" className="block text-xs font-medium text-charcoal mb-1">Role *</label>
@@ -286,7 +286,7 @@ const AdminUserManagement = () => {
               {formData.role === 'HOST' && (
                 <div>
                   <label htmlFor="field-adminusermanagement-14106" className="block text-xs font-medium text-charcoal mb-1">Secret Password *</label>
-                  <input id="field-adminusermanagement-14106" type="password" value={formData.secretPassword} onChange={(e) => setFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
+                  <input id="field-adminusermanagement-14106" type="password" minLength={8} value={formData.secretPassword} onChange={(e) => setFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
                 </div>
               )}
               </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">
@@ -320,7 +320,7 @@ const AdminUserManagement = () => {
               </div>
               <div>
                 <label htmlFor="field-adminusermanagement-17215" className="block text-xs font-medium text-charcoal mb-1">New Password (leave blank to keep current)</label>
-                <input  id="field-adminusermanagement-17215" type="password" value={editFormData.password} onChange={(e) => setEditFormData(prev => ({ ...prev, password: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" placeholder="Leave blank to keep current" />
+                <input  id="field-adminusermanagement-17215" type="password" minLength={8} value={editFormData.password} onChange={(e) => setEditFormData(prev => ({ ...prev, password: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" placeholder="Leave blank to keep current" />
               </div>
               <div>
                 <label htmlFor="field-adminusermanagement-17695" className="block text-xs font-medium text-charcoal mb-1">Role *</label>
@@ -336,7 +336,7 @@ const AdminUserManagement = () => {
               {editFormData.role === 'HOST' && editingUser.role !== 'HOST' && (
                 <div>
                   <label htmlFor="field-adminusermanagement-18405" className="block text-xs font-medium text-charcoal mb-1">Secret Password *</label>
-                  <input id="field-adminusermanagement-18405" type="password" value={editFormData.secretPassword} onChange={(e) => setEditFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
+                  <input id="field-adminusermanagement-18405" type="password" minLength={8} value={editFormData.secretPassword} onChange={(e) => setEditFormData(prev => ({ ...prev, secretPassword: e.target.value }))} className="w-full px-3.5 py-2 bg-white border border-stroke rounded-lg text-xs sm:text-sm text-charcoal focus:outline-none focus:border-brand" required />
                 </div>
               )}
               </div><div className="crm-dialog-form-footer"><div className="flex gap-2.5 pt-3 border-t border-stroke">

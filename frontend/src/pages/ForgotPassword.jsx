@@ -84,8 +84,8 @@ const ForgotPassword = () => {
       toast.error('Passwords do not match');
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error('Secret password must be at least 6 characters long');
+    if (newPassword.length < 8) {
+      toast.error('Secret password must be at least 8 characters long');
       return;
     }
 

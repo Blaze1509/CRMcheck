@@ -139,7 +139,7 @@ function App() {
           <Route path="/users" element={<ProtectedRoute allowedRoles={['HOST']}><UserManagement /></ProtectedRoute>} />
           <Route path="/analytics" element={<ProtectedRoute allowedRoles={['HOST']}><EngineerAnalytics /></ProtectedRoute>} />
           <Route path="/customers" element={<ProtectedRoute allowedRoles={['HOST']}><CustomerDirectory /></ProtectedRoute>} />
-          <Route path="/carry-in-service" element={<ProtectedRoute><CarryInService /></ProtectedRoute>} />
+          <Route path="/carry-in-service" element={<ProtectedRoute allowedRoles={['HOST', 'ADMIN', 'ENGINEER']}><CarryInService /></ProtectedRoute>} />
           <Route path="/dc" element={<ProtectedRoute allowedRoles={['HOST', 'ADMIN']}><DCPage /></ProtectedRoute>} />
           <Route path="/settings/categories" element={<ProtectedRoute allowedRoles={['HOST']}><CategorySettings /></ProtectedRoute>} />
           <Route path="/settings/brands" element={<ProtectedRoute allowedRoles={['HOST']}><BrandSettings /></ProtectedRoute>} />

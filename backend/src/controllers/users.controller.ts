@@ -1,8 +1,16 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import type { Request, Response } from "express";
 import { HttpError } from '../errors/HttpError.js';
 import { createUsersService } from '../services/users.service.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
+
+const MIN_PASSWORD_LENGTH = 8;
+const PASSWORD_TOO_SHORT = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+const SECRET_TOO_SHORT = `Secret password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+const isTooShort = (password: unknown) => typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH;
+/** For accounts created without a secret password: a value nobody knows, instead of one shared default. */
+const unusableSecret = () => crypto.randomBytes(32).toString('hex');
 
 
 
@@ -38,6 +46,10 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                 return res.status(400).json({ error: "username, password, email, phone, and role are required" });
             }
 
+            if (isTooShort(password)) return res.status(400).json({ error: PASSWORD_TOO_SHORT });
+            if (secretPassword && isTooShort(secretPassword)) return res.status(400).json({ error: SECRET_TOO_SHORT });
+            if (role === 'HOST' && !secretPassword) return res.status(400).json({ error: 'Secret password is required for HOST role' });
+
             if (!(await isAvailableRole(role, req.user!.workspaceId ?? 1))) {
                 return res.status(400).json({ error: "Invalid role" });
             }
@@ -53,7 +65,7 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
 
             try {
                 const hashed = await bcrypt.hash(password, 10);
-                const hashedSecretPassword = await bcrypt.hash(secretPassword || 'DEFAULTSECRET', 10);
+                const hashedSecretPassword = await bcrypt.hash(secretPassword || unusableSecret(), 10);
 
                 const user = await prisma.user.create({
                     data: { workspaceId: req.user!.workspaceId ?? 1, username, password: hashed, email, phone, role, secretPassword: hashedSecretPassword, brandName: role === 'COMPANY_BASED_ACCESS' ? brandName!.trim() : null }
@@ -114,7 +126,9 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                     updateData.phone = phone;
                 }
 
+                if (secretPassword && isTooShort(secretPassword)) return res.status(400).json({ error: SECRET_TOO_SHORT });
                 if (password) {
+                    if (isTooShort(password)) return res.status(400).json({ error: PASSWORD_TOO_SHORT });
                     updateData.password = await bcrypt.hash(password, 10);
                 }
 
@@ -123,9 +137,10 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                     updateData.role = role;
 
                     if (role === 'HOST' && currentUser.role !== 'HOST') {
-                        updateData.secretPassword = await bcrypt.hash(secretPassword || 'DEFAULTSECRET', 10);
+                        if (!secretPassword) return res.status(400).json({ error: 'Secret password is required when promoting to HOST role' });
+                        updateData.secretPassword = await bcrypt.hash(secretPassword, 10);
                     } else if (role !== 'HOST' && currentUser.role === 'HOST') {
-                        updateData.secretPassword = await bcrypt.hash('DEFAULTSECRET', 10);
+                        updateData.secretPassword = await bcrypt.hash(unusableSecret(), 10);
                     }
 
                     if (role === 'COMPANY_BASED_ACCESS') {
@@ -143,6 +158,12 @@ export function createUsersController(dependencies: Pick<ControllerDependencies,
                     const brand = await prisma.brand.findFirst({ where: { name: bn, isActive: true } });
                     if (!brand) return res.status(400).json({ error: 'Invalid or inactive brand name' });
                     updateData.brandName = bn;
+                }
+
+                // Custom roles may be allowed to delete, which asks for a secret password. Only a HOST can give them one;
+                // a HOST's own is changed by email code instead (POST /auth/reset-password).
+                if (secretPassword && (role || currentUser.role).startsWith('custom:')) {
+                    updateData.secretPassword = await bcrypt.hash(secretPassword, 10);
                 }
 
                 const user = await prisma.user.update({

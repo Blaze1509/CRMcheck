@@ -103,6 +103,8 @@
 
 ## 4. Security and data-integrity findings
 
+> **Update 2026-12-25:** SEC-01 to SEC-08 are fixed (tests: `backend/tests/hardening.test.ts`, `auditFixes.test.ts`). SEC-09 to SEC-12 remain in part.
+
 **Pre-existing (present in 90a0224; not regressions)**
 
 | ID | Sev | Finding | Source | Business impact | Fix | Acceptance |

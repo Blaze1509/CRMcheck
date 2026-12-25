@@ -21,7 +21,7 @@ const useCarryInServiceStore = create((set, get) => ({
   total: 0,
   counts: EMPTY_COUNTS,
   users: [],
-  deliveredIds: [],
+  deliveredCount: 0,
   loaded: false,
   loading: false,
   loadingMore: false,
@@ -46,6 +46,13 @@ const useCarryInServiceStore = create((set, get) => ({
     scheduleRefresh();
   },
 
+  // Every delivered ticket in the filtered set, including rows not loaded yet ("select all").
+  fetchDeliveredIds: async (query) => {
+    const params = new URLSearchParams({ limit: '1', idsOnly: '1' });
+    for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
+    return (await apiClient.get(`/carry-in-services?${params}`)).data.deliveredIds;
+  },
+
   // query: { q, status, category, userType, user, dateField, from, to, sort, dir }; append loads the next page.
   fetchServicePage: async (query, { append = false, limit = SERVICE_PAGE_SIZE } = {}) => {
     const request = servicesRequest.begin();
@@ -57,12 +64,14 @@ const useCarryInServiceStore = create((set, get) => ({
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
       // "Load more" needs only rows + total; counts, users and select-all ids stay from the first page.
       if (append) params.append('rowsOnly', '1');
+      // Only the number of delivered tickets; "select all" asks for their ids when it is used.
+      else params.append('compact', '1');
       const response = await apiClient.get(`/carry-in-services?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, counts, users, deliveredIds, rowsOnly } = response.data;
+      const { items, total, counts, users, deliveredIds, deliveredCount = deliveredIds?.length ?? 0, rowsOnly } = response.data;
       set(state => ({
         services: append ? [...state.services, ...items.filter(s => !state.services.some(existing => existing.id === s.id))] : items,
-        total, ...(rowsOnly ? {} : { counts, users, deliveredIds }), loaded: true, loading: false, loadingMore: false, failed: false,
+        total, ...(rowsOnly ? {} : { counts, users, deliveredCount }), loaded: true, loading: false, loadingMore: false, failed: false,
       }));
     } catch (error) {
       if (!request.isLatest() || isAbortError(error)) return;

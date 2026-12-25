@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { createCarryInService } from '../services/carryIn.service.js';
 import { createServiceWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
 import { jsonWithRows } from '../services/jsonRows.js';
-import { listServiceInsights, listServices, parseServiceListQuery } from '../services/serviceList.js';
+import { listDeliveredServiceIds, listServiceInsights, listServices, parseServiceListQuery } from '../services/serviceList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
 import { actorWorkspace } from '../services/notifications.service.js';
@@ -20,7 +20,10 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
         getCarryInServices: async (req: Request, res: Response) => {
             try {
                 // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
-                if (req.query.limit !== undefined) return res.json(await listServices(prisma, parseServiceListQuery(req.query)));
+                if (req.query.limit !== undefined) {
+                    const query = parseServiceListQuery(req.query);
+                    return res.json(query.idsOnly ? { deliveredIds: await listDeliveredServiceIds(prisma, query) } : await listServices(prisma, query));
+                }
                 // Workshop charts: only the tickets and fields they read (see listServiceInsights).
                 if (req.query.view === 'insights') {
                     const { fields, rowsJson } = await listServiceInsights(prisma, req.query);

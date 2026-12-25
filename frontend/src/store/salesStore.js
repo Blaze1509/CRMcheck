@@ -27,6 +27,7 @@ const useSalesStore = create((set, get) => ({
   creators: [],
   options: [],
   optionsField: null,
+  optionsPartial: false,
 
   // A01/A04: one bounded page with server-side activity summaries (no full entry or log download).
   // query: { field, q, city, area, entryFilter, exec, from, to }.
@@ -38,13 +39,17 @@ const useSalesStore = create((set, get) => ({
     try {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       for (const [key, value] of Object.entries(query)) if (value) params.append(key, value);
-      if (!append && get().optionsField !== query.field) params.append('withOptions', '1');
+      // Suggestions: the first matches for the search text; asked again while the directory holds more of them.
+      if (!append && (get().optionsField !== query.field || get().optionsPartial)) {
+        params.append('withOptions', '1');
+        params.append('suggest', '1');
+      }
       // "Load more" needs only rows + total; stats and filter lists stay from the first page.
       if (append) params.append('rowsOnly', '1');
       const response = await apiClient.get(`/sales-entries?${params}`, { signal: request.signal });
       if (!request.isLatest()) return;
-      const { items, total, scopeTotal, stats, cities, areas, creators, options, rowsOnly } = response.data;
-      const optionsUpdate = options ? { options, optionsField: query.field } : {};
+      const { items, total, scopeTotal, stats, cities, areas, creators, options, optionsPartial = false, rowsOnly } = response.data;
+      const optionsUpdate = options ? { options, optionsField: query.field, optionsPartial } : {};
       set(state => ({
         entries: append ? [...state.entries, ...items.filter(e => !state.entries.some(existing => existing.id === e.id))] : items,
         total, ...(rowsOnly ? { stats: { ...state.stats, totalEntries: total } } : { scopeTotal, stats, cities, areas, creators }), ...optionsUpdate, loaded: true, loading: false, loadingMore: false, failed: false,

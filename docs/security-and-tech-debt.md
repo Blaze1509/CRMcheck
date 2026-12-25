@@ -1,5 +1,7 @@
 # Security concerns and technical debt
 
+> **Update 2026-12-25:** S3, S5 (calls, customers, carry-in), S7, S9 (headers), S10, S12, S13, S14, S15 and S16 are fixed in the code. What remains is in section 10 of the cold start and performance report.
+
 > **Superseded status (2026-12-16):** the current status of every item below is in [contracts/post-mvc-verification.md](contracts/post-mvc-verification.md) §4.
 > - **Fixed in 90a0224:** S1 share JWT as auth, S2 socket auth, S4 partly (credentialStamp), S5 order cancel, the S12 login fallback, D1, D3 (in practice), D4.
 > - **Fixed later:** S6 (A28) and D5 (Phase 1).

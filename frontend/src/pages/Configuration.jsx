@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import api from '../api/apiClient';
 import ConfigurationHistory from '../components/ConfigurationHistory';
 import useBrandingStore from '../store/brandingStore';
-import { prepareOrganisationImage } from '../utils/organisationImage';
+import LogoEditor from '../components/LogoEditor';
+import { BrandMark } from '../components/WorkspaceUI';
+import { loadOrganisationImage } from '../utils/organisationImage';
 
 const pages = ['Dashboard', 'Sales dashboard', 'Orders', 'Profile', 'Team & access', 'Engineer performance', 'Customers', 'Carry-in service', 'Challans', 'Categories', 'Brands', 'Locations'];
 const actions = ['View', 'Create', 'Edit', 'Delete', 'Export'];
@@ -124,6 +126,7 @@ export default function Configuration() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [importingImage, setImportingImage] = useState(false);
+  const [logoImage, setLogoImage] = useState(null);
   const busy = saving || importingImage;
 
   useEffect(() => {
@@ -145,15 +148,18 @@ export default function Configuration() {
     setMessage(null);
   }
 
-  async function importImage(event) {
+  function chooseImage(event) {
     const file = event.currentTarget.files[0];
     event.currentTarget.value = '';
-    if (!file) return;
+    if (file) openLogoEditor(file);
+  }
 
+  /** Opens a new file, or the stored logo, in the editor. */
+  async function openLogoEditor(source) {
     setImportingImage(true);
     setMessage(null);
     try {
-      update({ logo: await prepareOrganisationImage(file) });
+      setLogoImage(await loadOrganisationImage(source));
     } catch (error) {
       setMessage({ text: error.message || 'Could not import the image.', error: true });
     } finally {
@@ -223,6 +229,8 @@ export default function Configuration() {
 
   return (
     <div className="crm-page mx-auto max-w-6xl">
+      {logoImage && <LogoEditor image={logoImage} name={settings.name} onClose={() => setLogoImage(null)}
+        onApply={logo => { update({ logo }); setLogoImage(null); }} />}
       <header className="crm-page-header cf-page-header">
         <div>
           <h1>Workspace configuration</h1>
@@ -257,18 +265,17 @@ export default function Configuration() {
                   Organisation name
                   <input className="brand-input mt-1.5 block" required maxLength={160} value={settings.name} onChange={event => update({ name: event.target.value })} />
                 </label>
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-stroke bg-canvas/70 p-3">
-                  <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-md border border-stroke bg-white text-charcoal-muted">
-                    {settings.logo ? <img className="h-full w-full object-contain p-1" src={settings.logo} alt="Organisation logo preview" /> : <Icon name="building" className="h-6 w-6" />}
-                  </div>
+                <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-stroke bg-canvas/70 p-4">
+                  <BrandMark name={settings.name} logo={settings.logo} className="lg-current" />
                   <div className="min-w-0 flex-1 basis-36">
                     <p className="text-sm font-semibold">Organisation logo</p>
-                    <p className="text-xs text-charcoal-muted" id="configuration-logo-hint">Choose an image under 25 MB.</p>
+                    <p className="text-xs text-charcoal-muted" id="configuration-logo-hint">Full logo with your company name: about 600 × 250 px, PNG with a see-through background. Icon only: 512 × 512 px.</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <label className={`btn-brand-secondary relative !px-3 !py-1.5 ${busy ? 'opacity-50' : 'cursor-pointer focus-within:ring-2 focus-within:ring-brand'}`}>
                         {importingImage ? <><BusyIndicator />Preparing logo…</> : settings.logo ? 'Replace logo' : 'Upload logo'}
-                        <input type="file" className="sr-only" accept="image/*" onChange={importImage} aria-describedby="configuration-logo-hint" />
+                        <input type="file" className="sr-only" accept="image/*" onChange={chooseImage} aria-describedby="configuration-logo-hint" />
                       </label>
+                      {settings.logo && <button type="button" className="btn-brand-secondary !px-3 !py-1.5" onClick={() => openLogoEditor(settings.logo)}>Adjust</button>}
                       {settings.logo && <button type="button" className="rounded-md px-2 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50" onClick={() => update({ logo: '' })}>Remove logo</button>}
                     </div>
                   </div>

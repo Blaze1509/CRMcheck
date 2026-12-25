@@ -1,7 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { withRetry } from '../config/database.js';
 import type { OtpState } from '../types/dependencies.js';
-import { keepAliveInterval as parseKeepAliveInterval } from './keepAliveConfig.js';
 import { outboxEnabled, processOutbox } from '../services/emailOutbox.js';
 import type { MailTransport } from '../integrations/email.js';
 
@@ -13,31 +11,8 @@ export function removablePublicAccessTokens(now: Date) {
 
 /** Explicit per-application lifecycle. No timer is scheduled by importing or constructing this module. */
 export function createBackgroundJobs(prisma: PrismaClient, otpCache: Map<string, OtpState>, usedShareTokens: Set<string>, emailTransporter?: MailTransport) {
-    let keepAliveInterval: NodeJS.Timeout;
     const intervals: NodeJS.Timeout[] = [];
     let started = false;
-    async function startKeepAlive() {
-        const interval = parseKeepAliveInterval(process.env.KEEP_ALIVE_INTERVAL);
-        if (interval === 0) {
-            console.log('Database keep-alive is disabled');
-            return;
-        }
-        let pending = false;
-        keepAliveInterval = setInterval(async () => {
-            if (pending) return;
-            pending = true;
-            try {
-                await withRetry(() => prisma.$queryRaw`SELECT 1`);
-                console.log('Database keep-alive ping successful');
-            } catch (error) {
-                console.error('Keep-alive ping failed:', error);
-            } finally { pending = false; }
-        }, interval);
-        keepAliveInterval.unref();
-
-        console.log(`Database keep-alive started (${interval / 1000}s interval)`);
-    }
-
     function cleanExpiredOTPs() {
         const now = Date.now();
         for (const [key, data] of otpCache.entries()) {
@@ -104,8 +79,7 @@ export function createBackgroundJobs(prisma: PrismaClient, otpCache: Map<string,
     }
     function stop() {
         for (const interval of intervals.splice(0)) clearInterval(interval);
-        if (keepAliveInterval) clearInterval(keepAliveInterval);
         started = false;
     }
-    return { start, stop, startKeepAlive, cleanupOldNotifications, cleanExpiredOTPs, cleanExpiredUsedTokens, processEmailOutbox };
+    return { start, stop, cleanupOldNotifications, cleanExpiredOTPs, cleanExpiredUsedTokens, processEmailOutbox };
 }

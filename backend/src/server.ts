@@ -63,7 +63,6 @@ export async function startServer() {
         // Readiness gate: never listen without a working database connection.
         await withRetry(() => prisma.$connect());
         console.log('Database connected successfully');
-        await runtime.jobs.startKeepAlive();
         runtime.whatsapp.start();
         runtime.httpServer.listen(environment.port, () => {
             console.log(`Server running on port ${environment.port}`);

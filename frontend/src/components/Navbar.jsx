@@ -37,7 +37,8 @@ function Icon({ name, ...props }) {
 }
 
 export default function Navbar({ collapsed, onToggleCollapsed }) {
-  const { name, logo } = useBrandingStore();
+  const { name, logo, logoShape } = useBrandingStore();
+  const fullLogo = logoShape === 'full';
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -135,9 +136,9 @@ export default function Navbar({ collapsed, onToggleCollapsed }) {
     <a className="crm-skip-link" href="#main-content">Skip to content</a>
     {mobileOpen && <button className="crm-nav-backdrop" onClick={closeMobile} aria-label="Close navigation" tabIndex={-1} />}
     <aside id="app-navigation" ref={sidebarRef} className={`crm-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Main navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined}>
-      <Link to="/" onClick={closeMobile} className="crm-brand" aria-label={name + " home"}>
+      <Link to="/" onClick={closeMobile} className={`crm-brand ${fullLogo ? 'has-full-logo' : ''}`} aria-label={name + " home"}>
         <BrandMark name={name} logo={logo} className="crm-brand-logo" />
-        <span className="crm-brand-copy"><strong title={name}>{name}</strong><small>CallFlow</small></span>
+        {!fullLogo && <span className="crm-brand-copy"><strong title={name}>{name}</strong><small>CallFlow</small></span>}
       </Link>
       <button className="crm-mobile-close crm-icon-button" onClick={closeMobile} aria-label="Close navigation"><Icon name="close" /></button>
       <form className="cf-jump" role="search" onSubmit={(event) => { event.preventDefault(); if (jumpMatches[0]) { navigate(jumpMatches[0].to); setJump(''); closeMobile(); } }}>

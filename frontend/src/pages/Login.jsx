@@ -7,7 +7,8 @@ import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
 
 const Login = () => {
-  const { name, logo } = useBrandingStore();
+  const { name, logo, logoShape } = useBrandingStore();
+  const fullLogo = logoShape === 'full';
   const [username, setUsername] = useState(() => localStorage.getItem('cf_login_username') || '');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -139,8 +140,8 @@ const Login = () => {
     <AuthLayout>
       <div className="crm-panel w-full max-w-md bg-white rounded-lg shadow-xs border border-stroke p-8 sm:p-10 relative z-10">
         <div className="text-center mb-6">
-          {/* Shown only on small screens, where the identity panel (with the same mark) is hidden. */}
-          <div className="crm-auth-card-brand"><BrandMark name={name} logo={logo} /><span>{name}</span></div>
+          {/* An icon is shown only on small screens, where the identity panel (with the same mark) is hidden. */}
+          <div className={`crm-auth-card-brand ${fullLogo ? 'has-full-logo' : ''}`}><BrandMark name={name} logo={logo} /><span className={fullLogo ? 'sr-only' : ''}>{name}</span></div>
           <h1 className="text-2xl font-extrabold text-charcoal tracking-tight">Welcome back</h1>
           <p className="mt-1 text-sm text-charcoal-muted">Sign in to your workspace</p>
         </div>

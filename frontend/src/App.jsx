@@ -48,20 +48,25 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     useBrandingStore.getState().applyBranding({});
-    const refresh = () => {
-      if (!document.hidden) useBrandingStore.getState().loadBranding(user ? token : null, controller.signal);
+    let retry = null;
+    // Read once, then again on focus, on a saved change (socket) and on reconnect. The timer only runs while the server
+    // has not answered yet (a cold start can outlast one request), so an open sign-in page does not keep polling.
+    const refresh = async () => {
+      if (document.hidden) return;
+      window.clearTimeout(retry);
+      const answered = await useBrandingStore.getState().loadBranding(user ? token : null, controller.signal);
+      if (answered || controller.signal.aborted) return;
+      window.clearTimeout(retry);
+      retry = window.setTimeout(refresh, 15000);
     };
     refresh();
-    // Signed in, the socket reports every saved change (workspace_configuration_changed) and reconnects refresh, so
-    // only the signed-out screens, which have no socket, keep polling.
-    const interval = user ? null : window.setInterval(refresh, 15000);
     window.addEventListener('focus', refresh);
     window.addEventListener('callflow:workspace-configuration-changed', refresh);
     window.addEventListener('callflow:reconnected', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       controller.abort();
-      window.clearInterval(interval);
+      window.clearTimeout(retry);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('callflow:workspace-configuration-changed', refresh);
       window.removeEventListener('callflow:reconnected', refresh);

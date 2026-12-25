@@ -54,7 +54,7 @@ const CategorySettings = () => {
       }
       setNewCategoryName('');
       setShowAddModal(false);
-    } catch (error) {
+    } catch {
       // Error handled in store
     }
   };
@@ -72,7 +72,7 @@ const CategorySettings = () => {
       setEditingCategory(null);
       setEditCategoryName('');
       setShowEditModal(false);
-    } catch (error) {
+    } catch {
       // Error handled in store
     }
   };
@@ -88,7 +88,7 @@ const CategorySettings = () => {
       } else {
         await deleteServiceCategory(id);
       }
-    } catch (error) {
+    } catch {
       // Error handled in store
     }
   };

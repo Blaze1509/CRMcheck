@@ -1,3 +1,4 @@
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton from '../components/LoadingSkeleton';
 import { ActionButton } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
@@ -147,6 +148,12 @@ const CustomerDirectory = () => {
 
   const handleExport = async (exportType, password, activityDays) => {
     try {
+      const secret = await verifySecret(password);
+      if (!secret.ok) {
+        alert(secret.error);
+        return;
+      }
+
       let dataToExport;
       let filename;
 
@@ -186,7 +193,7 @@ const CustomerDirectory = () => {
       }));
 
       const { exportToExcel } = await import('../utils/excelExport');
-      await exportToExcel(excelData, filename, password);
+      await exportToExcel(excelData, filename);
 
       setIsExportModalOpen(false);
     } catch (error) {

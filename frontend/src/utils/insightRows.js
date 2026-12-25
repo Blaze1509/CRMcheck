@@ -6,3 +6,13 @@ export function insightRows(data) {
   const { fields, rows } = data;
   return rows.map(row => Object.fromEntries(fields.map((field, index) => [field, row[index]])));
 }
+
+// The three groups the workshop charts use. `range` holds ISO instants, which compare in time order as text.
+export function workshopInsights(rows, { from, to }) {
+  const within = value => Boolean(value) && value >= from && value <= to;
+  return {
+    received: rows.filter(row => within(row.createdAt)),
+    completed: rows.filter(row => within(row.completedAt)),
+    waiting: rows.filter(row => row.status === 'COMPLETED_NOT_COLLECTED'),
+  };
+}

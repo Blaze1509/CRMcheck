@@ -320,7 +320,7 @@ export const exportUsersToExcel = async (users, calls) => {
   window.URL.revokeObjectURL(url);
 };
 
-export const exportToExcel = async (data, filename, password = null) => {
+export const exportToExcel = async (data, filename) => {
   const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Data');
@@ -344,10 +344,6 @@ export const exportToExcel = async (data, filename, password = null) => {
   }
 
   const finalFilename = `${filename}.xlsx`;
-  
-  if (password) {
-    console.warn('Password protection not supported in browser environment');
-  }
   
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

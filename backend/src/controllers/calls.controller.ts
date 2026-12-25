@@ -107,6 +107,10 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 if (existingCall.status === 'COMPLETED') {
                     return res.status(400).json({ error: 'Cannot edit completed calls' });
                 }
+                // Completion has its own endpoint (assignee/HOST/ADMIN check, completedBy/At, challan step).
+                if (req.body.status !== undefined && !['PENDING', 'ASSIGNED', 'VISITED'].includes(req.body.status)) {
+                    return res.status(400).json({ error: 'Invalid call status' });
+                }
 
                 const { problem, category, status, assignedTo, customerName, phone, email, address } = req.body as {
                     problem: string;
@@ -126,11 +130,15 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                     address: address || null,
                     problem,
                     category,
-                    status: assignedTo !== undefined && assignedTo ? 'ASSIGNED' : (assignedTo === null || assignedTo === '' ? 'PENDING' : status),
+                    status: assignedTo !== undefined && assignedTo ? (existingCall.status === 'VISITED' ? 'VISITED' : 'ASSIGNED') : (assignedTo === null || assignedTo === '' ? 'PENDING' : status),
                 };
 
                 if (assignedTo !== undefined) {
                     updateData.assignedTo = assignedTo || null;
+                    if ((assignedTo || null) !== existingCall.assignedTo) {
+                        updateData.assignedAt = assignedTo ? new Date() : null;
+                        updateData.assignedBy = assignedTo ? (req.user?.username || 'system') : null;
+                    }
                 }
 
                 const call = await prisma.call.update({
@@ -209,6 +217,10 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 if (!canComplete) {
                     return res.status(403).json({ error: 'Cannot complete this call' });
                 }
+                // Completing twice would replace who/when it was completed and reopen a finished challan.
+                if (call.status === 'COMPLETED') {
+                    return res.status(400).json({ error: 'Call is already completed' });
+                }
 
                 const updateData: any = {
                     status: 'COMPLETED',
@@ -254,6 +266,9 @@ export function createCallsController(dependencies: Pick<ControllerDependencies,
                 const canMarkVisited = call.assignedTo === user?.username || ['HOST', 'ADMIN'].includes(user?.role || '');
                 if (!canMarkVisited) {
                     return res.status(403).json({ error: 'Cannot mark this call as visited' });
+                }
+                if (call.status === 'COMPLETED') {
+                    return res.status(400).json({ error: 'Call is already completed' });
                 }
 
                 // Format new visit entry with timestamp and username

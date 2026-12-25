@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import useClickOutside from '../hooks/useClickOutside';
 import { animateModalSpring } from '../utils/animations';
 
-const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount }) => {
+const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount, itemName = 'completed call' }) => {
   const [step, setStep] = useState(1);
   const [secretPassword, setSecretPassword] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -38,7 +38,7 @@ const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount }) => {
     try {
       await onConfirm(secretPassword);
       handleClose();
-    } catch (error) {
+    } catch {
       setIsDeleting(false);
     }
   };
@@ -46,7 +46,7 @@ const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount }) => {
   if (!isOpen) return null;
 
   return (
-    <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+    <Dialog onClose={() => { if (!isDeleting) handleClose(); }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
       <div ref={modalRef} className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-xl border border-stroke">
         {step === 1 ? (
           <>
@@ -58,7 +58,7 @@ const BulkDeleteModal = ({ isOpen, onClose, onConfirm, selectedCount }) => {
               </div>
               <h2 className="text-base font-bold text-charcoal mb-1">Confirm Bulk Deletion</h2>
               <p className="text-xs text-charcoal-muted">
-                You are about to permanently delete <span className="font-bold text-brand">{selectedCount}</span> completed call{selectedCount > 1 ? 's' : ''}.
+                You are about to permanently delete <span className="font-bold text-brand">{selectedCount}</span> {itemName}{selectedCount > 1 ? 's' : ''}.
               </p>
               <p className="text-[11px] text-brand mt-1 font-bold uppercase tracking-wider">
                 This action is irreversible

@@ -20,6 +20,10 @@ export async function runStartupMaintenance(
     }
 }
 
+/** Work nobody waits for (SMTP check, diagnostics, retention) starts this long after listening. After a cold start the
+ *  request that woke the server is already waiting, and small instances have a fraction of a CPU to share. */
+const POST_START_DELAY_MS = 5_000;
+
 /** The sole executable bootstrap. Importing this module does not start the backend. */
 export async function startServer() {
     const environment = loadEnvironment();
@@ -66,11 +70,13 @@ export async function startServer() {
             console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
             console.log(`Health check: http://localhost:${environment.port}/health`);
         });
-        // Optional diagnostics and retention no longer delay the first request. Both are awaited and their
-        // failures logged here (never an unhandled rejection, which would exit the process).
-        void runStartupMaintenance(prisma, runtime.jobs.cleanupOldNotifications);
-        // Reports a wrong SMTP host/password at deploy time instead of at the first OTP request.
-        if (process.env.NODE_ENV !== 'test') void runtime.email.verify();
+        setTimeout(() => {
+            // Optional diagnostics and retention. Both are awaited and their failures logged here (never an
+            // unhandled rejection, which would exit the process).
+            void runStartupMaintenance(prisma, runtime.jobs.cleanupOldNotifications);
+            // Reports a wrong SMTP host/password at deploy time instead of at the first OTP request.
+            if (process.env.NODE_ENV !== 'test') void runtime.email.verify();
+        }, POST_START_DELAY_MS).unref();
         return runtime;
     } catch (error) {
         runtime.jobs.stop();

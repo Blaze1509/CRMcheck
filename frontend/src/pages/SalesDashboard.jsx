@@ -1,3 +1,5 @@
+import apiClient from '../api/apiClient';
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
 import { ActionButton } from '../components/AsyncAction';
 import InsightsPanel from '../components/InsightsPanel';
@@ -14,6 +16,7 @@ import CallLogModal from '../components/CallLogModal';
 import SalesShareModal from '../components/SalesShareModal';
 import ExportModal from '../components/ExportModal';
 import SalesFirmDetail from '../components/SalesFirmDetail';
+import SalesEntryTable from '../components/SalesEntryTable';
 import SalesOverview from '../components/SalesOverview';
 import { exportSalesEntriesToExcel } from '../utils/excelExport';
 import { animatePageHeader } from '../utils/animations';
@@ -26,6 +29,9 @@ const SEARCH_FIELDS = [
   ['firmName', 'Firm name'], ['anyName', 'Any contact name'], ['anyNumber', 'Any contact number'],
   ['gstNo', 'GST number'], ['accountContactName', 'Account name'], ['accountContactNumber', 'Account number'],
 ];
+
+const VIEW_KEY = 'sales-directory-view';
+const savedView = () => { try { return localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'list'; } catch { return 'list'; } };
 
 const SalesDashboard = () => {
   // A05: live events refresh this list only while the page is mounted.
@@ -61,6 +67,11 @@ const SalesDashboard = () => {
   const [activeId, setActiveId] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
+  const [view, setView] = useState(savedView);
+  const changeView = (next) => {
+    setView(next);
+    try { localStorage.setItem(VIEW_KEY, next); } catch { /* private mode: not remembered */ }
+  };
 
 
   const { user, users, fetchUsers } = useAuthStore();
@@ -130,11 +141,11 @@ const SalesDashboard = () => {
     setMobileDetail(false);
   };
   const loadMoreButton = entries.length < total && (
-    <li className="sa-firms-more">
+    <div className="sa-firms-more">
       <ActionButton type="button" onClick={() => fetchEntryPage(pageQuery, { append: true })} disabled={loadingMore}>
         {loadingMore ? 'Loading…' : `Load more · ${entries.length} of ${total}`}
       </ActionButton>
-    </li>
+    </div>
   );
 
   const handleVisitClick = (entry) => {
@@ -156,18 +167,9 @@ const SalesDashboard = () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/verify-secret`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${useAuthStore.getState().token}`
-        },
-        body: JSON.stringify({ secretPassword: password })
-      });
+      const secret = await verifySecret(password);
 
-      const data = await response.json();
-
-      if (response.ok && data.success && data.hasAccess) {
+      if (secret.ok) {
         // Complete lists for the export (the page itself only holds the loaded pages).
         const [allEntries, allLogs] = await Promise.all([fetchAllEntries(), fetchAllSalesLogs()]);
         const dataToExport = exportType === 'filtered'
@@ -180,17 +182,21 @@ const SalesDashboard = () => {
         }
 
         // Fetch full logs for Sheet 2
-        const baseUrl = import.meta.env.VITE_API_URL;
-        const logsRes = await fetch(`${baseUrl}/sales-logs/full`, {
-          headers: { 'Authorization': `Bearer ${useAuthStore.getState().token}` }
-        });
-        const fullLogs = logsRes.ok ? await logsRes.json() : [];
+        let fullLogs = [];
+        let logsMissing = false;
+        try {
+          fullLogs = (await apiClient.get('/sales-logs/full')).data;
+        } catch (error) {
+          logsMissing = true; // e.g. a role without access to the full log
+          console.error('Full sales log unavailable for export:', error);
+        }
 
         await exportSalesEntriesToExcel(dataToExport, fullLogs);
         toast.success(`Successfully exported ${dataToExport.length} sales entries to Excel`);
+        if (logsMissing) toast.error('The visit and call log sheet is empty: the log could not be loaded for your account.');
         setShowExportModal(false);
       } else {
-        toast.error(data.error || 'Invalid secret password');
+        toast.error(secret.error);
       }
     } catch (error) {
       console.error('Export error:', error);
@@ -272,6 +278,10 @@ const SalesDashboard = () => {
             )}
           </div>
         </div>
+        <div className="cf-view-toggle" role="group" aria-label="Sales directory view">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>☷ List</button>
+          <button type="button" aria-pressed={view === 'table'} onClick={() => changeView('table')}>▦ Table</button>
+        </div>
         <button type="button" className={`sa-filter-toggle ${showFilters ? 'is-open' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(v => !v)}>
           <SalesIcon name="filter" />Location, activity &amp; date{filterCount > 0 && <b>{filterCount}</b>}
         </button>
@@ -315,8 +325,9 @@ const SalesDashboard = () => {
 
       <ListRefreshStatus refreshing={loading && entries.length > 0} failed={listFailed} onRetry={() => fetchEntryPage(pageQuery)} />
 
-      <div className={`sa-workspace ${mobileDetail ? 'is-detail' : ''}`}>
-        <section className="sa-directory" aria-label="Firm directory">
+      <div className={`sa-workspace ${mobileDetail ? 'is-detail' : ''} ${view === 'table' ? 'is-table' : ''}`}>
+        {/* Table view uses the full width: the directory and an opened profile replace each other. */}
+        {!(view === 'table' && activeEntry) && <section className="sa-directory" aria-label="Firm directory">
           <header className="sa-directory-head">
             <h2>Firms <span>{total.toLocaleString('en-IN')}</span></h2>
             <p>Select to view profile</p>
@@ -329,6 +340,12 @@ const SalesDashboard = () => {
               <p><b>No firms match</b>Try another search or reset the filters.</p>
               {(filterCount > 0 || searchQuery) && <button type="button" className="cf-btn cf-btn--ghost" onClick={resetFilters}>Reset filters</button>}
             </div>
+          ) : view === 'table' ? (
+            <>
+              <SalesEntryTable entries={entries} canEdit={canEdit} onOpen={openFirm} onLogVisit={handleVisitClick} onLogCall={handleCallClick} onEdit={handleEditClick}
+                filtered={salesExecutiveFilter !== 'ALL' || Boolean(dateRange.startDate || dateRange.endDate)} />
+              {loadMoreButton}
+            </>
           ) : (
             <ul className="sa-firms" ref={listRef}>
               {entries.map(entry => {
@@ -360,19 +377,19 @@ const SalesDashboard = () => {
                   </button>
                 </li>;
               })}
-              {loadMoreButton}
+              {loadMoreButton && <li>{loadMoreButton}</li>}
             </ul>
           )}
-        </section>
+        </section>}
 
-        <div className="sa-detail-wrap" ref={detailRef}>
+        {(view === 'list' || activeEntry) && <div className="sa-detail-wrap" ref={detailRef}>
           {activeEntry ? (
             <SalesFirmDetail key={activeEntry.id} entry={activeEntry} canEdit={canEdit}
               onBack={closeFirm} onClose={closeFirm} onEdit={handleEditClick} onLogCall={handleCallClick} onLogVisit={handleVisitClick} />
           ) : !loading && (
             <div className="sa-empty-state sa-empty-state--panel"><SalesIcon name="building" size={22} /><p><b>Pick a firm</b>Its contacts and activity history show here.</p></div>
           )}
-        </div>
+        </div>}
       </div>
       </section>
 

@@ -2887,3 +2887,13 @@ button.od-firm-name:hover { color: rgb(47 91 234); }
 }
 /* Top bar: the workspace chip repeats the sidebar's name, so show it only when the sidebar name is not visible. */
 @media (min-width: 1024px) { .crm-app[data-sidebar-collapsed='false'] .cf-workspace-chip { display: none; } }
+
+/* Sales directory, table view: one full-width column; the page scrolls, the table only scrolls sideways. */
+.sa-toolbar .cf-view-toggle { align-self: center; flex: none; }
+.sa-panel .sa-workspace.is-table { grid-template-columns: minmax(0, 1fr); }
+.sa-panel .sa-workspace.is-table .sa-directory { position: static; max-height: none; min-width: 0; border-right: 0; }
+.sa-workspace.is-table .crm-table thead th { position: static; }
+.sa-workspace.is-table .sa-back { display: inline-flex; }
+.sa-table-actions { display: flex; gap: 6px; }
+.sa-table-actions > * { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--cf-stone-line); color: rgb(30 41 59); background: white; }
+.sa-table-actions > *:hover { background: var(--cf-stone); color: rgb(var(--crm-primary)); }

@@ -1,7 +1,7 @@
 import { ActionButton, BusyIndicator } from './AsyncAction';
 import { ContentSkeleton } from './LoadingSkeleton';
 import Dialog, { DialogHeader } from './Dialog';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { loadXLSX } from '../utils/spreadsheetLoader';
 import useBrandStore from '../store/brandStore';
 import useClickOutside from '../hooks/useClickOutside';
@@ -15,6 +15,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
   const [tab, setTab] = useState('manage');
   const [rows, setRows] = useState([]);
   const [loadingRows, setLoadingRows] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [originalRows, setOriginalRows] = useState([]);
   const [showSecretModal, setShowSecretModal] = useState(false);
   const [secretPassword, setSecretPassword] = useState('');
@@ -29,18 +30,26 @@ const BrandProductImportModal = ({ brand, onClose }) => {
   const [fileName, setFileName] = useState('');
   const [readingFile, setReadingFile] = useState(false);
 
-  const { importBrandProducts, fetchBrandProducts } = useBrandStore();
+  const { importBrandProducts, fetchBrandProducts, clearBrandProducts } = useBrandStore();
   const modalRef = useClickOutside(onClose);
 
-  useEffect(() => {
+  const loadRows = useCallback(async () => {
     setLoadingRows(true);
-    fetchBrandProducts(brand.name).then(products => {
+    setLoadFailed(false);
+    try {
+      const products = await fetchBrandProducts(brand.name);
       const mapped = products.map(p => ({ _key: p.id, code: p.code, configuration: p.configuration, _deleted: false, _dirty: false, _isNew: false }));
       setRows(mapped);
       setOriginalRows(mapped);
+    } catch (error) {
+      console.error('Failed to load brand products:', error);
+      setLoadFailed(true);
+    } finally {
       setLoadingRows(false);
-    });
-  }, [brand.name]);
+    }
+  }, [brand.name, fetchBrandProducts]);
+
+  useEffect(() => { loadRows(); }, [loadRows]);
 
   const isDirty = rows.some(r => r._dirty || r._deleted || r._isNew);
 
@@ -53,7 +62,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
   };
 
   const restoreRow = (key) => {
-    setRows(prev => prev.map(r => r._key === key ? { ...r, _deleted: false, _dirty: false } : r));
+    setRows(prev => prev.map(r => r._key === key ? { ...r, _deleted: false } : r));
   };
 
   const addRow = () => {
@@ -102,13 +111,12 @@ const BrandProductImportModal = ({ brand, onClose }) => {
       const finalList = rows
         .filter(r => !r._deleted)
         .map(r => ({ code: r.code.trim(), configuration: r.configuration.trim() }));
-      await importBrandProducts(brand.name, finalList, 'replace');
+      // The import endpoint needs at least one product; removing the last one clears the catalog instead.
+      if (finalList.length) await importBrandProducts(brand.name, finalList, 'replace');
+      else await clearBrandProducts(brand.name);
       setShowSecretModal(false);
       setSecretPassword('');
-      const fresh = await fetchBrandProducts(brand.name);
-      const mapped = fresh.map(p => ({ _key: p.id, code: p.code, configuration: p.configuration, _deleted: false, _dirty: false, _isNew: false }));
-      setRows(mapped);
-      setOriginalRows(mapped);
+      await loadRows();
     } catch (err) {
       const msg = err?.response?.data?.error || err?.message || 'Invalid secret password. Please try again.';
       setSecretError(msg);
@@ -161,10 +169,6 @@ const BrandProductImportModal = ({ brand, onClose }) => {
     setIsImporting(true);
     try {
       await importBrandProducts(brand.name, parsedProducts, mode);
-      const fresh = await fetchBrandProducts(brand.name);
-      const mapped = fresh.map(p => ({ _key: p.id, code: p.code, configuration: p.configuration, _deleted: false, _dirty: false, _isNew: false }));
-      setRows(mapped);
-      setOriginalRows(mapped);
       onClose();
     } catch { setIsImporting(false); }
   };
@@ -218,7 +222,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   Export
                 </ActionButton>
-                <button onClick={addRow} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-charcoal text-white hover:bg-charcoal-dark transition-colors">
+                <button onClick={addRow} disabled={loadingRows || loadFailed} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-charcoal text-white hover:bg-charcoal-dark transition-colors">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
                   Add Row
                 </button>
@@ -228,6 +232,11 @@ const BrandProductImportModal = ({ brand, onClose }) => {
             <div className="overflow-y-auto flex-1">
               {loadingRows ? (
                 <ContentSkeleton label="product catalog" />
+              ) : loadFailed ? (
+                <div role="alert" className="flex flex-col items-center justify-center py-16 text-center">
+                  <p className="text-sm font-semibold text-charcoal">The product catalog could not be loaded</p>
+                  <button type="button" onClick={loadRows} className="mt-2 text-xs font-semibold text-brand underline">Try again</button>
+                </div>
               ) : rows.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <p className="text-sm font-semibold text-charcoal">No products yet</p>
@@ -299,7 +308,7 @@ const BrandProductImportModal = ({ brand, onClose }) => {
               </button>
               <button
                 onClick={handleSaveClick}
-                disabled={!isDirty || loadingRows}
+                disabled={!isDirty || loadingRows || loadFailed}
                 className="flex-1 py-2 px-3 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition-colors shadow-xs"
               >
                 Save Changes

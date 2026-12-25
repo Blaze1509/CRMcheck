@@ -1,6 +1,6 @@
 import { getPermissions, guardCustomRole } from '../middleware/customPermissions.js';
 import { randomUUID } from 'node:crypto';
-import type { Express } from 'express';
+import type { Express, RequestHandler } from 'express';
 import type { RouteDependencies } from '../types/dependencies.js';
 import { analyticsRoutes } from './analytics.routes.js';
 import { authRoutes } from './auth.routes.js';
@@ -20,6 +20,14 @@ import { usersRoutes } from './users.routes.js';
 import { observesWhatsAppActivity, whatsappActivity } from '../middleware/whatsappActivity.js';
 import type { createWhatsAppService } from '../integrations/whatsapp.js';
 import { describeConfigurationChanges, type WorkspaceSettings } from '../services/configurationHistory.js';
+
+/** Express 4 ignores a rejected async handler; unforwarded, one failed query outside a try block stops the process. */
+function forwardRejection(handler: RequestHandler): RequestHandler {
+    return (req, res, next) => {
+        const result = handler(req, res, next) as unknown;
+        if (result instanceof Promise) result.catch(next);
+    };
+}
 
 export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>) {
     const { prisma, authMiddleware, requireRole } = dependencies;
@@ -113,7 +121,7 @@ export function registerRoutes(app: Express, dependencies: RouteDependencies, wh
         const authIndex = handlers.indexOf(authMiddleware);
         if (authIndex >= 0) handlers.splice(authIndex + 1, 0, guardCustomRole(route, dependencies));
         if (whatsapp && observesWhatsAppActivity(route)) handlers.splice(handlers.length - 1, 0, whatsappActivity(dependencies.prisma, whatsapp, route));
-        app[route.method](route.path, ...handlers);
+        app[route.method](route.path, ...handlers.map(forwardRejection));
     }
     return routes;
 }

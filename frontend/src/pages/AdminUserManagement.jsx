@@ -103,7 +103,8 @@ const AdminUserManagement = () => {
     try {
       const token = localStorage.getItem('adminToken');
       const updateData = {
-        role: editFormData.role,
+        // Unchanged roles are left out: the server would otherwise ask brand-based users for their brand again.
+        ...(editFormData.role !== editingUser.role && { role: editFormData.role }),
         email: editFormData.email,
         phone: editFormData.phone
       };
@@ -327,6 +328,8 @@ const AdminUserManagement = () => {
                   <option value="ENGINEER">Engineer</option>
                   <option value="ADMIN">Admin</option>
                   <option value="HOST">Host</option>
+                  {!['ENGINEER', 'ADMIN', 'HOST'].includes(editingUser.role) && !customRoles.some(role => role.id === editingUser.role) &&
+                    <option value={editingUser.role}>{editingUser.role.replace(/_/g, ' ')}</option>}
                   {customRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                 </select>
               </div>

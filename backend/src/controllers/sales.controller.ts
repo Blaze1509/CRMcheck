@@ -139,7 +139,7 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
             }
 
             const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
-            if (!gstRegex.test(gstNo)) {
+            if (!gstRegex.test(String(gstNo).trim().toUpperCase())) {
                 return res.status(400).json({ error: 'Invalid GST number format' });
             }
 
@@ -147,7 +147,7 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
                 const entry = await prisma.salesEntry.create({
                     data: {
                         firmName,
-                        gstNo: gstNo.toUpperCase(),
+                        gstNo: gstNo.trim().toUpperCase(),
                         contactPerson1Name,
                         contactPerson1Number,
                         contactPerson2Name,
@@ -243,7 +243,7 @@ export function createSalesController(dependencies: Pick<ControllerDependencies,
             try {
                 const updateData: any = {};
                 if (firmName) updateData.firmName = firmName;
-                if (gstNo) updateData.gstNo = gstNo.toUpperCase();
+                if (gstNo) updateData.gstNo = gstNo.trim().toUpperCase();
                 if (contactPerson1Name) updateData.contactPerson1Name = contactPerson1Name;
                 if (contactPerson1Number) updateData.contactPerson1Number = contactPerson1Number;
                 if (contactPerson2Name !== undefined) updateData.contactPerson2Name = contactPerson2Name;

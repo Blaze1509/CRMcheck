@@ -1,3 +1,4 @@
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
@@ -35,7 +36,6 @@ const CarryInService = () => {
   const [showShareServiceModal, setShowShareServiceModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
-  const [filter, setFilter] = useState('ALL');
   const [queueView, setQueueView] = useState('list');
   const queueRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +76,7 @@ const CarryInService = () => {
 
   const { services, total, counts: serverCounts, users: serverUsers, deliveredIds, loaded, loading, loadingMore, failed: listFailed, fetchServicePage, refreshServices, fetchAllServices, addService, updateService, completeService, deliverService, checkService, warrantyService, repairingService, findCustomerByPhone, bulkDeleteServices } = useCarryInServiceStore();
   const { serviceCategories, fetchServiceCategories } = useServiceCategoryStore();
-  const { user, token } = useAuthStore();
+  const { user } = useAuthStore();
 
   const headerRef = useRef(null);
   const pageRef = useRef(null);
@@ -93,7 +93,7 @@ const CarryInService = () => {
       setShowAddForm(false);
     }
   });
-  const completeConfirmRef = useClickOutside(() => {
+  const closeCompleteConfirm = () => {
     if (!isCompleting && !isChecking && !isWarranty && !isRepairing) {
       setShowCompleteConfirm(null);
       setCompleteRemark('');
@@ -102,13 +102,15 @@ const CarryInService = () => {
       setRepairingRemark('');
       setCompleteAction('complete');
     }
-  });
-  const deliverConfirmRef = useClickOutside(() => {
+  };
+  const completeConfirmRef = useClickOutside(closeCompleteConfirm);
+  const closeDeliverConfirm = () => {
     if (!isDelivering) {
       setShowDeliverConfirm(null);
       setDeliverRemark('');
     }
-  });
+  };
+  const deliverConfirmRef = useClickOutside(closeDeliverConfirm);
   const editModalRef = useClickOutside(() => {
     if (!isUpdating) {
       setShowEditModal(null);
@@ -327,7 +329,7 @@ const CarryInService = () => {
     if (tbodyRef.current && filteredServices.length > 0) {
       animateTableRows(tbodyRef.current);
     }
-  }, [filteredServices.length, filter, statusFilter, categoryFilter, queueView]);
+  }, [filteredServices.length, statusFilter, categoryFilter, queueView]);
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -377,7 +379,7 @@ const CarryInService = () => {
       }
       setSelectedServices([]);
       setShowBulkDeleteModal(false);
-    } catch (error) {
+    } catch {
       // Error handled in store
     }
   };
@@ -386,18 +388,9 @@ const CarryInService = () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/verify-secret`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ secretPassword: password })
-      });
+      const secret = await verifySecret(password);
 
-      const data = await response.json();
-
-      if (response.ok && data.success && data.hasAccess) {
+      if (secret.ok) {
         const allServices = await fetchAllServices();
         const dataToExport = exportType === 'filtered'
           ? allServices.filter(service => serviceMatchesPage(service, { searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
@@ -412,7 +405,7 @@ const CarryInService = () => {
         toast.success(`Successfully exported ${dataToExport.length} services to Excel`);
         setShowExportModal(false);
       } else {
-        toast.error(data.error || 'Invalid secret password');
+        toast.error(secret.error);
       }
     } catch (error) {
       console.error('Export error:', error);
@@ -1023,7 +1016,7 @@ const CarryInService = () => {
 
       {/* Edit Service Modal */}
       {showEditModal && (
-        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={() => { if (!isUpdating) { setShowEditModal(null); setEditFormData({}); } }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={editModalRef} className="crm-dialog-surface bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">Edit Service</h2>
@@ -1137,7 +1130,7 @@ const CarryInService = () => {
 
       {/* Complete / Check Service Modal */}
       {showCompleteConfirm && (
-        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={closeCompleteConfirm} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={completeConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Service Action</h2>
 
@@ -1223,7 +1216,7 @@ const CarryInService = () => {
 
       {/* Deliver Service Confirmation Modal */}
       {showDeliverConfirm && (
-        <Dialog className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Dialog onClose={closeDeliverConfirm} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div ref={deliverConfirmRef} className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md">
             <h2 className="text-lg sm:text-xl font-bold mb-4">Deliver Service</h2>
             <p className="text-gray-600 mb-4">
@@ -1241,7 +1234,7 @@ const CarryInService = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-stroke">
               <button
-                onClick={() => setShowDeliverConfirm(null)}
+                onClick={closeDeliverConfirm}
                 className="flex-1 py-2 border border-stroke rounded-lg text-charcoal hover:bg-canvas-alt text-xs sm:text-sm font-semibold transition-colors"
               >
                 Cancel
@@ -1283,6 +1276,7 @@ const CarryInService = () => {
           onClose={() => setShowBulkDeleteModal(false)}
           onConfirm={handleBulkDelete}
           selectedCount={selectedServices.length}
+          itemName="collected workshop ticket"
         />
       )}
     </div>

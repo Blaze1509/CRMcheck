@@ -43,11 +43,16 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
         setShowAssign(false);
         setSelectedWorker('');
         setEngineerRemark('');
+        setIsActionModalOpen(false);
       } else if (modalType === 'edit' && !isUpdating) {
         setShowEdit(false);
+        setIsActionModalOpen(false);
       } else if (modalType === 'complete' && !isCompleting) {
         setShowComplete(false);
         setRemark('');
+        setVisitedRemark('');
+        setCompleteAction('complete');
+        setIsActionModalOpen(false);
       }
     }
   };
@@ -90,7 +95,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
         setSelectedWorker('');
         setEngineerRemark('');
         setIsActionModalOpen(false);
-      } catch (error) {
+      } catch {
         // Handled in store
       } finally {
         setIsAssigning(false);
@@ -121,7 +126,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       setDcRemark('');
       setCompleteAction('complete');
       setIsActionModalOpen(false);
-    } catch (error) {
+    } catch {
       // Handled in store
     } finally {
       setIsCompleting(false);
@@ -154,7 +159,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
       await updateCall(call.id, allData);
       setShowEdit(false);
       setIsActionModalOpen(false);
-    } catch (error) {
+    } catch {
       // Handled in store
     } finally {
       setIsUpdating(false);
@@ -359,8 +364,7 @@ const CallCard = ({ call, selectedCalls = [], onSelectCall, showCheckboxes = fal
 
       {/* Edit Modal */}
       {showEdit && (
-        <Dialog onClose={(e) => {
-                  e.stopPropagation();
+        <Dialog onClose={() => {
                   setShowEdit(false);
                   setIsActionModalOpen(false);
                 }} key={`edit-${call.id}`} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150" onClick={(e) => handleModalBackdropClick(e, 'edit')}>

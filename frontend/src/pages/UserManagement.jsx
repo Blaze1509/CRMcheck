@@ -1,3 +1,4 @@
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton from '../components/LoadingSkeleton';
 import useInitialLoad from '../hooks/useInitialLoad';
 import { ActionButton, ActionForm } from '../components/AsyncAction';
@@ -347,7 +348,7 @@ const UserManagement = () => {
           })
           .catch(() => {});
       }
-    } catch (e) {}
+    } catch { /* storage unavailable */ }
   }, [user?.username]);
 
   useEffect(() => {
@@ -431,21 +432,17 @@ const UserManagement = () => {
 
   const handleExport = async (exportType, password) => {
     try {
-      const response = await apiClient.post('/auth/verify-secret', {
-        secretPassword: password
-      });
-      
-      const data = response.data;
-      
-      if (data.success && data.hasAccess) {
-        exportUsersToExcel(users, await fetchAllCalls());
+      const secret = await verifySecret(password);
+      if (secret.ok) {
+        await exportUsersToExcel(users, await fetchAllCalls());
         toast.success(`Successfully exported ${users.length} users to Excel`);
         setShowExportModal(false);
       } else {
-        toast.error('Invalid secret password');
+        toast.error(secret.error);
       }
     } catch (error) {
-      toast.error('Failed to verify password');
+      console.error('Export error:', error);
+      toast.error('Failed to export users. Please try again.');
     }
   };
 
@@ -455,7 +452,7 @@ const UserManagement = () => {
         {showSecretModal && (
           <Dialog onClose={() => {
                     setShowSecretModal(false);
-                    navigate('/forgot-password');
+                    window.history.back();
                   }} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <div ref={secretModalRef} className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
               <DialogHeader>
@@ -1070,7 +1067,7 @@ const UserManagement = () => {
               ✕
             </div>
             <h2 className="text-base font-bold text-center text-charcoal mb-1.5">Invalid Secret Password</h2>
-            <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">The secret key entered does not match your credentials. Please try again.</p>
+            <p className="text-xs sm:text-sm text-charcoal-muted text-center mb-5">{wrongPasswordErrorMessage || 'The secret key entered does not match your credentials. Please try again.'}</p>
             <div className="flex gap-2.5">
               <button
                 onClick={() => {

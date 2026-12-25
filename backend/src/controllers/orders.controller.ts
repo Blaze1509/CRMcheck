@@ -9,6 +9,10 @@ import { listOrders, parseOrderListQuery } from '../services/orderList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { InputError, parseDateRange } from '../validators/queryFilters.js';
 
+/** Order.dispatchFrom is VarChar(50); without this check a longer list of locations fails as a raw database error. */
+const MAX_DISPATCH_LENGTH = 50;
+const DISPATCH_TOO_LONG = 'Too many dispatch locations: the combined names must be 50 characters or fewer';
+
 /** HTTP adapters extracted without changing the audited validation, response or workflow order. */
 export function createOrdersController(dependencies: Pick<ControllerDependencies, 'prisma' | 'emitToAll'>) {
     const { prisma, emitToAll } = dependencies;
@@ -72,6 +76,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
             if (!orderBrandName || !orderBrandName.trim()) {
                 return res.status(400).json({ error: 'brandName is required' });
             }
+            if (dispatchFrom.trim().length > MAX_DISPATCH_LENGTH) return res.status(400).json({ error: DISPATCH_TOO_LONG });
             // Independent reads overlap. Precedence is unchanged: an invalid brand (400) wins over a missing entry
             // (404); a brand-query failure propagates as before; an entry-query failure still reaches the catch
             // below. The entry outcome is captured immediately so it can never become an unhandled rejection.
@@ -90,7 +95,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
                         salesEntryId: Number(salesEntryId),
                         orderRemark: orderRemark.trim(),
                         calledBy: ORDER_ACTION_ROLES.includes(req.user.role) ? (calledBy || null) : null,
-                        dispatchFrom: dispatchFrom || null,
+                        dispatchFrom: dispatchFrom.trim(),
                         brandName: orderBrandName!.trim(),
                         status: 'PENDING',
                         createdBy: req.user.username,
@@ -120,6 +125,7 @@ export function createOrdersController(dependencies: Pick<ControllerDependencies
                 brandName?: string;
                 dispatchFrom?: string;
             };
+            if (dispatchFrom && dispatchFrom.length > MAX_DISPATCH_LENGTH) return res.status(400).json({ error: DISPATCH_TOO_LONG });
             try {
                 const updated = await workflows.updateOrder(orderId, { orderRemark, calledBy, brandName, dispatchFrom });
                 emitToAll('order_updated', updated);

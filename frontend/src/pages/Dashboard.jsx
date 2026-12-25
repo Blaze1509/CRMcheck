@@ -1,3 +1,4 @@
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
 import { ActionButton } from '../components/AsyncAction';
 import { QueryToolbar, FilterDetails } from '../components/RecordWorkspace';
@@ -37,7 +38,7 @@ const Dashboard = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedCalls, setSelectedCalls] = useState([]);
-  const { user, token } = useAuthStore();
+  const { user } = useAuthStore();
   const engineerQueue = user?.role === 'HOST' && typeof state?.engineerQueue === 'string' && state.engineerQueue !== 'ALL' ? state.engineerQueue : '';
   const [filter, setFilter] = useState(engineerQueue ? 'ASSIGNED_AND_PENDING' : user?.role === 'ADMIN' || user?.role === 'HOST' ? 'ALL' : 'MY_TASKS');
   const [dateFilter, setDateFilter] = useState({ type: '', start: '', end: '' });
@@ -206,18 +207,9 @@ const Dashboard = () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/verify-secret`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ secretPassword: password })
-      });
+      const secret = await verifySecret(password);
 
-      const data = await response.json();
-
-      if (response.ok && data.success && data.hasAccess) {
+      if (secret.ok) {
         const allCalls = await fetchAllCalls();
         const dataToExport = exportType === 'filtered'
           ? allCalls.filter(call => callMatchesPage(call, { user, filter, searchQuery, statusFilter, categoryFilter, userFilterType, selectedUser, appliedDateFilter }))
@@ -232,7 +224,7 @@ const Dashboard = () => {
         toast.success(`Successfully exported ${dataToExport.length} calls to Excel`);
         setShowExportModal(false);
       } else {
-        toast.error(data.error || 'Invalid secret password');
+        toast.error(secret.error);
       }
     } catch (error) {
       console.error('Export error:', error);

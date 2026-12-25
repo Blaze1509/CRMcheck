@@ -81,7 +81,7 @@ test('A01/A04 sales: paged API equals SalesDashboard computed from all entries a
             assert.deepEqual(first.areas, [...new Set(legacyEntries.filter(e => !f.city || e.city === f.city).map(e => e.area).filter(Boolean))].sort());
             assert.deepEqual(first.creators, [...new Set(legacyEntries.map(e => e.createdBy).filter(Boolean))].sort());
             const field = f.field || 'firmName';
-            assert.equal((await listSalesEntries(prisma, parseSalesListQuery({ ...query, limit: '1' }))).options, undefined, 'options only on request');
+            assert.equal((await listSalesEntries(prisma, parseSalesListQuery({ ...query, limit: '1' })) as { options?: unknown }).options, undefined, 'options only on request');
             assert.deepEqual(first.options, ['anyName', 'anyNumber'].includes(field) ? [] : [...new Set(legacyEntries.map(e => e[field]).filter(Boolean))].sort());
         });
     }

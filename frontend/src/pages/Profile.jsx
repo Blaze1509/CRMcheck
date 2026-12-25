@@ -8,6 +8,8 @@ import apiClient from '../api/apiClient';
 
 const Profile = () => {
   const { user } = useAuthStore();
+  // Custom roles are stored as custom:<id>; their names are only readable by user managers.
+  const roleLabel = user?.role?.startsWith('custom:') ? 'Custom role' : user?.role?.replace(/_/g, ' ');
   const fetchMyCallCounts = useCallStore(state => state.fetchMyCallCounts);
   // Counted by the server over every call in this user's scope (no longer depends on a list loaded elsewhere).
   const [loadingStats, setLoadingStats] = useState(true);
@@ -75,7 +77,7 @@ const Profile = () => {
                   user?.role === 'ADMIN' ? 'bg-gray-900 text-white border-gray-900' :
                   'bg-gray-100 text-gray-800 border-gray-200'
                 }`}>
-                  {user?.role?.replace(/_/g, ' ')}
+                  {roleLabel}
                 </span>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5"></span>
@@ -99,7 +101,7 @@ const Profile = () => {
           </div>
           <div className="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <dt className="text-xs font-medium text-gray-500 uppercase tracking-wider">System Role</dt>
-            <dd className="sm:col-span-2 font-medium text-gray-900">{user?.role?.replace(/_/g, ' ')}</dd>
+            <dd className="sm:col-span-2 font-medium text-gray-900">{roleLabel}</dd>
           </div>
           <div className="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <dt className="text-xs font-medium text-gray-500 uppercase tracking-wider">Email Address</dt>

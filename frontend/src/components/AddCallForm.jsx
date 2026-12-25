@@ -1,6 +1,6 @@
 import { ActionButton, ActionForm } from './AsyncAction';
 import Dialog, { DialogHeader } from './Dialog';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import useCallStore from '../store/callStore';
 import useAuthStore from '../store/authStore';
 import useCategoryStore from '../store/categoryStore';
@@ -49,6 +49,15 @@ const AddCallForm = ({ onClose }) => {
   const [phoneLookup] = useState(createLatestRequest);
   useEffect(() => () => phoneLookup.cancel(), [phoneLookup]);
 
+  // Removes details that belong to a previously matched customer, never what the user typed.
+  const filledCustomer = useRef(false);
+  const clearFilledCustomer = () => {
+    setCustomerFound(false);
+    if (!filledCustomer.current) return;
+    filledCustomer.current = false;
+    setFormData(prev => ({ ...prev, customerName: '', email: '', address: '' }));
+  };
+
   const handlePhoneChange = async (phone) => {
     setFormData(prev => ({ ...prev, phone }));
 
@@ -64,25 +73,14 @@ const AddCallForm = ({ onClose }) => {
           email: existingCustomer.email || '',
           address: existingCustomer.address || ''
         }));
+        filledCustomer.current = true;
         setCustomerFound(true);
       } else {
-        setFormData(prev => ({
-          ...prev,
-          customerName: '',
-          email: '',
-          address: ''
-        }));
-        setCustomerFound(false);
+        clearFilledCustomer();
       }
     } else {
       phoneLookup.cancel();
-      setFormData(prev => ({
-        ...prev,
-        customerName: '',
-        email: '',
-        address: ''
-      }));
-      setCustomerFound(false);
+      clearFilledCustomer();
     }
   };
 
@@ -143,7 +141,7 @@ const AddCallForm = ({ onClose }) => {
       toast.success(message);
       setShowDuplicateModal(false);
       onClose();
-    } catch (error) {
+    } catch {
       toast.error('Failed to update existing call');
     }
   };
@@ -158,7 +156,7 @@ const AddCallForm = ({ onClose }) => {
       setShowDuplicateModal(false);
       onClose();
     } catch (error) {
-      toast.error('Failed to add new call');
+      console.error('Error adding call:', error); // addCall already told the user
     }
   };
 

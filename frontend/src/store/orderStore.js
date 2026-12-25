@@ -138,7 +138,7 @@ const useOrderStore = create((set, get) => ({
     try {
       const response = await apiClient.get(`/sales-entries/search?q=${encodeURIComponent(query)}`);
       return response.data;
-    } catch (err) {
+    } catch {
       toast.error('Failed to search firms');
       return [];
     }

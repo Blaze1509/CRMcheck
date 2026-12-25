@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 import { createCallsController } from '../src/controllers/calls.controller.js';
+import { createCarryInController } from '../src/controllers/carryIn.controller.js';
 import { createCustomersController } from '../src/controllers/customers.controller.js';
 import { CALL_INSIGHT_FIELDS } from '../src/services/callList.js';
 import { CUSTOMER_INSIGHT_FIELDS, TOP_CUSTOMERS } from '../src/services/customerList.js';
@@ -97,4 +98,35 @@ test('customer insights view equals the legacy directory projected, with full ro
     assert.deepEqual(byId(viewRes.body.top).map((row: any) => row.id), byId(pageTop).map(row => row.id));
     const legacyById = new Map(legacy.map(row => [row.id, row]));
     for (const full of viewRes.body.top) assert.deepEqual(full, legacyById.get(full.id), 'top rows are full directory rows');
+});
+
+test('workshop insights view gives the same received, repaired and waiting groups as the legacy full list', { skip: process.env.RUN_MVC_DB_TESTS !== '1' }, async t => {
+    const prisma = await cluster(t);
+    const { insightRows, workshopInsights } = await import(frontendUtil('insightRows.js'));
+    const to = new Date(), from = new Date(to.getTime() - 6.5 * 86400_000);
+    const statuses = ['PENDING', 'COMPLETED_NOT_COLLECTED', 'COMPLETED_AND_COLLECTED'];
+    const add = (i: number, status: string, createdAt: Date, completedAt: Date | null) => prisma.carryInService.create({ data: { customerName: `ws ${i}`, phone: `7933${String(i).padStart(4, '0')}`, category: 'laptop', status, createdBy: 'ws-host', createdAt, completedAt } });
+    for (let i = 0; i < 60; i++) {
+        const status = statuses[i % 3]!, createdAt = new Date(to.getTime() - (i % 20) * 86400_000 - i * 1000);
+        await add(i, status, createdAt, status === 'PENDING' ? null : new Date(Math.min(to.getTime(), createdAt.getTime() + (i % 5) * 43200_000)));
+    }
+    // Exactly on, and one millisecond outside, each end of the range (this also catches a time-zone shift).
+    for (const [i, at] of [from.getTime(), from.getTime() - 1, to.getTime(), to.getTime() + 1].entries()) await add(100 + i, 'PENDING', new Date(at), null);
+    const controller = createCarryInController({ prisma } as any);
+    const range = { from: from.toISOString(), to: to.toISOString() };
+    const legacyRes = respond(); await controller.getCarryInServices({ query: {} } as any, legacyRes);
+    const viewRes = respond(); await controller.getCarryInServices({ query: { view: 'insights', ...range } } as any, viewRes);
+    const fields = ['status', 'createdAt', 'completedAt'];
+    assert.deepEqual(viewRes.body.fields, fields);
+    assert.equal(viewRes.contentType, 'application/json');
+    const expected = workshopInsights(legacyRes.body, range), actual = workshopInsights(insightRows(viewRes.body), range);
+    const sorted = (rows: any[]) => project(rows, fields).map(row => JSON.stringify(row)).sort();
+    for (const group of ['received', 'completed', 'waiting']) {
+        assert.ok(actual[group].length > 0);
+        assert.deepEqual(sorted(actual[group]), sorted(expected[group]), group);
+    }
+    assert.ok(viewRes.body.rows.length < legacyRes.body.length, 'tickets outside the range are not sent');
+    const missing: any = { ...respond(), status(code: number) { this.code = code; return this; } };
+    await controller.getCarryInServices({ query: { view: 'insights' } } as any, missing);
+    assert.equal(missing.code, 400);
 });

@@ -1,4 +1,5 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { isoTimestamp } from './jsonRows.js';
 import { InputError } from '../validators/queryFilters.js';
 
 /**
@@ -91,6 +92,25 @@ function orderBy(sort: ServiceListQuery['sort'], dir: 'asc' | 'desc'): Prisma.Ca
     return field === 'serviceDescription'
         ? [{ serviceDescription: { sort: dir, nulls: dir === 'asc' ? 'first' : 'last' } }, { id: dir }]
         : [{ [field]: dir } as Prisma.CarryInServiceOrderByWithRelationInput, { id: dir }];
+}
+
+/**
+ * Workshop charts (`GET /carry-in-services?view=insights&from=&to=`): every ticket received or repaired in the range, or
+ * waiting for pickup, with only the fields the charts read. One statement; PostgreSQL builds the JSON (see listCallInsights).
+ */
+export const SERVICE_INSIGHT_FIELDS = ['status', 'createdAt', 'completedAt'] as const;
+export async function listServiceInsights(prisma: PrismaClient, query: Record<string, unknown>) {
+    const from = instant(query.from, 'from');
+    const to = instant(query.to, 'to');
+    if (!from || !to) throw new InputError('from and to are required');
+    // The columns hold UTC without a zone; a bare Date parameter would be read in the database session's time zone.
+    const range = Prisma.sql`BETWEEN (${from}::timestamptz AT TIME ZONE 'UTC') AND (${to}::timestamptz AT TIME ZONE 'UTC')`;
+    const [result] = await prisma.$queryRaw<Array<{ rows: string }>>(Prisma.sql`
+        SELECT coalesce(json_agg(json_build_array(status, ${isoTimestamp('createdAt')}, ${isoTimestamp('completedAt')})), '[]')::text AS rows
+        FROM "CarryInService"
+        WHERE status = 'COMPLETED_NOT_COLLECTED' OR "createdAt" ${range} OR "completedAt" ${range}
+    `);
+    return { fields: SERVICE_INSIGHT_FIELDS, rowsJson: result!.rows };
 }
 
 export async function listServices(prisma: PrismaClient, query: ServiceListQuery) {

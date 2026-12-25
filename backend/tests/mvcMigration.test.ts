@@ -61,7 +61,7 @@ function normalizeExpression(text: string) {
     return JSON.stringify(encode(node));
 }
 
-const approvedChanges = JSON.parse(readFileSync(new URL('./approved-handler-changes.json', import.meta.url), 'utf8')) as Array<{ id?: string; workflow?: string; fingerprint: string; recommendation: string; change: string; addedQueries?: Array<[string, string]>; serviceCall?: string }>;
+const approvedChanges = JSON.parse(readFileSync(new URL('./approved-handler-changes.json', import.meta.url), 'utf8')) as Array<{ id?: string; workflow?: string; fingerprint: string; recommendation: string; change: string; addedQueries?: Array<[string, string]>; changedArguments?: Array<[string, string]>; serviceCall?: string }>;
 
 test('all 114 route registrations preserve original order, middleware and handler logic after workflow expansion', () => {
     const sources = new Map<string, ts.SourceFile>();
@@ -252,7 +252,10 @@ test('114 handlers match frozen pre-migration responses, query arguments and eff
         // call, the response, events and mail must still match the frozen original exactly.
         const added = approvedChanges.find(change => change.id === contract.id)?.addedQueries ?? [];
         const isAdded = (op: any) => added.some(([model, method]) => op[0] === model && op[1] === method);
-        assert.deepEqual(after.db.operations.filter((op: any) => !isAdded(op)), before.db.operations, contract.id + ' query sequence');
+        // Calls listed in changedArguments must still happen in the same place, but with reviewed new arguments.
+        const changed = approvedChanges.find(change => change.id === contract.id)?.changedArguments ?? [];
+        const comparable = (ops: any[]) => ops.map(op => changed.some(([model, method]) => op[0] === model && (op[1] === method || method === '*')) ? [op[0], typeof op[1] === 'string' ? op[1] : '*'] : op);
+        assert.deepEqual(comparable(after.db.operations.filter((op: any) => !isAdded(op))), comparable(before.db.operations), contract.id + ' query sequence');
         assert.deepEqual(after.events, before.events, contract.id + ' event recipients/payload');
         assert.deepEqual(after.mails, before.mails, contract.id + ' mail');
     }

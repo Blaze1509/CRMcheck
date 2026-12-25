@@ -31,7 +31,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
   const setSortConfig = onSort || setLocalSort;
   
   const { updateCall, assignCall, completeCall, visitCall } = useCallStore();
-  const { user, users, token } = useAuthStore();
+  const { user, users } = useAuthStore();
   const { categories, fetchCategories } = useCategoryStore();
 
   const handleSort = (key) => {
@@ -80,19 +80,34 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
 
   const detailModalRef = useClickOutside(() => setSelectedCall(null));
   
-  const handleModalBackdropClick = (e, callId, modalType) => {
-    if (e.target === e.currentTarget) {
-      if (modalType === 'edit' && !isUpdating[callId]) {
-        setShowEdit(prev => ({ ...prev, [callId]: false }));
-      } else if (modalType === 'assign' && !isAssigning[callId]) {
-        setShowAssign(prev => ({ ...prev, [callId]: false }));
-        setSelectedWorker(prev => ({ ...prev, [callId]: '' }));
-        setEngineerRemark(prev => ({ ...prev, [callId]: '' }));
-      } else if (modalType === 'complete' && !isCompleting[callId]) {
-        setShowComplete(prev => ({ ...prev, [callId]: false }));
-        setRemark(prev => ({ ...prev, [callId]: '' }));
-      }
+  const closeActionModal = (callId, modalType) => {
+    if (modalType === 'edit') {
+      if (isUpdating[callId]) return;
+      setShowEdit(prev => ({ ...prev, [callId]: false }));
+    } else if (modalType === 'assign') {
+      if (isAssigning[callId]) return;
+      setShowAssign(prev => ({ ...prev, [callId]: false }));
+      setSelectedWorker(prev => ({ ...prev, [callId]: '' }));
+      setEngineerRemark(prev => ({ ...prev, [callId]: '' }));
+    } else {
+      if (isCompleting[callId]) return;
+      setShowComplete(prev => ({ ...prev, [callId]: false }));
+      setRemark(prev => ({ ...prev, [callId]: '' }));
+      setVisitedRemark(prev => ({ ...prev, [callId]: '' }));
+      setCompleteAction(prev => ({ ...prev, [callId]: 'complete' }));
     }
+    setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
+  };
+
+  const closeDCSelection = (callId) => {
+    if (isCompleting[callId]) return;
+    setShowDCSelection(prev => ({ ...prev, [callId]: false }));
+    setDcRequired(prev => ({ ...prev, [callId]: true }));
+    setDcRemark(prev => ({ ...prev, [callId]: '' }));
+  };
+
+  const handleModalBackdropClick = (e, callId, modalType) => {
+    if (e.target === e.currentTarget) closeActionModal(callId, modalType);
   };
 
   useEffect(() => {
@@ -112,7 +127,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         setSelectedWorker(prev => ({ ...prev, [callId]: '' }));
         setEngineerRemark(prev => ({ ...prev, [callId]: '' }));
         setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
-      } catch (error) {
+      } catch {
         // Error handling is done in assignCall
       } finally {
         setIsAssigning(prev => ({ ...prev, [callId]: false }));
@@ -147,7 +162,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       setDcRemark(prev => ({ ...prev, [callId]: '' }));
       setCompleteAction(prev => ({ ...prev, [callId]: 'complete' }));
       setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
-    } catch (error) {
+    } catch {
       // Error handling is done in completeCall/visitCall
     } finally {
       setIsCompleting(prev => ({ ...prev, [callId]: false }));
@@ -175,7 +190,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       await updateCall(callId, allData);
       setShowEdit(prev => ({ ...prev, [callId]: false }));
       setIsActionModalOpen(prev => ({ ...prev, [callId]: false }));
-    } catch (error) {
+    } catch {
       // Error handling is done in updateCall
     } finally {
       setIsUpdating(prev => ({ ...prev, [callId]: false }));
@@ -195,15 +210,6 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
       }
     }));
     setShowEdit(prev => ({ ...prev, [call.id]: true }));
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-      case 'ASSIGNED': return 'bg-blue-100 text-blue-800';
-      case 'COMPLETED': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
   };
 
   return (
@@ -301,6 +307,8 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
                           <button
                             onClick={() => {
                               setIsActionModalOpen(prev => ({ ...prev, [call.id]: true }));
+                              // Saving writes this field back, so start from the instructions the call already has.
+                              setEngineerRemark(prev => ({ ...prev, [call.id]: call.engineerRemark || '' }));
                               setShowAssign(prev => ({ ...prev, [call.id]: true }));
                             }}
                             className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded-md text-xs font-semibold text-center transition-colors"
@@ -337,7 +345,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!call) return null;
 
         return (
-          <Dialog key={`edit-${callId}`} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'edit')}>
+          <Dialog key={`edit-${callId}`} onClose={() => closeActionModal(callId, 'edit')} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'edit')}>
             <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h2 className="text-xl font-bold mb-4">Edit Call Details</h2>
               
@@ -458,7 +466,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!call) return null;
 
         return (
-          <Dialog key={`assign-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'assign')}>
+          <Dialog key={`assign-${callId}`} onClose={() => closeActionModal(callId, 'assign')} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'assign')}>
             <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
               <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
                 <h2 className="text-base font-bold text-charcoal">{call.assignedTo ? 'Reassign Call' : 'Assign Call'}</h2>
@@ -536,7 +544,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!showComplete[callId] || showDCSelection[callId]) return null;
 
         return (
-          <Dialog key={`complete-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'complete')}>
+          <Dialog key={`complete-${callId}`} onClose={() => closeActionModal(callId, 'complete')} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={(e) => handleModalBackdropClick(e, parseInt(callId), 'complete')}>
             <div className="crm-dialog-surface crm-panel bg-white rounded-lg w-full max-w-md shadow-lg border border-stroke">
               <DialogHeader className="flex justify-between items-center pb-3 mb-4 border-b border-stroke">
                 <h2 className="text-base font-bold text-charcoal">Complete Call</h2>
@@ -633,7 +641,7 @@ const CallTable = ({ calls, selectedCalls = [], onSelectCall, showCheckboxes = f
         if (!showDCSelection[callId]) return null;
 
         return (
-          <Dialog key={`dc-${callId}`} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <Dialog key={`dc-${callId}`} onClose={() => closeDCSelection(callId)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <div className="crm-panel bg-white rounded-lg p-5 sm:p-6 w-full max-w-md shadow-lg border border-stroke">
               <h2 className="text-base font-bold text-charcoal mb-2">Delivery Challan Required?</h2>
               <p className="text-xs text-charcoal-muted mb-4">Select whether a delivery challan is needed for this call</p>

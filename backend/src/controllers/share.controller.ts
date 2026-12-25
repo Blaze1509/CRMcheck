@@ -220,7 +220,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
             }
 
             const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
-            if (!gstRegex.test(gstNo)) {
+            if (!gstRegex.test(String(gstNo).trim().toUpperCase())) {
                 return res.status(400).json({ error: 'Invalid GST number format' });
             }
 
@@ -237,15 +237,18 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     return res.status(404).json({ error: 'Invalid sales share link' });
                 }
 
-                // Mark public access token as used and delete cookie
-                const publicToken = req.cookies?.publicAccessToken;
-                if (publicToken) {
-                    await prisma.publicAccessToken.updateMany({
-                        where: { token: publicToken },
-                        data: { used: true }
-                    });
+                // Retires the visitor's city/area lookup token. Only after the entry is saved: a rejected submit (for
+                // example a GST number that already exists) must leave the form usable for another try.
+                const retirePublicToken = async () => {
+                    const publicToken = req.cookies?.publicAccessToken;
+                    if (!publicToken) return;
+                    try {
+                        await prisma.publicAccessToken.updateMany({ where: { token: publicToken }, data: { used: true } });
+                    } catch (error) {
+                        console.error('Failed to retire public access token:', error);
+                    }
                     res.clearCookie('publicAccessToken');
-                }
+                };
 
                 // Find the first HOST user to assign the entry to
                 const hostUser = await prisma.user.findFirst({
@@ -267,7 +270,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                         return tx.salesEntry.create({
                         data: {
                             firmName,
-                            gstNo: gstNo.toUpperCase(),
+                            gstNo: gstNo.trim().toUpperCase(),
                             contactPerson1Name,
                             contactPerson1Number,
                             contactPerson2Name,
@@ -287,6 +290,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     });
                     });
                     emitToAll('sales_entry_created', entry);
+                    await retirePublicToken();
 
                     return res.status(201).json({
                         success: true,
@@ -300,7 +304,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                     return tx.salesEntry.create({
                     data: {
                         firmName,
-                        gstNo: gstNo.toUpperCase(),
+                        gstNo: gstNo.trim().toUpperCase(),
                         contactPerson1Name,
                         contactPerson1Number,
                         contactPerson2Name,
@@ -320,6 +324,7 @@ export function createShareController(dependencies: Pick<ControllerDependencies,
                 });
                 });
                 emitToAll('sales_entry_created', entry);
+                await retirePublicToken();
 
                 res.status(201).json({
                     success: true,

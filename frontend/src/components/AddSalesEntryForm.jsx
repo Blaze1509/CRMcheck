@@ -206,7 +206,9 @@ const AddSalesEntryForm = ({ onClose }) => {
 
     setIsAddingBatch(false);
     if (addedCount > 0) {
-      toast.success(`Successfully added ${addedCount} entries to Sales!`, { id: toastId });
+      const failedCount = selectedList.length - addedCount;
+      if (failedCount) toast.error(`Added ${addedCount} entries; ${failedCount} could not be added (check for duplicate or invalid GST numbers).`, { id: toastId, duration: 8000 });
+      else toast.success(`Successfully added ${addedCount} entries to Sales!`, { id: toastId });
       setShowSelectionModal(false);
       onClose();
     } else {
@@ -231,7 +233,7 @@ const AddSalesEntryForm = ({ onClose }) => {
     try {
       await addEntry(formData);
       onClose();
-    } catch (error) {
+    } catch {
       setIsSubmitting(false);
     }
   };

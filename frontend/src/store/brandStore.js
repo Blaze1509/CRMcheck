@@ -73,13 +73,8 @@ const useBrandStore = create((set, get) => ({
   },
 
   fetchBrandProducts: async (brandName) => {
-    try {
-      const response = await apiClient.get(`/brands/${encodeURIComponent(brandName)}/products`);
-      return response.data;
-    } catch (error) {
-      console.error('Failed to fetch brand products:', error);
-      return [];
-    }
+    // Failures propagate: an empty list would look like an empty catalog, and saving over it deletes every product.
+    return (await apiClient.get(`/brands/${encodeURIComponent(brandName)}/products`)).data;
   },
 
   importBrandProducts: async (brandName, products, mode) => {

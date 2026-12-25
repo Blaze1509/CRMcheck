@@ -56,6 +56,7 @@ export default function SalesFirmDetail({ entry, canEdit, onBack, onClose, onEdi
     try {
       const older = await getEntryDetails(entry.id, { logLimit: 20, logCursor: details.nextLogCursor });
       setDetails(current => ({ ...current, logs: [...current.logs, ...older.logs.filter(log => !current.logs.some(existing => existing.id === log.id))], nextLogCursor: older.nextLogCursor }));
+    } catch { // getEntryDetails already told the user; the button stays for another try
     } finally {
       setLoadingOlder(false);
     }

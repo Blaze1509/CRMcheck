@@ -18,7 +18,7 @@ const CallLogModal = ({ entry, onClose }) => {
     try {
       await logCall(entry.id, callType, remark);
       onClose();
-    } catch (error) {
+    } catch {
       setIsSubmitting(false);
     }
   };

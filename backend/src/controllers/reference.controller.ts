@@ -413,6 +413,14 @@ export function createReferenceController(dependencies: Pick<ControllerDependenc
             }
 
             try {
+                // A deleted category still owns its unique name: bring it back, as POST /categories does.
+                const existing = await prisma.serviceCategory.findUnique({ where: { name: name.trim() } });
+                if (existing && !existing.isActive) {
+                    const category = await prisma.serviceCategory.update({ where: { id: existing.id }, data: { isActive: true } });
+                    emitToAll('service_category_created', category);
+                    return res.status(201).json(category);
+                }
+
                 const category = await prisma.serviceCategory.create({
                     data: { name: name.trim() }
                 });

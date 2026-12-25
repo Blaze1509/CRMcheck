@@ -17,6 +17,7 @@ Reference docs (load only the one you need):
 - [docs/runtime-behavior.md](docs/runtime-behavior.md): startup, background jobs (and what they delete), tokens and auth flows, the progressive rate limiter
 - [docs/roadmap.md](docs/roadmap.md): production readiness roadmap, hosting decision, acceptance targets, execution order (proposal awaiting approval)
 - [docs/environments.md](docs/environments.md) and [docs/performance/](docs/performance/): verified staging/production deployments, benchmark history and measurement workflow
+- [docs/cold-start-and-performance-report.md](docs/cold-start-and-performance-report.md): cold-start analysis, hosting steps, A01–A31 re-check of 2026-12-25
 - [docs/dev-database-plan.md](docs/dev-database-plan.md): plan for a separate dev database (not set up yet; until it is, assume `DATABASE_URL` is production)
 
 ## Commands and verification
@@ -25,14 +26,14 @@ Reference docs (load only the one you need):
 |---|---|---|
 | Backend dev | `cd backend && npm run dev` (tsx watch, :4000). Starting it runs scheduled deletions against `DATABASE_URL`, so the guard asks first | — |
 | Backend typecheck | `npm --prefix backend exec --no -- tsc --noEmit -p backend` (from the root; bare `npx tsc` there uses a global TypeScript) | passes (0 errors, ~15–25 s) |
-| Backend build | `cd backend && npm run build` (writes `backend/dist/`; 7 stale files there are still tracked, so avoid it unless asked; the isolated test harness builds into a temp dir) | — |
+| Backend build | `cd backend && npm run build` (`tsc`, then `scripts/bundleServer.mjs` packs the server into one file for fast cold starts; it falls back to the plain build if esbuild is missing; writes `backend/dist/`, ignored by git; the isolated test harness builds into a temp dir) | — |
 | Frontend dev | `cd frontend && npm run dev` (127.0.0.1:5173) | — |
 | Frontend lint | `npm --prefix frontend exec --no -- eslint -c frontend/eslint.config.js frontend/src/<changed files>` | the full `npm run lint` **already fails** (62 problems: 51 errors, 11 warnings on 2026-12-16), so lint only the files you changed |
 | Frontend build | `npm --prefix frontend run build` | passes (~12–25 s). Entry chunk ~159 KB gzip; routes and ExcelJS/xlsx are lazy chunks (the >500 kB warning for exceljs is expected). |
 
 - Tests: `npm --prefix backend test` (unit + MVC fingerprint ledger `backend/tests/approved-handler-changes.json`), `npm --prefix frontend test`, and DB suites on a disposable local PostgreSQL via `cd backend && MVC_PG_BIN=D:/Tools/pgsql/bin node scripts/runIsolatedMvcTests.mjs` (extra suites through `MVC_EXTRA_DB_TESTS`). There is **no CI**. The `/verify` skill runs the standard checks.
 - After editing `backend/prisma/schema.prisma`, run `npx prisma generate` (it also runs on `postinstall`).
-- `npm run seed` is broken (its script is missing). `npm run db:push` uses `--accept-data-loss`. Database-changing commands are blocked or need approval (see "Local Claude config"). `backend/.env` may point to **production**.
+- `npm run seed-host` creates the first HOST login. `npm run db:push` uses `--accept-data-loss`. Database-changing commands are blocked or need approval (see "Local Claude config"). `backend/.env` may point to **production**.
 - Env: copy each `.env.example` to `.env` (never read the real `.env`). The backend needs `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_ORIGIN`, `EMAIL_*`, `SPECIAL_ADMIN_*` and optionally `KEEP_ALIVE_INTERVAL`. The frontend needs `VITE_API_URL` (used for both REST and Socket.IO).
 - Deploy: Netlify builds `frontend/` (root `netlify.toml`, Node 22, SPA redirect). The backend runs on Render (staging verified; build/start live only in the Render dashboard, which must run `npm run build`). Migrations: `npm run db:deploy` (existing DBs first need `prisma migrate resolve --applied 20261213000000_baseline`).
 

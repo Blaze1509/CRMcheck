@@ -5,15 +5,12 @@ import { SettingsFrame } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useLocationStore from '../store/locationStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
-import apiClient from '../api/apiClient';
 
 const LocationSettings = () => {
-  const navigate = useNavigate();
   const { user } = useAuthStore();
   const { locations, fetchLocations, addLocation, updateLocation, deleteLocation } = useLocationStore();
   useRealtimeRefresh(() => fetchLocations({ force: true }));

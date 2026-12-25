@@ -33,7 +33,7 @@ const EditCustomerModal = ({ customer, isOpen, onClose, onSaved }) => {
       const updated = await updateCustomer(customer.id, formData);
       onSaved?.(updated);
       onClose();
-    } catch (error) {
+    } catch {
       // Error handled in store
     } finally {
       setIsSubmitting(false);

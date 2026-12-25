@@ -1,3 +1,4 @@
+import { verifySecret } from '../utils/verifySecret';
 import PageSkeleton, { ContentSkeleton } from '../components/LoadingSkeleton';
 import { ActionButton } from '../components/AsyncAction';
 import InsightsPanel from '../components/InsightsPanel';
@@ -175,16 +176,9 @@ const OrdersPage = () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/verify-secret`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${useAuthStore.getState().token}`
-        },
-        body: JSON.stringify({ secretPassword: password })
-      });
-      const data = await response.json();
-      if (response.ok && data.success && data.hasAccess) {
+      const secret = await verifySecret(password);
+
+      if (secret.ok) {
         const allOrders = await fetchAllOrders(dateRange);
         const dataToExport = exportType === 'filtered'
           ? allOrders.filter(o => orderMatchesPage(o, { user, statusFilter, createdByFilter, searchQuery }))
@@ -197,7 +191,7 @@ const OrdersPage = () => {
         toast.success(`Successfully exported ${dataToExport.length} orders to Excel`);
         setShowExportModal(false);
       } else {
-        toast.error(data.error || 'Invalid secret password');
+        toast.error(secret.error);
       }
     } catch {
       toast.error('Failed to export data. Please try again.');

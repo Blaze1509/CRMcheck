@@ -124,10 +124,10 @@ const OrderEditModal = ({ order, onClose }) => {
   const { updateOrder } = useOrderStore();
   const { users } = useAuthStore();
   const { brands, fetchBrands } = useBrandStore();
-  const { locations } = useLocationStore();
+  const { locations, fetchLocations } = useLocationStore();
   const modalRef = useClickOutside(onClose);
 
-  useEffect(() => { fetchBrands(); }, [fetchBrands]);
+  useEffect(() => { fetchBrands(); fetchLocations(); }, [fetchBrands, fetchLocations]);
 
   const toggleLocation = (name) => setDispatchFrom(prev => (prev.includes(name) ? prev.filter(x => x !== name) : [...prev, name]));
 

@@ -1,3 +1,4 @@
+import { serverReason } from '../utils/serverReason';
 import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
@@ -136,7 +137,7 @@ const useCallStore = create((set, get) => ({
       toast.success('Call updated successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to update call');
+      toast.error(serverReason(error, 'Failed to update call'));
       throw error;
     }
   },
@@ -174,7 +175,7 @@ const useCallStore = create((set, get) => ({
         signal
       });
       return response.data;
-    } catch (error) {
+    } catch {
       return null;
     }
   },
@@ -188,7 +189,7 @@ const useCallStore = create((set, get) => ({
       toast.success('Call assigned successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to assign call');
+      toast.error(serverReason(error, 'Failed to assign call'));
       throw error;
     }
   },
@@ -203,7 +204,7 @@ const useCallStore = create((set, get) => ({
       toast.success('Call completed successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to complete call');
+      toast.error(serverReason(error, 'Failed to complete call'));
       throw error;
     }
   },
@@ -216,7 +217,7 @@ const useCallStore = create((set, get) => ({
       toast.success('Call marked as visited');
       return response.data;
     } catch (error) {
-      toast.error('Failed to mark call as visited');
+      toast.error(serverReason(error, 'Failed to mark call as visited'));
       throw error;
     }
   },

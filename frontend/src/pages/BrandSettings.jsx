@@ -5,16 +5,13 @@ import { SettingsFrame } from '../components/RecordWorkspace';
 import { PageHeader } from '../components/WorkspaceUI';
 import Dialog, { DialogHeader } from '../components/Dialog';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useBrandStore from '../store/brandStore';
 import useRealtimeRefresh from '../hooks/useRealtimeRefresh';
 import useClickOutside from '../hooks/useClickOutside';
-import apiClient from '../api/apiClient';
 import BrandProductImportModal from '../components/BrandProductImportModal';
 
 const BrandSettings = () => {
-  const navigate = useNavigate();
   const { user } = useAuthStore();
   const { brands, fetchBrands, addBrand, updateBrand, deleteBrand } = useBrandStore();
   useRealtimeRefresh(() => fetchBrands({ force: true }));

@@ -1,3 +1,4 @@
+import { serverReason } from '../utils/serverReason';
 import { registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
@@ -95,7 +96,7 @@ const useSalesStore = create((set, get) => ({
       if (params.toString()) url += `?${params.toString()}`;
       const response = await apiClient.get(url);
       set({ entries: response.data, loading: false });
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch sales entries');
       set({ loading: false });
     }
@@ -146,7 +147,7 @@ const useSalesStore = create((set, get) => ({
       toast.success('Visit logged successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to log visit');
+      toast.error(serverReason(error, 'Failed to log visit'));
       throw error;
     }
   },
@@ -157,7 +158,7 @@ const useSalesStore = create((set, get) => ({
       toast.success('Call logged successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to log call');
+      toast.error(serverReason(error, 'Failed to log call'));
       throw error;
     }
   },

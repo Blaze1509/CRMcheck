@@ -1,9 +1,11 @@
+import { serverReason } from '../utils/serverReason';
 import { getSessionEpoch, registerSessionReset } from '../utils/sessionScope';
 import { create } from 'zustand';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 import { createLatestRequest, isAbortError } from '../utils/latestRequest';
-import { createLiveRefresh, createViewerGate, fetchAllPages } from '../utils/sharedRequests';
+import { createLiveRefresh, createViewerGate } from '../utils/sharedRequests';
+import { insightRows, workshopInsights } from '../utils/insightRows';
 
 // A01: the Carry-in page loads bounded pages; filters, sort, counters, users and select-all ids come from the server.
 export const SERVICE_PAGE_SIZE = 50;
@@ -78,22 +80,14 @@ const useCarryInServiceStore = create((set, get) => ({
     return get().fetchServicePage(lastQuery, { limit: Math.min(100, Math.max(SERVICE_PAGE_SIZE, shown)) });
   },
 
-  // Workshop insights: tickets received / completed in the last `days` days and every ticket
-  // waiting for pickup. Pages through the bounded list API (100 per request, capped at 10 pages).
+  // Workshop insights: tickets received / completed in the last `days` days and every ticket waiting for pickup,
+  // in one request with only the fields the charts read.
   fetchWorkshopInsights: async (days = 7) => {
-    const pageAll = (query) => fetchAllPages(async (offset) => {
-      const params = new URLSearchParams({ limit: '100', offset: String(offset), rowsOnly: '1', ...query });
-      return (await apiClient.get(`/carry-in-services?${params}`)).data;
-    }, { pageSize: 100, maxPages: 10 });
     const to = new Date();
     const from = new Date(to); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
     const range = { from: from.toISOString(), to: to.toISOString() };
-    const [received, completed, waiting] = await Promise.all([
-      pageAll({ dateField: 'createdAt', ...range }),
-      pageAll({ dateField: 'completedAt', ...range }),
-      pageAll({ status: 'COMPLETED_NOT_COLLECTED' }),
-    ]);
-    return { from, days, received, completed, waiting };
+    const { data } = await apiClient.get('/carry-in-services', { params: { view: 'insights', ...range } });
+    return { from, days, ...workshopInsights(insightRows(data), range) };
   },
 
   // Exports keep the complete legacy list; the page applies its own filter to it.
@@ -107,7 +101,7 @@ const useCarryInServiceStore = create((set, get) => ({
       if (getSessionEpoch() !== epoch) return;
       // `loaded` (not services.length) marks success, so an empty list is not refetched; a failure leaves it false for a retry.
       set({ services: response.data, loaded: true, loading: false });
-    } catch (error) {
+    } catch {
       if (getSessionEpoch() !== epoch) return;
       toast.error('Failed to fetch services');
       set({ loading: false });
@@ -132,7 +126,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service updated successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to update service');
+      toast.error(serverReason(error, 'Failed to update service'));
       throw error;
     }
   },
@@ -143,7 +137,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service marked as completed');
       return response.data;
     } catch (error) {
-      toast.error('Failed to complete service');
+      toast.error(serverReason(error, 'Failed to complete service'));
       throw error;
     }
   },
@@ -154,7 +148,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service delivered to customer');
       return response.data;
     } catch (error) {
-      toast.error('Failed to deliver service');
+      toast.error(serverReason(error, 'Failed to deliver service'));
       throw error;
     }
   },
@@ -165,7 +159,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service checked successfully');
       return response.data;
     } catch (error) {
-      toast.error('Failed to check service');
+      toast.error(serverReason(error, 'Failed to check service'));
       throw error;
     }
   },
@@ -176,7 +170,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service marked as warranty');
       return response.data;
     } catch (error) {
-      toast.error('Failed to mark warranty');
+      toast.error(serverReason(error, 'Failed to mark warranty'));
       throw error;
     }
   },
@@ -187,7 +181,7 @@ const useCarryInServiceStore = create((set, get) => ({
       toast.success('Service marked as repairing');
       return response.data;
     } catch (error) {
-      toast.error('Failed to mark repairing');
+      toast.error(serverReason(error, 'Failed to mark repairing'));
       throw error;
     }
   },
@@ -196,7 +190,7 @@ const useCarryInServiceStore = create((set, get) => ({
     try {
       const response = await apiClient.get(`/carry-in-customers/phone/${phone}`, { signal });
       return response.data;
-    } catch (error) {
+    } catch {
       return null;
     }
   },

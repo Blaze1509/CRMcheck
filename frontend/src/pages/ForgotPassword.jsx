@@ -2,7 +2,6 @@ import { ActionButton, ActionForm } from '../components/AsyncAction';
 import { AuthLayout } from '../components/WorkspaceUI';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import useAuthStore from '../store/authStore';
 import apiClient from '../api/apiClient';
 import toast from 'react-hot-toast';
 
@@ -18,7 +17,6 @@ const ForgotPassword = () => {
   const [otpToken, setOtpToken] = useState('');
   const [timeLeft, setTimeLeft] = useState(0);
   const navigate = useNavigate();
-  const { user } = useAuthStore();
 
   // Timer countdown effect
   useEffect(() => {

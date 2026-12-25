@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import type { Request, Response } from "express";
 import { createCarryInService } from '../services/carryIn.service.js';
 import { createServiceWithCustomer, isRetryableTransactionError } from '../services/interactions.js';
-import { listServices, parseServiceListQuery } from '../services/serviceList.js';
+import { jsonWithRows } from '../services/jsonRows.js';
+import { listServiceInsights, listServices, parseServiceListQuery } from '../services/serviceList.js';
 import type { ControllerDependencies } from '../types/dependencies.js';
 import { enqueueEmail, outboxEnabled } from '../services/emailOutbox.js';
 import { actorWorkspace } from '../services/notifications.service.js';
@@ -20,6 +21,11 @@ export function createCarryInController(dependencies: Pick<ControllerDependencie
             try {
                 // A01: `limit` opts into the bounded page; without it the legacy full array below is unchanged.
                 if (req.query.limit !== undefined) return res.json(await listServices(prisma, parseServiceListQuery(req.query)));
+                // Workshop charts: only the tickets and fields they read (see listServiceInsights).
+                if (req.query.view === 'insights') {
+                    const { fields, rowsJson } = await listServiceInsights(prisma, req.query);
+                    return res.type('application/json').send(jsonWithRows(fields, rowsJson));
+                }
                 const services = await prisma.carryInService.findMany({
                     orderBy: { createdAt: 'desc' }
                 });

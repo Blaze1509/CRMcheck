@@ -43,7 +43,7 @@ test('A12 durable email outbox', { skip: process.env.RUN_MVC_DB_TESTS !== '1' },
         assert.equal(rows.length, 1);
         assert.equal(rows[0]!.kind, 'CALLS_BULK_DELETED');
         assert.ok(((rows[0]!.payload as any).to as string[]).includes('ob-b@example.invalid'));
-        assert.ok(!((rows[0]!.payload as any).to as string[]).includes('ob-a@example.invalid'), 'actor is not a recipient (as before)');
+        assert.ok(((rows[0]!.payload as any).to as string[]).includes('ob-a@example.invalid'), 'every HOST is a recipient, the one who deleted included');
         delete process.env.EMAIL_OUTBOX;
     });
 
@@ -64,7 +64,7 @@ test('A12 durable email outbox', { skip: process.env.RUN_MVC_DB_TESTS !== '1' },
         assert.equal(transport.sent.length, 1);
         assert.equal(transport.sent[0].messageId, outboxMessageId(row.id));
         assert.match(transport.sent[0].messageId, new RegExp(`^<outbox-${row.id}@[a-z0-9.-]+>$`));
-        assert.equal(transport.sent[0].to, 'host-b@example.invalid');
+        assert.deepEqual(transport.sent[0].to, ['host-b@example.invalid']);
         const done = await prisma.emailOutbox.findUniqueOrThrow({ where: { id: row.id } });
         assert.equal(done.status, 'SENT'); assert.ok(done.sentAt); assert.equal(done.attempts, 1);
         assert.deepEqual(await processOutbox(prisma, transport), { claimed: 0, sent: 0, retried: 0, failed: 0 });

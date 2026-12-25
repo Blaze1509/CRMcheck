@@ -12,7 +12,8 @@ export function createOrdersService(prisma: PrismaClient) {
             return serializable(prisma, async tx => {
                 const order = await tx.order.findUnique({ where: { id: orderId } });
                 if (!order) throw new HttpError(404, 'Order not found');
-                if (brandName) {
+                // An order keeps its brand when that brand was deactivated later; only a new choice must be active.
+                if (brandName && brandName.trim() !== order.brandName) {
                     const brandExists = await tx.brand.findFirst({ where: { name: brandName.trim(), isActive: true } });
                     if (!brandExists) throw new HttpError(400, 'Invalid or inactive brand');
                 }
@@ -161,6 +162,8 @@ export function createOrdersService(prisma: PrismaClient) {
                     updateData.billedBy = actor.username;
                     updateData.billedAt = new Date();
                 }
+
+                if (targetStatus === 'PENDING' && remark?.trim()) updateData.revertRemark = remark.trim();
 
                 return tx.order.update({
                     where: { id: orderId },

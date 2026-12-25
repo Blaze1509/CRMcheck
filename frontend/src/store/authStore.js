@@ -1,3 +1,4 @@
+import { serverReason } from '../utils/serverReason';
 import { shouldClearSession, SESSION_UNAVAILABLE_MESSAGE } from '../utils/authFailure';
 import { createSharedRequest, createReferenceLoader } from '../utils/sharedRequests';
 import { getSessionEpoch, resetSessionState } from '../utils/sessionScope';
@@ -116,7 +117,7 @@ const useAuthStore = create(
           toast.success('User created successfully');
           return response.data;
         } catch (err) {
-          toast.error('Failed to create user');
+          toast.error(serverReason(err, 'Failed to create user'));
           throw err;
         }
       },
@@ -131,7 +132,7 @@ const useAuthStore = create(
           fetchUsers.invalidate();
           toast.success('User role updated successfully');
         } catch (err) {
-          toast.error('Failed to update role');
+          toast.error(serverReason(err, 'Failed to update role'));
           throw err;
         }
       },
@@ -143,7 +144,7 @@ const useAuthStore = create(
           toast.success('User updated successfully');
           return response.data;
         } catch (err) {
-          toast.error('Failed to update user');
+          toast.error(serverReason(err, 'Failed to update user'));
           throw err;
         }
       },
@@ -154,7 +155,7 @@ const useAuthStore = create(
           fetchUsers.invalidate();
           toast.success('User deleted successfully');
         } catch (err) {
-          toast.error('Failed to delete user');
+          toast.error(serverReason(err, 'Failed to delete user'));
           throw err;
         }
       }

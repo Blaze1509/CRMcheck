@@ -101,7 +101,7 @@ const CityAreaSelector = ({
       setNewCityName('');
       setShowAddCityModal(false);
       setError(null);
-    } catch (err) {
+    } catch {
       // Error is handled in the hook
     } finally {
       setIsSubmitting(false);
@@ -118,7 +118,7 @@ const CityAreaSelector = ({
       setNewAreaName('');
       setShowAddAreaModal(false);
       setError(null);
-    } catch (err) {
+    } catch {
       // Error is handled in the hook
     } finally {
       setIsSubmitting(false);

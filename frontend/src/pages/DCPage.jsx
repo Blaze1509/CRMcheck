@@ -188,7 +188,7 @@ const DCPage = () => {
 
       {/* Complete Confirmation Modal */}
       {showCompleteConfirm && (
-        <Dialog className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+        <Dialog onClose={() => setShowCompleteConfirm(null)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
           <div className="crm-panel bg-white rounded-lg p-6 w-full max-w-md shadow-xl border border-stroke">
             <h2 className="text-base font-bold text-charcoal mb-2">Complete Delivery Challan</h2>
             <p className="text-xs text-charcoal-muted mb-5">

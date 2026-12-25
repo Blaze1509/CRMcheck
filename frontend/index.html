@@ -5,9 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Deep Infotech | CallFlow Portal</title>
+    <!-- Wakes a sleeping server as soon as the page opens, before the app itself has downloaded. No data is sent or read. -->
+    <script>
+      (function (api) { if (/^https?:/.test(api) && window.fetch) fetch(api.replace(/\/+$/, '') + '/live', { mode: 'no-cors', credentials: 'omit' }).catch(function () {}); })('%VITE_API_URL%');
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- media="print" keeps a slow font server from blocking the first paint; onload then applies the fonts. -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
   </head>
   <body>
     <div id="root">

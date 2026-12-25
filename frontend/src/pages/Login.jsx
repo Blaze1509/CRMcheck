@@ -13,7 +13,6 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [remainingAttempts, setRemainingAttempts] = useState(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
-  const [lockoutMessage, setLockoutMessage] = useState('');
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
 
@@ -40,7 +39,7 @@ const Login = () => {
       }
 
       checkServerStatus();
-    } catch (e) {}
+    } catch { /* storage unavailable */ }
   }, []);
 
   // Sync rate limit status with database for this device
@@ -64,7 +63,7 @@ const Login = () => {
           localStorage.removeItem('cf_login_locked_until');
         }
       }
-    } catch (err) {}
+    } catch { /* storage unavailable */ }
   };
 
   // The status is per device, not per username, so it is checked on page load and after a
@@ -82,7 +81,6 @@ const Login = () => {
       setLockoutSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          setLockoutMessage('');
           localStorage.removeItem('cf_login_locked_until');
           // re-check server status to get fresh 5 chances
           checkServerStatus(username);
@@ -124,7 +122,6 @@ const Login = () => {
       if (result.isLocked && result.retryAfterSeconds) {
         setLockoutSeconds(result.retryAfterSeconds);
         setRemainingAttempts(0);
-        setLockoutMessage(result.error);
         if (result.lockedUntil) {
           localStorage.setItem('cf_login_locked_until', String(new Date(result.lockedUntil).getTime()));
         } else {

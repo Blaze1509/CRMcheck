@@ -11,30 +11,34 @@ import Navbar from './components/Navbar';
 import useAuthStore from './store/authStore';
 import useSocket from './hooks/useSocket';
 import { installEffects } from './utils/effects';
-import { hasIndependentAuthentication } from './utils/routeAccess';
+import { hasIndependentAuthentication, homePath } from './utils/routeAccess';
+import { pageLoaders, preloadStartPage } from './utils/pageLoaders';
 
 // The small entry screen stays eager to avoid a suspense delay on first sign-in.
 // Business pages and spreadsheet tools remain loaded on demand.
 import Login from './pages/Login';
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const SalesDashboard = lazy(() => import('./pages/SalesDashboard'));
-const UserManagement = lazy(() => import('./pages/UserManagement'));
-const Configuration = lazy(() => import('./pages/Configuration'));
-const Profile = lazy(() => import('./pages/Profile'));
-const EngineerAnalytics = lazy(() => import('./pages/EngineerAnalytics'));
-const CategorySettings = lazy(() => import('./pages/CategorySettings'));
-const BrandSettings = lazy(() => import('./pages/BrandSettings'));
-const LocationSettings = lazy(() => import('./pages/LocationSettings'));
-const CustomerDirectory = lazy(() => import('./pages/CustomerDirectory'));
-const CarryInService = lazy(() => import('./pages/CarryInService'));
-const DCPage = lazy(() => import('./pages/DCPage'));
-const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const Dashboard = lazy(pageLoaders.Dashboard);
+const SalesDashboard = lazy(pageLoaders.SalesDashboard);
+const UserManagement = lazy(pageLoaders.UserManagement);
+const Configuration = lazy(pageLoaders.Configuration);
+const Profile = lazy(pageLoaders.Profile);
+const EngineerAnalytics = lazy(pageLoaders.EngineerAnalytics);
+const CategorySettings = lazy(pageLoaders.CategorySettings);
+const BrandSettings = lazy(pageLoaders.BrandSettings);
+const LocationSettings = lazy(pageLoaders.LocationSettings);
+const CustomerDirectory = lazy(pageLoaders.CustomerDirectory);
+const CarryInService = lazy(pageLoaders.CarryInService);
+const DCPage = lazy(pageLoaders.DCPage);
+const OrdersPage = lazy(pageLoaders.OrdersPage);
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminUserManagement = lazy(() => import('./pages/AdminUserManagement'));
 const PublicCallForm = lazy(() => import('./pages/PublicCallForm'));
 const PublicServiceForm = lazy(() => import('./pages/PublicServiceForm'));
 const PublicSalesForm = lazy(() => import('./pages/PublicSalesForm'));
+
+// A returning user's page downloads while /auth/me is still waiting, which on a cold start is the whole wake-up time.
+preloadStartPage(window.location.pathname, useAuthStore.getState());
 
 function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -124,11 +128,7 @@ function App() {
           <Route path="/secreturl/manage" element={<AdminUserManagement />} />
           <Route path="/" element={
             <ProtectedRoute>
-              {['SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN'].includes(user?.role)
-              ? <Navigate to="/sales-dashboard" replace />
-              : ['ACCOUNTANT', 'COMPANY_PAYROLL', 'COMPANY_BASED_ACCESS'].includes(user?.role)
-              ? <Navigate to="/orders" replace />
-              : <Dashboard />}
+              {homePath(user?.role) === '/' ? <Dashboard /> : <Navigate to={homePath(user?.role)} replace />}
             </ProtectedRoute>
           } />
           <Route path="/sales-dashboard" element={<ProtectedRoute allowedRoles={['HOST', 'SALES_EXECUTIVE', 'TALLY_CALLER', 'SALES_ADMIN']}><SalesDashboard /></ProtectedRoute>} />

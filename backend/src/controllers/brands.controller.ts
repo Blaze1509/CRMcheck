@@ -58,11 +58,19 @@ export function createBrandsController(dependencies: Pick<ControllerDependencies
                     return res.status(401).json({ error: 'Invalid secret password' });
                 }
                 const normalizedName = capitalize(name);
-                const brand = await prisma.brand.update({ where: { id: brandId }, data: { name: normalizedName } });
+                const { brand, previousName } = await workflows.renameBrand(brandId, normalizedName);
+                // Brand-based users carry the brand in their session, so they sign in again under the new name.
+                if (previousName !== brand.name) {
+                    for (const socket of io.sockets.sockets.values()) {
+                        if (socket.data.user?.brandName === previousName) revokeSockets(socket.data.user.id);
+                    }
+                }
                 emitToAll('brand_updated', brand);
                 res.json(brand);
             } catch (err: any) {
                 if (err.code === 'P2002') return res.status(400).json({ error: 'Brand already exists' });
+                if (err.code === 'P2025') return res.status(404).json({ error: 'Brand not found' });
+                if (err.code === 'P2034') return res.status(409).json({ error: 'Brand changed concurrently. Refresh and try again.' });
                 res.status(500).json({ error: String(err) });
             }
         },

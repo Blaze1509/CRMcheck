@@ -7,27 +7,27 @@
   },
   {
     "id": "API-108",
-    "fingerprint": "d74e14da7712e4ca7dab4a849c10ccffa385e698718ab519b6c50af620a147e5",
-    "recommendation": "A31",
-    "change": "POST /orders: the independent brand check and sales-entry lookup overlap instead of running sequentially. Precedence unchanged (invalid brand 400 before missing entry 404); brand-query failure propagates as before; entry-query failure still reaches the existing catch (500); the entry outcome is captured immediately so it cannot become an unhandled rejection."
+    "fingerprint": "c18b7c4b6d31780b8c40ef6f014c2267d9e6992bea3f68eee41ceda29ed2b572",
+    "recommendation": "A31, CUSTOM-ROLES, AUDIT-2026-12-25",
+    "change": "POST /orders: the independent brand check and sales-entry lookup overlap instead of running sequentially. Precedence unchanged (invalid brand 400 before missing entry 404); brand-query failure propagates as before; entry-query failure still reaches the existing catch (500); the entry outcome is captured immediately so it cannot become an unhandled rejection. The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before. dispatchFrom longer than its VarChar(50) column answers 400 before any query; the stored value is trimmed."
   },
   {
     "id": "API-107",
-    "fingerprint": "236da3c399ef0d99d904ce31017cd86232d22689ed480d7478b430d0cb255353",
-    "recommendation": "A01",
-    "change": "GET /orders: when the query carries limit, returns a bounded page {items,total,offset,limit,stats,creators} from services/orderList.ts (scope, personal-role creator rule, status/createdBy/date filters, exact page search incl. parsed remark items and holds, sort with id tiebreak). Without limit the legacy full-array response is byte-for-byte the same code path. Behaviour verified by tests/orderList.test.ts and tests/orderList.database.test.ts."
+    "fingerprint": "9b1c051ea40438b3cad1aeda3c34e98b9a20593ca9f7f217ee23f7d0a55e1fda",
+    "recommendation": "A01, CUSTOM-ROLES",
+    "change": "GET /orders: when the query carries limit, returns a bounded page {items,total,offset,limit,stats,creators} from services/orderList.ts (scope, personal-role creator rule, status/createdBy/date filters, exact page search incl. parsed remark items and holds, sort with id tiebreak). Without limit the legacy full-array response is byte-for-byte the same code path. Behaviour verified by tests/orderList.test.ts and tests/orderList.database.test.ts. The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
   },
   {
     "id": "API-065",
-    "fingerprint": "32495d60b5a87f4173f82470dc0aa55178c6fb8f2fb352ec6185615eb68a880d",
+    "fingerprint": "671493fe9b9d2ad2a0069a44457e1e19fe0ac3b11359b6fc05810193c11fd804",
     "recommendation": "A01",
-    "change": "GET /carry-in-services: with limit returns {items,total,offset,limit,counts,users,deliveredIds} from services/serviceList.ts (page filters, sort, all-service status counters, user dropdown, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/serviceList.database.test.ts."
+    "change": "GET /carry-in-services: with limit returns {items,total,offset,limit,counts,users,deliveredIds} from services/serviceList.ts (page filters, sort, all-service status counters, user dropdown, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/serviceList.database.test.ts. With view=insights&from&to (and no limit) returns {fields,rows} for the workshop charts (status, createdAt, completedAt of tickets received or repaired in the range or waiting for pickup); a missing or invalid range -> 400. Verified by tests/insightViews.database.test.ts."
   },
   {
     "id": "API-019",
-    "fingerprint": "65898a8e7dba3e82f5b628fc824e63c4af1dd3409242c7523dd73c37184ff9ae",
-    "recommendation": "A01",
-    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts. With view=insights (and no limit) returns {fields,rows} built by one json_agg query in services/callList.ts#listCallInsights: the legacy scope (ENGINEER created/assigned) with only the fields the Dashboard charts read, ISO timestamps as Date#toJSON; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts."
+    "fingerprint": "3d3f9e263d0051aabc6ebe013e7ce13960c3a67c7f97c6373f1057e681668638",
+    "recommendation": "A01, NOTIFY-01, A03",
+    "change": "GET /calls: with limit returns {items,total,offset,limit,counters,users,completedIds,scopeTotal,mine} from services/callList.ts (engineer scope, tab rules, search/status/category/user/date filters, sort, dashboard counters, profile counters, select-all ids over the filtered set); invalid paging input -> 400. Without limit the legacy full array is unchanged. Verified by tests/callList.database.test.ts. With view=insights (and no limit) returns {fields,rows} built by one json_agg query in services/callList.ts#listCallInsights: the legacy scope (ENGINEER created/assigned) with only the fields the Dashboard charts read, ISO timestamps as Date#toJSON; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts. POST /calls: a created call with an assignee notifies that assignee (notifyCallAssigned, after call_created), and a retryable transaction conflict answers 503 with Retry-After instead of 500. Other responses are unchanged."
   },
   {
     "id": "API-025",
@@ -49,9 +49,9 @@
   },
   {
     "id": "API-034",
-    "fingerprint": "f065ac9f5b6b871b5c1dca35f8739b79915c9ec2a3ca00929353a401941d12a9",
-    "recommendation": "A01",
-    "change": "GET /customers/directory: with limit returns {items,total,offset,limit,summary} from services/customerList.ts (search, active/inactive via client activeSince, date range, sorts incl. two-segment status sort in legacy order, cards over all customers); invalid input -> 400. Without limit the legacy full array is unchanged. Verified by tests/customerList.database.test.ts. With view=insights (and no limit) returns {fields,rows,top} from services/customerList.ts#listCustomerInsights: the counters/dates CustomerInsights reads for every customer in legacy order, plus the full legacy rows of the top 5 by totalInteractions; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts."
+    "fingerprint": "526081157487938e033dc327bb4ab3837f2337433c0a46c75bd8a49db0276332",
+    "recommendation": "A01, AUDIT-2026-12-25",
+    "change": "GET /customers/directory: with limit returns {items,total,offset,limit,summary} from services/customerList.ts (search, active/inactive via client activeSince, date range, sorts incl. two-segment status sort in legacy order, cards over all customers); invalid input -> 400. Without limit the legacy full array is unchanged. Verified by tests/customerList.database.test.ts. With view=insights (and no limit) returns {fields,rows,top} from services/customerList.ts#listCustomerInsights: the counters/dates CustomerInsights reads for every customer in legacy order, plus the full legacy rows of the top 5 by totalInteractions; legacy and limit responses unchanged. Verified by tests/insightViews.database.test.ts. Fingerprint refreshed for the view=insights branch, whose rows are sent as pre-serialised JSON (services/jsonRows.ts)."
   },
   {
     "id": "API-080",
@@ -79,9 +79,9 @@
   },
   {
     "id": "API-082",
-    "fingerprint": "3b56159beb4f2d018b9dc876e6e0d72f2662abffb70504d1eb46adb38bf8ba7e",
-    "recommendation": "A28",
-    "change": "post /share/sales/:linkId/submit: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts.",
+    "fingerprint": "a50c44e883a7aa102186b4ee7a83a15be7cf68e87626fdb1b2044f4b3e938bfe",
+    "recommendation": "A28, AUDIT-2026-12-25",
+    "change": "post /share/sales/:linkId/submit: the link is consumed (unique durable record) inside the same Serializable transaction as the record creation; a concurrent duplicate or replay gets the existing 404 \"already used\"; a failed business write rolls the consumption back; replaces the per-process Set. Verified by tests/shareConsumption.database.test.ts. The GST number is trimmed and upper-cased before validation, and the public access token is retired only after the entry is saved, so a rejected submit can be corrected and sent again.",
     "addedQueries": [
       [
         "publicAccessToken",
@@ -243,9 +243,9 @@
   },
   {
     "id": "API-021",
-    "fingerprint": "b73c8f19696d1316942e256c4394933714a53a3fa9aca7a68972805310cba284",
-    "recommendation": "NOTIFY-01",
-    "change": "PUT /calls/:id: after call_updated, awaits notifyCallAssigned (services/notifications.service.ts): when the assignee changed and is not the actor, one CALL_ASSIGNED Notification is created for the assignee (looked up in the actor's workspace) and emitted as notification_created; failures are logged and never change the response. Validation, response, error precedence and the existing event are unchanged; the new queries run only after a successful write (not reached by the empty-store fixtures). Verified by tests/notifications.test.ts. The previous assignee is the existing call's assignedTo."
+    "fingerprint": "278d3d32715d02f3a311f969983c723e266d099241723b07eeebaad2e9eef652",
+    "recommendation": "NOTIFY-01, AUDIT-2026-12-25",
+    "change": "PUT /calls/:id: after call_updated, awaits notifyCallAssigned (services/notifications.service.ts): when the assignee changed and is not the actor, one CALL_ASSIGNED Notification is created for the assignee (looked up in the actor's workspace) and emitted as notification_created; failures are logged and never change the response. Validation, response, error precedence and the existing event are unchanged; the new queries run only after a successful write (not reached by the empty-store fixtures). Verified by tests/notifications.test.ts. The previous assignee is the existing call's assignedTo. Also: a status other than PENDING/ASSIGNED/VISITED is refused (400), so a call cannot be completed around POST /calls/:id/complete; re-sending an assignee keeps VISITED; a changed assignee updates assignedAt/assignedBy."
   },
   {
     "id": "API-022",
@@ -258,5 +258,156 @@
     "fingerprint": "aca27991f636111e02ec16cf01b9989e3cc2fca303df1b56ff59efdf4db8b650",
     "recommendation": "NOTIFY-01",
     "change": "PUT /calls/:id/increment: the HOST/ADMIN recipients of the repeat-call notification are limited to the actor's workspace via actorWorkspace(user) (services/notifications.service.ts); sessions without a workspace (the env-based SPECIAL_ADMIN) keep the unfiltered lookup, so the empty-store fixture is unchanged. Creator/assignee recipients, messages, response and events unchanged."
+  },
+  {
+    "id": "API-015",
+    "fingerprint": "e43c04cc70f67e7634facac383fea8c43396d9cb1881a7f6f2f970368d0c2c4b",
+    "recommendation": "WORKSPACE-01",
+    "change": "GET /users: the list is limited to the signed-in user's workspace (default 1). Selected fields and response are unchanged.",
+    "changedArguments": [
+      [
+        "user",
+        "findMany"
+      ]
+    ]
+  },
+  {
+    "workflow": "updateOrder",
+    "fingerprint": "379299d252d728ea66d137d0b820b274ca2515732d14c742ec26252ec3b3cbba",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "The active-brand check runs only when the brand changes, so an order of a deactivated brand stays editable."
+  },
+  {
+    "workflow": "revertOrder",
+    "fingerprint": "03b21a7302ccbbfcaadbcf45dcc41514f505fb1a3f8a7176163a951fe1b60607",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "Reverting to PENDING stores the entered remark in Order.revertRemark, which the order details already display."
+  },
+  {
+    "id": "API-018",
+    "fingerprint": "75852d4e4a0ecf025fb3a481c77f1298b9ea9f9d56352e046747838a389c850d",
+    "recommendation": "WORKSPACE-01",
+    "change": "DELETE /users/:id: the actor's workspace is passed to deleteUser and user_deleted_broadcast carries workspaceId.",
+    "serviceCall": "workflows.deleteUser(userId, req.user!.workspaceId ?? 1)",
+    "changedArguments": [
+      [
+        "user",
+        "findUnique"
+      ]
+    ]
+  },
+  {
+    "id": "API-016",
+    "fingerprint": "7fd603fb8fbbcc5e3cdf9ba5325b3f2045bed41da343c0697ef1a4d94320e0c7",
+    "recommendation": "WORKSPACE-01",
+    "change": "POST /users: the role may also be a custom role of the actor's workspace (WorkspaceRole lookup, only for roles that are not built in); the user is created in that workspace and user_created carries workspaceId. Response unchanged."
+  },
+  {
+    "workflow": "deleteUser",
+    "fingerprint": "98e19ed58bb75ac4fd3b121a521121a7ad001c6c801cc08e41d7259595d5dd9c",
+    "recommendation": "WORKSPACE-01",
+    "change": "The user is looked up inside the actor's workspace (default 1). Unassignment, audit checks and deletion are unchanged."
+  },
+  {
+    "id": "API-017",
+    "fingerprint": "7caf5b8c8c4d6274de541d50b8f521eb798e87f9cd176d3dca93713d3c51ebb1",
+    "recommendation": "WORKSPACE-01",
+    "change": "PUT /users/:id: the user is looked up and updated inside the actor's workspace; the role may also be a custom role of that workspace and an unknown role answers 400 instead of being ignored; user_updated carries workspaceId.",
+    "changedArguments": [
+      [
+        "user",
+        "findUnique"
+      ]
+    ]
+  },
+  {
+    "id": "API-023",
+    "fingerprint": "473084fc8ccda1f4aee4cdd498d533c1b65a4504aa13cb794d046a45ee491d37",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "POST /calls/:id/complete: an already COMPLETED call answers 400 instead of overwriting completedBy/At and reopening its challan."
+  },
+  {
+    "id": "API-024",
+    "fingerprint": "e1b132ef1391092bea3906e401711e23e54a6890751dd9180c849cdd08f0bd9b",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "POST /calls/:id/visited: a COMPLETED call answers 400 instead of going back to VISITED."
+  },
+  {
+    "id": "API-109",
+    "fingerprint": "302b63ee227201405a7b973c08a934aeac8c5cc711541d949b497e634b73d3fc",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "PUT /orders/:id: dispatchFrom longer than its VarChar(50) column answers 400 before any query."
+  },
+  {
+    "id": "API-110",
+    "fingerprint": "628a4f56f2e429b1d17e09e5e51f0c272b9fbb15b8f1d008a698ee7075a24326",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-111",
+    "fingerprint": "5fd764609a91a4ac942192aff6ce478c981526453af3843ed2061511429a0fac",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-112",
+    "fingerprint": "b2dce54c12aa32caa394c762763a78f54461c1be25dd1c73a05e1689351f904d",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-113",
+    "fingerprint": "9d847e6394370162e83ed1c1334ad7415b3e16c10b6bd59f443355a7a1fb6d2e",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-036",
+    "fingerprint": "58d69d89083c9898bc2723aa2855e9b7ff15b26062fdf30658300cb860b7ce8b",
+    "recommendation": "WORKSPACE-01",
+    "change": "GET engineer analytics: the report query is limited to the actor's workspace (default 1).",
+    "changedArguments": [
+      [
+        "$queryRaw",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "API-062",
+    "fingerprint": "3fa5c70877d4edbcb34037c4c2166f88bedcb87fc6d38d7d21c3c1f9fcaa93ce",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "POST /service-categories: a deactivated category with the same name is reactivated (201, service_category_created), as POST /categories does."
+  },
+  {
+    "id": "API-070",
+    "fingerprint": "7db775111ffa9997cf2554102f0c039f361ba3af7526b0233b3198b4692e98a7",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-090",
+    "fingerprint": "3d08398bbce53c766814b4fb19bc47db689e04eb1f976a289ae896dd10a8d493",
+    "recommendation": "CUSTOM-ROLES",
+    "change": "The built-in role check is skipped when guardCustomRole has already granted the page permission (req.customPermissionGranted); built-in roles are checked as before."
+  },
+  {
+    "id": "API-092",
+    "fingerprint": "bca4db3b261de9ea5bb0622512914162ee9cba948c1badce0c888aa6d6d917a8",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "The GST number is trimmed and upper-cased before it is validated and stored."
+  },
+  {
+    "id": "API-095",
+    "fingerprint": "eeb5abf6870d054fab3606a69ef66b09d5cdcdff6eb9879480913af14118e321",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "The GST number is trimmed and upper-cased before it is validated and stored."
+  },
+  {
+    "id": "API-098",
+    "fingerprint": "59aa5ba74ae8bf7e0be9083589095abc8a36eb7b4ccdf997b1e4e9b792532fc5",
+    "recommendation": "AUDIT-2026-12-25",
+    "change": "PUT /brands/:id: the rename runs in brands.service.ts#renameBrand, which moves catalog products, users and orders stored under the old name in the same transaction; users of that brand are signed out; unknown id -> 404, write conflict -> 409. Verified by tests/auditFixes.database.test.ts."
   }
 ]

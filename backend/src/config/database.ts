@@ -6,7 +6,7 @@ export function createDatabaseClient(databaseUrl: string) {
 }
 
 /**
- * Legacy entry point, kept for its callers (login lookup, health and keep-alive probes, startup connect/count:
+ * Legacy entry point, kept for its callers (login lookup, health probe, startup connect/count:
  * all reads or connection setup). It now uses the typed bounded read retry: only transient connection codes
  * (P1001/P1002/P1017) retry, with 250/500 ms pauses. Message matching on "timeout"/"connection" used to retry
  * pool exhaustion (P2024) and other non-transient errors, after 2 s and 4 s sleeps. Never use it for writes.

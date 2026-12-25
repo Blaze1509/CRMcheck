@@ -20,6 +20,7 @@ import { shareRoutes } from './share.routes.js';
 import { usersRoutes } from './users.routes.js';
 import { observesWhatsAppActivity, whatsappActivity } from '../middleware/whatsappActivity.js';
 import type { createWhatsAppService } from '../integrations/whatsapp.js';
+import { createBrandingReader } from '../services/branding.js';
 import { describeConfigurationChanges, type WorkspaceSettings } from '../services/configurationHistory.js';
 
 /** Express 4 ignores a rejected async handler; unforwarded, one failed query outside a try block stops the process. */
@@ -32,21 +33,22 @@ function forwardRejection(handler: RequestHandler): RequestHandler {
 
 export function registerRoutes(app: Express, dependencies: RouteDependencies, whatsapp?: ReturnType<typeof createWhatsAppService>) {
     const { prisma, authMiddleware, requireRole } = dependencies;
+    const brandingReader = createBrandingReader(prisma);
     // The current installation has one organisation. Publish branding only for sign-in screens.
     app.get('/branding', async (_req, res, next) => {
         try {
-            const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = 1`;
+            const branding = await brandingReader.forSignIn();
             // Revalidated on every read (never served stale); an unchanged logo comes back as a body-less 304 via the ETag.
             res.setHeader('Cache-Control', 'private, no-cache');
-            res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
+            res.json(branding);
         } catch (error) { next(error); }
     });
     app.get('/branding/me', authMiddleware, async (req, res, next) => {
         try {
-            const [branding] = await prisma.$queryRaw<{ name: string | null; logo: string | null }[]>`SELECT settings->>'name' AS name, settings->>'logo' AS logo FROM "WorkspaceConfiguration" WHERE id = (SELECT "workspaceId" FROM "User" WHERE id = ${req.user!.id})`;
+            const branding = await brandingReader.forUser(req.user!.id);
             // Revalidated on every read (never served stale); an unchanged logo comes back as a body-less 304 via the ETag.
             res.setHeader('Cache-Control', 'private, no-cache');
-            res.json({ name: branding?.name || 'My Organisation', logo: branding?.logo || '' });
+            res.json(branding);
         } catch (error) { next(error); }
     });
     app.get('/roles', authMiddleware, requireRole(['HOST', 'ADMIN', 'SPECIAL_ADMIN', 'SALES_ADMIN', 'ACCOUNTANT']), async (req, res, next) => {

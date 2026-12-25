@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import { verifyHostCredential, assertHostCredentialUnchanged } from '../src/utils/accountVerification.js';
-import { keepAliveInterval } from '../src/utils/keepAlive.js';
 
 test('verification rejects incorrect credentials and account changes before a protected write', async () => {
     const secretPassword = await bcrypt.hash('test-only-secret', 4);
@@ -19,12 +18,6 @@ test('verification rejects incorrect credentials and account changes before a pr
     await assert.rejects(assertHostCredentialUnchanged(prisma, verified), (error: any) => error.status === 409);
     row = null;
     await assert.rejects(assertHostCredentialUnchanged(prisma, verified), (error: any) => error.status === 409);
-});
-test('keep-alive defaults remain stable and zero really disables the interval', () => {
-    assert.equal(keepAliveInterval(undefined), 240000);
-    assert.equal(keepAliveInterval('0'), 0);
-    assert.equal(keepAliveInterval('60000'), 60000);
-    for (const invalid of ['invalid', '-1', '1', '1000', '59999', '1.5']) assert.throws(() => keepAliveInterval(invalid));
 });
 
 

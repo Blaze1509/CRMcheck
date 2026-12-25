@@ -119,7 +119,7 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
                 await import(${JSON.stringify(compiled('index.js'))});`;
             const child = spawn(process.execPath, ['--input-type=module', '-e', source], {
                 cwd: new URL('../', import.meta.url), windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-                env: { ...process.env, DATABASE_URL: raw, PORT: String(port), JWT_SECRET: 'isolated-startup-only-signing-key-32-chars', NODE_ENV: 'test', KEEP_ALIVE_INTERVAL: '0', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-only', SPECIAL_ADMIN_USERNAME: 'fixture-admin', SPECIAL_ADMIN_PASSWORD: 'fixture-only', SPECIAL_ADMIN_SECRET: 'fixture-only', SPECIAL_ADMIN_EMAIL: 'fixture@example.invalid' },
+                env: { ...process.env, DATABASE_URL: raw, PORT: String(port), JWT_SECRET: 'isolated-startup-only-signing-key-32-chars', NODE_ENV: 'test', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-only', SPECIAL_ADMIN_USERNAME: 'fixture-admin', SPECIAL_ADMIN_PASSWORD: 'fixture-only', SPECIAL_ADMIN_SECRET: 'fixture-only', SPECIAL_ADMIN_EMAIL: 'fixture@example.invalid' },
             });
             let output = '';
             child.stdout!.on('data', chunk => { output += chunk; }); child.stderr!.on('data', chunk => { output += chunk; });
@@ -147,12 +147,12 @@ test('disposable PostgreSQL preserves transactions, concurrency, guards, history
                 const events = ['SIGINT','SIGTERM','uncaughtException','unhandledRejection'];
                 const initial = events.map(event => process.listenerCount(event));
                 const { startServer } = await import(${JSON.stringify(compiled('server.js'))});
-                await assert.rejects(startServer(), /KEEP_ALIVE_INTERVAL/);
+                await assert.rejects(startServer(), /port/);
                 assert.deepEqual(events.map(event => process.listenerCount(event)), initial);
                 console.log('Failed startup resources released');`;
             const child = spawn(process.execPath, ['--input-type=module', '-e', source], {
                 cwd: new URL('../', import.meta.url), windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'],
-                env: { ...process.env, DATABASE_URL: raw, PORT: '0', JWT_SECRET: 'isolated-startup-failure-signing-key-32-chars', NODE_ENV: 'test', KEEP_ALIVE_INTERVAL: '1', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-only' },
+                env: { ...process.env, DATABASE_URL: raw, PORT: '70000', JWT_SECRET: 'isolated-startup-failure-signing-key-32-chars', NODE_ENV: 'test', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-only' },
             });
             let output = '';
             child.stdout!.on('data', chunk => { output += chunk; }); child.stderr!.on('data', chunk => { output += chunk; });
